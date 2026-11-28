@@ -343,6 +343,7 @@
     .pp-main { width: 100%; height: 54px; border-radius: 18px; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .pp-main:disabled { opacity: .75; }
     .pp-main.hidden { display: none; }
+    .dp-row.hidden, .dp-link.hidden { display: none !important; }
     .pp-choice { height: 76px; flex-direction: column; gap: 0; }
     .pp-choice b { font-size: 20px; font-weight: 800; line-height: 1.15; }
     .pp-choice span { font-size: 12.5px; font-weight: 700; opacity: .75; }
@@ -899,7 +900,7 @@
       </section>
 
       <section>
-        <h3 class="dp-title">Vélo</h3>
+        <h3 id="dp-bike-title" class="dp-title">Vélo</h3>
         <label class="dp-row">
           <span>Mode famille<small>avec les enfants : pistes et petites routes, côtes douces, pauses jeux, glaces et toilettes</small></span>
           <input id="toggle-family" type="checkbox" class="dp-switch" />
@@ -924,12 +925,12 @@
 
       <section>
         <h3 id="dp-guidance-title" class="dp-title">Guidage</h3>
-        <label class="dp-row">
+        <label class="dp-row hidden">
           <span>Voix</span>
           <input id="dp-voice" type="checkbox" class="dp-switch" checked />
         </label>
-        <div class="dp-line"><span>Voix<small style="display:block;font-size:12px;font-weight:600;color:#64748b">discrète : seulement les virages, une fois</small></span>
-          <div class="dp-seg"><button data-vmode="full" class="vmode seg sm">Complète</button><button data-vmode="quiet" class="vmode seg sm">Discrète</button></div>
+        <div class="dp-line"><span>Voix</span>
+          <div class="dp-seg"><button data-vmode="off" class="vmode seg sm">Coupée</button><button data-vmode="quiet" class="vmode seg sm">Discrète</button><button data-vmode="full" class="vmode seg sm">Complète</button></div>
         </div>
         <div class="dp-line"><span>Carte en guidage</span>
           <div class="dp-seg"><button data-north="0" class="northm seg sm">Sens de la marche</button><button data-north="1" class="northm seg sm">Nord en haut</button></div>
@@ -956,7 +957,7 @@
         </label>
         <div id="nearby-opts" class="space-y-2 pb-2">
           <div id="nearby-cats" class="grid grid-cols-4 gap-1.5"></div>
-          <div class="dp-line"><span>Affichage</span>
+          <div class="dp-line"><span>Place de la pastille</span>
             <div class="dp-seg"><button data-nbpos="bas" class="nbpos seg sm">Bas</button><button data-nbpos="haut" class="nbpos seg sm">Haut</button><button data-nbpos="bandeau" class="nbpos seg sm">Bandeau</button></div>
           </div>
           <label class="dp-row">
@@ -976,12 +977,12 @@
           <div class="flex gap-1.5"><button id="btn-poi-fewer" class="dp-mini">Essentiels</button><button id="btn-poi-none" class="dp-mini">Aucun</button></div>
         </div>
         <div id="poi-toggles" class="grid grid-cols-4 gap-1.5"></div>
-        <button id="btn-dp-shortcuts" class="dp-link">Choisir les icônes du bas<span>›</span></button>
-        <button id="btn-dp-photos" class="dp-link"><span id="dp-photos-label" style="transform:none">Mes photos</span><span>›</span></button>
+        <button id="btn-dp-shortcuts" class="dp-link hidden">Choisir les icônes du bas<span>›</span></button>
+        <button id="btn-dp-photos" class="dp-link hidden"><span id="dp-photos-label" style="transform:none">Mes photos</span><span>›</span></button>
       </section>
 
       <details class="dp-adv">
-        <summary><span style="transform:none;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2">Avancé<small style="font-size:11.5px;font-weight:600;color:#64748b">fond de carte, icônes, hors ligne, eau</small></span><span>›</span></summary>
+        <summary><span style="transform:none;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2">Avancé<small style="font-size:11.5px;font-weight:600;color:#64748b">fond de carte, icônes en couleur, pistes cliquables</small></span><span>›</span></summary>
         <div class="space-y-2 pt-2">
           <div class="dp-line"><span>Fond de carte</span>
             <div class="dp-seg"><button data-layer="vector" class="layer-option seg sm">Vectoriel</button><button id="layer-images" class="seg sm">Images</button></div>
@@ -999,8 +1000,8 @@
             <span>Pistes cliquables<small>nom, réseau et revêtement au toucher</small></span>
             <input id="toggle-cycleways-checkbox" type="checkbox" class="dp-switch" />
           </label>
-          <button id="btn-offline-modal" class="dp-link">Cartes hors ligne<span>›</span></button>
-          <button id="btn-nearest-water" class="dp-link">Eau la plus proche<span>›</span></button>
+          <button id="btn-offline-modal" class="dp-link hidden">Cartes hors ligne<span>›</span></button>
+          <button id="btn-nearest-water" class="dp-link hidden">Eau la plus proche<span>›</span></button>
         </div>
       </details>
     </div>
@@ -1118,8 +1119,8 @@
           </div>
         </div>
 
-        <label class="dp-row rounded-2xl bg-white border border-slate-200 px-3">
-          <span>Trajet touriste<small>passer par les plus beaux lieux à voir, avec un petit détour</small></span>
+        <label class="dp-row rounded-2xl bg-white border border-slate-200" style="padding:10px 14px">
+          <span>Toujours en trajet touriste<small>chaque trajet passe par les plus beaux lieux à voir (sinon : bouton ✦ sous le trajet)</small></span>
           <input id="toggle-tourist" type="checkbox" class="dp-switch" />
         </label>
         <div class="grid grid-cols-3 gap-1.5">
@@ -1128,6 +1129,7 @@
           <button data-profile="mtb" class="profile-btn seg">VTT</button>
         </div>
 
+        <button id="btn-route-prefs" class="w-full text-[13px] font-bold text-slate-500 underline -mt-2">Famille, pistes cyclables, chemins : préférences ›</button>
         <button id="btn-calculate-route" class="pp-main bg-emerald-600 hover:bg-emerald-700 text-white"><span>Calculer l'itinéraire</span></button>
 
         <div id="route-alternatives-box" class="hidden space-y-2">
@@ -1161,7 +1163,8 @@
             <div class="grid grid-cols-3 gap-2">
               <button id="btn-page-profile" class="h-11 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">Profil</button>
               <button id="btn-page-share" class="h-11 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">Partager</button>
-              <button id="btn-export-gpx-inline" class="h-11 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">GPX</button>
+              <button id="btn-page-fav" class="h-11 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">☆ Favori</button>
+              <button id="btn-export-gpx-inline" class="hidden">GPX</button>
             </div>
           </div>
 
@@ -3164,7 +3167,7 @@
         return;
       }
       box.classList.remove('hidden');
-      list.innerHTML = altCardsHtml(alts.slice(0, 3));
+      list.innerHTML = altCardsHtml(alts.slice(0, 3), true);
       list.querySelectorAll('.home-alt').forEach((b) => b.addEventListener('click', () => selectAlternative(parseInt(b.dataset.halt, 10), true)));
     }
 
@@ -4660,7 +4663,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '59 · 27 novembre 2026';
+    const APP_VERSION = '60 · 28 novembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -5212,10 +5215,15 @@ ${trkpts}
       document.getElementById('btn-home-clear').addEventListener('click', () => document.getElementById('btn-clear-route').click());
       document.getElementById('btn-home-tour').addEventListener('click', () => openSheetAt('tour'));
       // Raccourcis des pages vers ce qui existe déjà ailleurs
+      document.getElementById('btn-page-fav').addEventListener('click', () => document.getElementById('btn-save-trip').click());
       document.getElementById('btn-page-profile').addEventListener('click', () => document.getElementById('btn-profile').click());
       document.getElementById('btn-page-share').addEventListener('click', () => document.getElementById('btn-share-trip').click());
       document.getElementById('btn-page-photos').addEventListener('click', () => document.getElementById('btn-dp-photos').click());
       document.getElementById('btn-set-display').addEventListener('click', () => document.getElementById('btn-display').click());
+      document.getElementById('btn-route-prefs').addEventListener('click', () => {
+        document.getElementById('btn-display').click();
+        setTimeout(() => document.getElementById('dp-bike-title').scrollIntoView({ block: 'start' }), 120);
+      });
       document.getElementById('btn-set-guidance').addEventListener('click', () => {
         document.getElementById('btn-display').click();
         setTimeout(() => document.getElementById('dp-guidance-title').scrollIntoView({ block: 'start' }), 120);
@@ -5291,14 +5299,18 @@ ${trkpts}
       document.getElementById('btn-add-stops').addEventListener('click', addPickedStops);
       document.getElementById('btn-undo').addEventListener('click', undoLast);
       // Voix complète ou discrète, carte dans le sens de la marche ou nord en haut, écran verrouillé
-      const vm = () => document.querySelectorAll('.vmode').forEach((b) => b.classList.toggle('on', b.dataset.vmode === (voiceQuiet() ? 'quiet' : 'full')));
+      const vm = () => document.querySelectorAll('.vmode').forEach((b) => b.classList.toggle('on', b.dataset.vmode === (!AppState.voiceEnabled ? 'off' : voiceQuiet() ? 'quiet' : 'full')));
       document.querySelectorAll('.vmode').forEach((b) =>
         b.addEventListener('click', () => {
-          localStorage.setItem('abicyclette.voiceMode', b.dataset.vmode);
+          const off = b.dataset.vmode === 'off';
+          if (!off) localStorage.setItem('abicyclette.voiceMode', b.dataset.vmode);
+          if (AppState.voiceEnabled === off) document.getElementById('dp-voice').click(); // même interrupteur que le bouton son du guidage
           vm();
         })
       );
       vm();
+      document.getElementById('btn-display').addEventListener('click', vm);
+      document.getElementById('btn-hud-display').addEventListener('click', vm);
       AppState.northUp = localStorage.getItem('abicyclette.northUp') === '1';
       const nm = () => {
         document.querySelectorAll('.northm').forEach((b) => b.classList.toggle('on', (b.dataset.north === '1') === AppState.northUp));
