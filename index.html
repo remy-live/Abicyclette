@@ -4689,7 +4689,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '61 · 1er décembre 2026';
+    const APP_VERSION = '62 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6527,9 +6527,11 @@ ${trkpts}
     }
     const stopRadius = (route, group) => (group === 'visit' ? Math.min(4000, Math.max(1500, route.distance * 0.15)) : 600);
     // Lieux à voir (bande large : un vrai détour peut valoir le coup) ou où manger (tout près du tracé)
-    async function searchStops(route, group) {
+    async function searchStops(route, group, onProgress) {
       route.cumDist = route.cumDist || computeCumDist(route.coords);
-      const radius = stopRadius(route, group);
+      let radius = stopRadius(route, group);
+      // Long trajet : on resserre la bande plutôt que d'abandonner la carte détaillée
+      for (const r of [2500, 1500, 900, 500]) if (stopTiles(route, radius).length > 130 && r < radius) radius = r;
       const cats = POI_CATEGORIES.filter((c) => c.group === group && c.id !== 'pharmacy' && c.id !== 'grocery').map((c) => c.id);
         const maxStops = Math.min(30, Math.max(12, Math.round(route.distance / 3000))); // plus le trajet est long, plus on en propose
         const tiles = stopTiles(route, radius);
@@ -6541,7 +6543,8 @@ ${trkpts}
             .join(',');
           const long = cats.filter((c) => group !== 'visit' || route.distance < 30000 || (c !== 'worship' && c !== 'nature')); // long trajet : sinon des centaines d'églises
           const q = `[out:json][timeout:25];(${long.flatMap((id) => POI_BY_ID[id]?.q || []).map((x) => `${x}(around:${Math.round(radius)},${poly});`).join('')});out center 600;`;
-          return parsePOIElements((await fetchOverpassWithFallback(q)).elements || [], long);
+          const data = await Promise.race([fetchOverpassWithFallback(q), new Promise((_, no) => setTimeout(() => no(new Error('lent')), 15000))]);
+          return parsePOIElements(data.elements || [], long);
         };
         const keep = (raw) => {
           const seen = new Set();
@@ -6552,11 +6555,19 @@ ${trkpts}
         };
         let found = [];
         let failed = 0;
-        if (tiles.length <= 90) {
-          // Morceaux de carte détaillés : un morceau qui ne répond pas ne fait plus échouer toute la recherche
-          const res = await Promise.allSettled(tiles.map(([x, y]) => z14Tile(x, y)));
-          failed = res.filter((r) => r.status !== 'fulfilled').length;
-          found = keep(res.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])));
+        const many = tiles.length > 260; // trajet immense : on échantillonne
+        const list = many ? tiles.filter((_, i) => i % Math.ceil(tiles.length / 260) === 0) : tiles;
+        {
+          // Morceaux de carte détaillés, par paquets ; un morceau lent ou muet ne bloque pas la recherche
+          const raw = [];
+          for (let i = 0; i < list.length; i += 16) {
+            const res = await Promise.all(
+              list.slice(i, i + 16).map(([x, y]) => Promise.race([z14Tile(x, y), new Promise((ok) => setTimeout(() => ok(null), 9000))]))
+            );
+            res.forEach((r) => (r ? raw.push(...r) : failed++));
+            if (onProgress) onProgress(Math.min(1, (i + 16) / list.length));
+          }
+          found = keep(raw);
         }
         if (found.length < 4) {
           // Peu de résultats (ou trajet long) : on complète avec Overpass, sans doublon
@@ -6564,12 +6575,7 @@ ${trkpts}
             const more = keep(await overpass());
             more.forEach((p) => !found.some((q) => q.name === p.name && haversineDistance(q.lat, q.lon, p.lat, p.lon) < 300) && found.push(p));
           } catch {
-            if (!found.length && (failed || tiles.length > 90)) {
-              if (tiles.length <= 90) throw new Error('réseau');
-              const lats = route.coords.map((c) => c[0]), lons = route.coords.map((c) => c[1]);
-              const pad = radius / 111320;
-              found = keep((await tilePlaces(Math.min(...lats) - pad, Math.min(...lons) - pad, Math.max(...lats) + pad, Math.max(...lons) + pad, 13, 64)).pois);
-            }
+            if (!found.length && failed > list.length / 2) throw new Error('réseau');
           }
         }
         if (group === 'visit') found = found.sort((a, b) => stopScore(b) - stopScore(a)).slice(0, maxStops);
@@ -6598,7 +6604,7 @@ ${trkpts}
       updateStopsButton();
       listEl.innerHTML = `<div class="bk-note">Recherche ${group === 'visit' ? 'des lieux à voir' : 'où manger'} jusqu’à ${formatDistance(stopRadius(route, group))} du trajet…</div>`;
       try {
-        const found = await searchStops(route, group);
+        const found = await searchStops(route, group, (f) => (btn.textContent = `Recherche… ${Math.round(f * 100)} %`));
         Stops.found = found;
         Stops.onMap = false;
         document.getElementById('btn-stops-map').classList.toggle('hidden', !found.length);
@@ -6658,7 +6664,7 @@ ${trkpts}
       btn.disabled = true;
       btn.textContent = 'Recherche des lieux à voir…';
       try {
-        const found = (await searchStops(route, 'visit')).filter((p) => stopScore(p) > 3);
+        const found = (await searchStops(route, 'visit', (f) => (btn.textContent = `Recherche des lieux à voir… ${Math.round(f * 100)} %`))).filter((p) => stopScore(p) > 3);
         const max = Math.min(5, 1 + Math.floor(route.distance / 7000));
         let budget = Math.max(2500, route.distance * 0.3);
         const take = [];
