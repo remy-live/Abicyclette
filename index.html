@@ -4689,7 +4689,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '62 · 1er décembre 2026';
+    const APP_VERSION = '63 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -5700,7 +5700,7 @@ ${trkpts}
         }
         return v;
       }
-      function readLayer(b, start, end) {
+      function readLayer(b, start, end, want = 'poi') {
         const p = { i: start };
         const layer = { name: '', keys: [], values: [], extent: 4096, feats: [] };
         while (p.i < end) {
@@ -5709,7 +5709,7 @@ ${trkpts}
             const l = varint(b, p);
             layer.name = td.decode(b.subarray(p.i, p.i + l));
             p.i += l;
-            if (layer.name !== 'poi') return null; // couche inutile : on s'arrête
+            if (layer.name !== want) return null; // couche inutile : on s'arrête
           } else if (f === 2) {
             const l = varint(b, p);
             layer.feats.push([p.i, p.i + l]);
@@ -5782,6 +5782,82 @@ ${trkpts}
           });
       }
 
+      // Pistes cyclables d'une tuile détaillée, en lignes [[lon, lat], …] — pour les redessiner quand on dézoome
+      function decodeCycle(buf, z, x, y) {
+        const b = new Uint8Array(buf);
+        const p = { i: 0 };
+        let layer = null;
+        while (p.i < b.length && !layer) {
+          const tag = varint(b, p), f = Math.floor(tag / 8), w = tag & 7;
+          if (f === 3 && w === 2) {
+            const l = varint(b, p);
+            layer = readLayer(b, p.i, p.i + l, 'transportation');
+            p.i += l;
+          } else skip(b, p, w);
+        }
+        if (!layer) return [];
+        const n = Math.pow(2, z), ext = layer.extent, out = [];
+        const ll = (px, py) => {
+          const m = Math.PI - (2 * Math.PI * (y + py / ext)) / n;
+          return [+(((x + px / ext) / n) * 360 - 180).toFixed(5), +((Math.atan(Math.sinh(m)) * 180) / Math.PI).toFixed(5)];
+        };
+        layer.feats.forEach(([s, e]) => {
+          const q = { i: s };
+          const props = {};
+          let geom = null, type = 0;
+          while (q.i < e) {
+            const tag = varint(b, q), f = Math.floor(tag / 8), w = tag & 7;
+            if (f === 2) {
+              const end = q.i + varint(b, q);
+              while (q.i < end) {
+                const k = varint(b, q), v = varint(b, q);
+                props[layer.keys[k]] = layer.values[v];
+              }
+            } else if (f === 3) type = varint(b, q);
+            else if (f === 4) {
+              const len = varint(b, q);
+              geom = [q.i, q.i + len];
+              q.i += len;
+            } else skip(b, q, w);
+          }
+          if (type !== 2 || !geom || !(props.subclass === 'cycleway' || props.bicycle === 'designated')) return;
+          const g = { i: geom[0] };
+          let cx = 0, cy = 0, cur = null, lx = 0, ly = 0;
+          while (g.i < geom[1]) {
+            const cmd = varint(b, g), id = cmd & 7;
+            let cnt = cmd >> 3;
+            if (id === 7) continue;
+            while (cnt-- > 0 && g.i < geom[1]) {
+              cx += zz(varint(b, g));
+              cy += zz(varint(b, g));
+              if (id === 1) {
+                cur = [ll(cx, cy)];
+                out.push(cur);
+                lx = cx;
+                ly = cy;
+              } else if (cur && (Math.abs(cx - lx) + Math.abs(cy - ly) > 40 || cnt === 0)) {
+                // vue d'ensemble : un point tous les ~15 m suffit
+                cur.push(ll(cx, cy));
+                lx = cx;
+                ly = cy;
+              }
+            }
+          }
+        });
+        return out.filter((l) => l.length > 1);
+      }
+      const cyc = new Map();
+      function cycleLines(x, y) {
+        const key = `${x}/${y}`;
+        if (!cyc.has(key)) {
+          const pr = fetchTile(14, x, y).then((buf) => decodeCycle(buf, 14, x, y));
+          pr.catch(() => cyc.delete(key));
+          cyc.set(key, pr);
+          if (cyc.size > 500) cyc.delete(cyc.keys().next().value);
+        }
+        return cyc.get(key);
+      }
+
       function tileXY(lat, lon, z) {
         const n = Math.pow(2, z);
         const x = Math.floor(((lon + 180) / 360) * n);
@@ -5847,7 +5923,7 @@ ${trkpts}
           .filter((p) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e);
       }
 
-      return { rawInBounds, fetchTile, tileXY };
+      return { rawInBounds, fetchTile, tileXY, cycleLines };
     })();
 
     // Classe / sous-classe OpenMapTiles -> nos catégories
@@ -7288,6 +7364,9 @@ ${trkpts}
           { id: 'cyc-ok', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['all', cls(['path', 'track']), ['==', ['get', 'bicycle'], 'yes']], minzoom: 12, layout: { 'line-cap': 'round' }, paint: { 'line-color': P.cyc, 'line-width': W(k, 0.8, 2, 4), 'line-dasharray': [1.5, 1.2] } },
           { id: 'cyc-casing', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: isCycle, minzoom: 10, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.cycCasing, 'line-width': W(k, 3, 7, 14) } },
           { id: 'cyc', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: isCycle, minzoom: 10, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.cyc, 'line-width': W(k, 1.6, 4, 8) } },
+          // Entre les zooms 12 et 14 le fond de carte n'a plus les pistes : on les redessine nous-mêmes (voir fillCycle)
+          { id: 'cycfill-casing', type: 'line', source: 'cycfill', minzoom: 11.9, maxzoom: 14, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.cycCasing, 'line-width': W(k, 3, 7, 14) } },
+          { id: 'cycfill', type: 'line', source: 'cycfill', minzoom: 11.9, maxzoom: 14, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.cyc, 'line-width': W(k, 1.6, 4, 8) } },
           // En noir & blanc, un tiret clair au centre distingue les pistes des routes
           ...(P.cycDash ? [{ id: 'cyc-dash', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: isCycle, minzoom: 12, paint: { 'line-color': P.cycDash, 'line-width': W(k, 0.6, 1.4, 2.6), 'line-dasharray': [1.2, 1.6] } }] : []),
           // Noms
@@ -7331,6 +7410,7 @@ ${trkpts}
           alts: { type: 'geojson', data: emptyFC() },
           route: { type: 'geojson', data: emptyFC() },
           ride: { type: 'geojson', data: emptyFC() },
+          cycfill: { type: 'geojson', data: emptyFC() },
           pts: { type: 'geojson', data: emptyFC() },
         };
         let layers;
@@ -7656,6 +7736,27 @@ ${trkpts}
         }, { capture: true, passive: false });
         cont.addEventListener('touchcancel', () => dragEnd(true), { capture: true });
 
+        // Pistes cyclables en vue d'ensemble (zoom 12 à 14) : lues dans les tuiles détaillées de la zone affichée
+        let fillSeq = 0, fillKey = '';
+        const fillCycle = async (force) => {
+          const src = m.getSource('cycfill');
+          const z = m.getZoom();
+          if (!src || z < 11.9 || z >= 14 || AppState.isGuiding) return;
+          const bb = m.getBounds();
+          const a = TileSource.tileXY(bb.getNorth(), bb.getWest(), 14), c = TileSource.tileXY(bb.getSouth(), bb.getEast(), 14);
+          if ((c.x - a.x + 1) * (c.y - a.y + 1) > 150) return; // très grand écran : on n'insiste pas
+          const key = `${a.x}/${a.y}/${c.x}/${c.y}`;
+          if (key === fillKey && !force) return;
+          fillKey = key;
+          const seq = ++fillSeq;
+          const jobs = [];
+          for (let x = a.x; x <= c.x; x++) for (let y = a.y; y <= c.y; y++) jobs.push(TileSource.cycleLines(x, y).catch(() => []));
+          const lines = (await Promise.all(jobs)).flat();
+          if (seq !== fillSeq || !m.getSource('cycfill')) return;
+          m.getSource('cycfill').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: lines } }] });
+        };
+        m.on('moveend', () => fillCycle(false));
+        m.on('style.load', () => setTimeout(() => fillCycle(true), 300));
         // La carte Leaflet (invisible) suit la vue : elle sert au chargement des lieux
         m.on('moveend', () => {
           if (!AppState.glOn) return;
