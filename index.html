@@ -4417,27 +4417,53 @@ ${trkpts}
           return (await osm(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`, 14000)).elements || [];
         }
       }
+      // Tracé : trois sources essayées l'une après l'autre ; en cas d'échec on dit laquelle a répondu quoi
       async function waysOf(id, lat, lon) {
-        try {
-          const xml = new DOMParser().parseFromString(await (await timed(`${WMT}/details/relation/${id}/geometry/gpx`, 20000)).text(), 'application/xml');
-          const ways = [...xml.getElementsByTagName('trkseg')]
-            .map((sg) => [...sg.getElementsByTagName('trkpt')].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')]).filter((q) => isFinite(q[0]) && isFinite(q[1])))
-            .filter((w) => w.length > 1);
-          // selon la version du service : des segments de trace, ou une route
-          if (!ways.length) {
-            const rte = [...xml.getElementsByTagName('rte')].map((r) => [...r.getElementsByTagName('rtept')].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')])).filter((w) => w.length > 1);
-            if (rte.length) return rte;
+        const why = [];
+        const sources = [
+          ['WMT gpx', async () => {
+            const xml = new DOMParser().parseFromString(await (await timed(`${WMT}/details/relation/${id}/geometry/gpx`, 20000)).text(), 'application/xml');
+            const pts = (el, tag) => [...el.getElementsByTagNameNS('*', tag)].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')]).filter((q) => isFinite(q[0]) && isFinite(q[1]));
+            let ways = [...xml.getElementsByTagNameNS('*', 'trkseg')].map((sg) => pts(sg, 'trkpt'));
+            if (!ways.some((w) => w.length > 1)) ways = [...xml.getElementsByTagNameNS('*', 'rte')].map((r) => pts(r, 'rtept'));
+            return ways;
+          }],
+          ['WMT geojson', async () => {
+            const j = await (await timed(`${WMT}/details/relation/${id}/geometry/geojson`, 20000)).json();
+            const out = [];
+            const R = 6378137;
+            const ll = (c) => (Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90 ? [(Math.atan(Math.sinh(c[1] / R)) * 180) / Math.PI, (c[0] / R) * 180 / Math.PI] : [c[1], c[0]]);
+            const walk = (g) => {
+              if (!g) return;
+              if (g.type === 'FeatureCollection') g.features.forEach(walk);
+              else if (g.type === 'Feature') walk(g.geometry);
+              else if (g.type === 'GeometryCollection') g.geometries.forEach(walk);
+              else if (g.type === 'LineString') out.push(g.coordinates.map(ll));
+              else if (g.type === 'MultiLineString') g.coordinates.forEach((l) => out.push(l.map(ll)));
+            };
+            walk(j);
+            return out;
+          }],
+          ['OSM', async () => {
+            const box = `(${(lat - 1).toFixed(2)},${(lon - 1.5).toFixed(2)},${(lat + 1).toFixed(2)},${(lon + 1.5).toFixed(2)})`;
+            const pick = (r) => (r.members || []).filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.filter(Boolean).map((g) => [g.lat, g.lon]));
+            let ways = pick(((await osm(`[out:json][timeout:25];relation(${id});out geom${box};`, 28000)).elements || [])[0] || {});
+            // grande véloroute découpée en étapes : on prend les étapes
+            if (!ways.length) ways = ((await osm(`[out:json][timeout:25];relation(${id});rel(r);out geom${box};`, 28000)).elements || []).flatMap(pick);
+            return ways;
+          }],
+        ];
+        for (const [name, get] of sources) {
+          try {
+            const ways = (await get()).filter((w) => w.length > 1);
+            if (ways.length) return ways;
+            why.push(`${name} : vide`);
+          } catch (e) {
+            const m = e?.errors ? e.errors.map((x) => x?.message || x?.name).join(', ') : e?.name === 'AbortError' ? 'trop long' : e?.message || 'erreur';
+            why.push(`${name} : ${m}`);
           }
-          if (ways.length) return ways;
-          throw new Error('vide');
-        } catch {
-          const box = `(${(lat - 1).toFixed(2)},${(lon - 1.5).toFixed(2)},${(lat + 1).toFixed(2)},${(lon + 1.5).toFixed(2)})`;
-          const pick = (r) => (r.members || []).filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.filter(Boolean).map((g) => [g.lat, g.lon]));
-          let ways = pick(((await osm(`[out:json][timeout:25];relation(${id});out geom${box};`, 28000)).elements || [])[0] || {});
-          // grande véloroute découpée en étapes : on prend les étapes
-          if (!ways.length) ways = ((await osm(`[out:json][timeout:25];relation(${id});rel(r);out geom${box};`, 28000)).elements || []).flatMap(pick);
-          return ways;
         }
+        throw new Error(why.join(' · '));
       }
 
       // Ce qu'OpenStreetMap sait de la véloroute : d'où à où, qui s'en occupe, description, site
@@ -4537,8 +4563,8 @@ ${trkpts}
         const infoP = infoOf(el.id);
         try {
           ways = await waysOf(el.id, lat, lon);
-        } catch {
-          return showToast('Véloroute indisponible pour le moment (serveurs occupés).', 'warning');
+        } catch (e) {
+          return showToast(`Tracé indisponible — ${String(e.message).slice(0, 160)}`, 'warning', 15000);
         }
         const info = await infoP;
         if (my !== seq) return;
@@ -4953,7 +4979,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '67 · 1er décembre 2026';
+    const APP_VERSION = '68 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
