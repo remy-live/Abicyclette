@@ -4376,17 +4376,76 @@ ${trkpts}
         else if (cv.style.cursor === 'pointer' && !m.queryRenderedFeatures(e.point, { layers: ['pts-icons', 'pts-top', 'alts-line', 'route-casing'].filter((l) => m.getLayer(l)) }).length) cv.style.cursor = '';
       }
 
+      // Deux sources, la plus directe d'abord : Waymarked Trails (qui dessine ces traits), sinon OpenStreetMap.
+      const WMT = 'https://cycling.waymarkedtrails.org/api/v1';
+      const GROUP = { INT: 'icn', NAT: 'ncn', REG: 'rcn', LOC: 'lcn' };
+      async function timed(url, ms) {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), ms);
+        try {
+          const r = await fetch(url, { signal: c.signal });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r;
+        } finally {
+          clearTimeout(t);
+        }
+      }
+      // OpenStreetMap : les serveurs en parallèle, le premier qui répond gagne (sans passer par la file d'attente de la carte)
+      function osm(query, ms) {
+        return Promise.any(OVERPASS_ENDPOINTS.map(async (ep) => {
+          const c = new AbortController();
+          const t = setTimeout(() => c.abort(), ms);
+          try {
+            const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: 'data=' + encodeURIComponent(query), signal: c.signal });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const j = await r.json();
+            if (!j.elements?.length && /timed out|runtime error|rate_limited/i.test(j.remark || '')) throw new Error(j.remark);
+            return j;
+          } finally {
+            clearTimeout(t);
+          }
+        }));
+      }
+      async function listAt(lat, lon, rad) {
+        try {
+          const R = 6378137, k = rad / Math.cos((lat * Math.PI) / 180);
+          const x = (lon * Math.PI * R) / 180, y = R * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+          const j = await (await timed(`${WMT}/list/by_area?bbox=${[x - k, y - k, x + k, y + k].map((v) => v.toFixed(0)).join(',')}&limit=12`, 7000)).json();
+          const res = (Array.isArray(j) ? j : j.results || []).filter((r) => r && r.id && (r.type || 'relation') === 'relation');
+          return res.map((r) => ({ id: r.id, tags: { name: r.name || r.intnames?.fr || '', ref: r.ref || '', network: GROUP[r.group] || '' } }));
+        } catch {
+          return (await osm(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`, 14000)).elements || [];
+        }
+      }
+      async function waysOf(id, lat, lon) {
+        try {
+          const xml = new DOMParser().parseFromString(await (await timed(`${WMT}/details/relation/${id}/gpx`, 15000)).text(), 'application/xml');
+          const ways = [...xml.getElementsByTagName('trkseg')]
+            .map((sg) => [...sg.getElementsByTagName('trkpt')].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')]).filter((q) => isFinite(q[0]) && isFinite(q[1])))
+            .filter((w) => w.length > 1);
+          if (ways.length) return ways;
+          throw new Error('vide');
+        } catch {
+          const box = `(${(lat - 1).toFixed(2)},${(lon - 1.5).toFixed(2)},${(lat + 1).toFixed(2)},${(lon + 1.5).toFixed(2)})`;
+          const pick = (r) => (r.members || []).filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.filter(Boolean).map((g) => [g.lat, g.lon]));
+          let ways = pick(((await osm(`[out:json][timeout:25];relation(${id});out geom${box};`, 28000)).elements || [])[0] || {});
+          // grande véloroute découpée en étapes : on prend les étapes
+          if (!ways.length) ways = ((await osm(`[out:json][timeout:25];relation(${id});rel(r);out geom${box};`, 28000)).elements || []).flatMap(pick);
+          return ways;
+        }
+      }
+
       async function tap(lat, lon, zoom) {
         if (!idle() || zoom < 9) return;
         const my = ++seq;
         const hit = await painted(lat, lon, zoom);
         if (hit === false || my !== seq) return;
-        if (hit) showToast('Recherche de la véloroute…', 'info', 4000);
+        if (hit) showToast('Recherche de la véloroute…', 'info', 5000);
         const mpp = (156543 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom + 1);
         const rad = Math.round(Math.max(25, Math.min(1500, mpp * 16)));
         let els = [];
         try {
-          els = (await fetchOverpassNow(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`)).elements || [];
+          els = await listAt(lat, lon, rad);
         } catch {
           if (hit) showToast('Véloroute indisponible pour le moment (serveur occupé).', 'warning');
           return;
@@ -4408,7 +4467,7 @@ ${trkpts}
       // Met bout à bout les tronçons de la véloroute, en partant de celui qu'on a touché
       function chain(ways, lat, lon) {
         if (!ways.length) return [];
-        const key = (p) => p[0].toFixed(6) + ',' + p[1].toFixed(6);
+        const key = (p) => p[0].toFixed(5) + ',' + p[1].toFixed(5);
         const ends = new Map();
         ways.forEach((w, i) => [w[0], w[w.length - 1]].forEach((p) => (ends.get(key(p)) || ends.set(key(p), []).get(key(p))).push(i)));
         let best = 0, bd = Infinity;
@@ -4421,11 +4480,23 @@ ${trkpts}
         const grow = () => {
           for (;;) {
             const end = line[line.length - 1];
-            const next = (ends.get(key(end)) || []).find((i) => !used.has(i));
-            if (next == null) return;
+            let next = (ends.get(key(end)) || []).find((i) => !used.has(i));
+            let flip = next != null && key(ways[next][0]) !== key(end);
+            if (next == null) {
+              // petit trou dans le tracé : le tronçon libre le plus proche, à moins de 80 m
+              let bd2 = 80;
+              ways.forEach((w, i) => {
+                if (used.has(i)) return;
+                const d0 = haversineDistance(end[0], end[1], w[0][0], w[0][1]);
+                const d1 = haversineDistance(end[0], end[1], w[w.length - 1][0], w[w.length - 1][1]);
+                if (d0 < bd2) (bd2 = d0), (next = i), (flip = false);
+                if (d1 < bd2) (bd2 = d1), (next = i), (flip = true);
+              });
+              if (next == null) return;
+            }
             used.add(next);
             const w = ways[next];
-            line = line.concat(key(w[0]) === key(end) ? w.slice(1) : w.slice(0, -1).reverse());
+            line = line.concat(flip ? w.slice(0, -1).reverse() : w.slice(1));
           }
         };
         grow();
@@ -4438,19 +4509,11 @@ ${trkpts}
         const my = ++seq;
         const name = el.tags.name || (el.tags.ref ? `Véloroute ${el.tags.ref}` : 'Véloroute');
         showToast(`${name}…`, 'info', 2500);
-        const box = `(${(lat - 1).toFixed(2)},${(lon - 1.5).toFixed(2)},${(lat + 1).toFixed(2)},${(lon + 1.5).toFixed(2)})`;
-        const waysOf = (r) => (r.members || []).filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.filter(Boolean).map((g) => [g.lat, g.lon]));
         let ways = [];
         try {
-          const d = await fetchOverpassNow(`[out:json][timeout:25];relation(${el.id});out geom${box};`);
-          ways = waysOf((d.elements || [])[0] || {});
-          if (!ways.length) {
-            // grande véloroute découpée en étapes : on prend les étapes
-            const d2 = await fetchOverpassNow(`[out:json][timeout:25];relation(${el.id});rel(r);out geom${box};`);
-            ways = (d2.elements || []).flatMap(waysOf);
-          }
+          ways = await waysOf(el.id, lat, lon);
         } catch {
-          return showToast('Véloroute indisponible pour le moment.', 'warning');
+          return showToast('Véloroute indisponible pour le moment (serveurs occupés).', 'warning');
         }
         if (my !== seq) return;
         const line = chain(ways, lat, lon);
@@ -4864,7 +4927,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '65 · 1er décembre 2026';
+    const APP_VERSION = '66 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
