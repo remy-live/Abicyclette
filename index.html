@@ -4322,50 +4322,80 @@ ${trkpts}
       let seq = 0;
       const NET = { icn: 'internationale', ncn: 'nationale', rcn: 'régionale', lcn: 'locale' };
 
-      // Le trait violet est une image : on regarde si le point touché est coloré (si la lecture est refusée, on cherche quand même)
-      function painted(lat, lon, zoom) {
-        return new Promise((ok) => {
-          const z = Math.max(8, Math.min(16, Math.round(zoom) + 1));
-          const n = Math.pow(2, z), r = (lat * Math.PI) / 180;
-          const fx = ((lon + 180) / 360) * n, fy = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          const t = setTimeout(() => ok(true), 4000);
-          img.onerror = () => (clearTimeout(t), ok(true));
-          img.onload = () => {
-            clearTimeout(t);
-            try {
-              const c = document.createElement('canvas');
-              c.width = c.height = 256;
-              const g = c.getContext('2d', { willReadFrequently: true });
-              g.drawImage(img, 0, 0, 256, 256);
-              const px = Math.floor((fx % 1) * 256), py = Math.floor((fy % 1) * 256), R = 9;
-              const x0 = Math.max(0, px - R), y0 = Math.max(0, py - R);
-              const d = g.getImageData(x0, y0, Math.min(256, px + R) - x0, Math.min(256, py + R) - y0).data;
-              let hit = px < R || py < R || px > 255 - R || py > 255 - R; // au bord du carreau : on ne sait pas, on cherche
-              for (let i = 3; i < d.length && !hit; i += 4) if (d[i] > 60) hit = true;
-              ok(hit);
-            } catch {
-              ok(true);
-            }
-          };
-          img.src = `https://tile.waymarkedtrails.org/cycling/${z}/${Math.floor(fx)}/${Math.floor(fy)}.png`;
-        });
+      // Le trait violet est une image : on regarde si le point touché est coloré.
+      // Réponse : true (oui), false (non), null (lecture impossible : on cherchera quand même)
+      const tiles = new Map(); // "z/x/y" -> Promise<contexte de dessin | null>
+      function tileCtx(z, x, y) {
+        const key = `${z}/${x}/${y}`;
+        if (!tiles.has(key)) {
+          tiles.set(key, new Promise((ok) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            const t = setTimeout(() => ok(null), 5000);
+            img.onerror = () => (clearTimeout(t), ok(null));
+            img.onload = () => {
+              clearTimeout(t);
+              try {
+                const c = document.createElement('canvas');
+                c.width = c.height = 256;
+                const g = c.getContext('2d', { willReadFrequently: true });
+                g.drawImage(img, 0, 0, 256, 256);
+                g.getImageData(0, 0, 1, 1);
+                ok(g);
+              } catch {
+                ok(null);
+              }
+            };
+            img.src = `https://tile.waymarkedtrails.org/cycling/${key}.png`;
+          }));
+          if (tiles.size > 60) tiles.delete(tiles.keys().next().value);
+        }
+        return tiles.get(key);
+      }
+      async function painted(lat, lon, zoom) {
+        const z = Math.max(8, Math.min(16, Math.round(zoom) + 1));
+        const n = Math.pow(2, z), r = (lat * Math.PI) / 180;
+        const fx = ((lon + 180) / 360) * n, fy = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
+        const g = await tileCtx(z, Math.floor(fx), Math.floor(fy));
+        if (!g) return null;
+        const px = Math.floor((fx % 1) * 256), py = Math.floor((fy % 1) * 256), R = 9;
+        const x0 = Math.max(0, px - R), y0 = Math.max(0, py - R);
+        const d = g.getImageData(x0, y0, Math.min(256, px + R) - x0, Math.min(256, py + R) - y0).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 60) return true;
+        return px < R || py < R || px > 255 - R || py > 255 - R ? null : false; // au bord du carreau : on ne sait pas
+      }
+      const idle = () => AppState.showBikeRoutes && !AppState.isGuiding && !AppState.currentRoute && !isOfflineMode();
+      // Souris : la main apparaît sur une véloroute
+      let hoverAt = 0;
+      async function hover(m, e) {
+        if (Date.now() - hoverAt < 90 || !idle() || m.getZoom() < 9) return;
+        hoverAt = Date.now();
+        const on = (await painted(e.lngLat.lat, e.lngLat.lng, m.getZoom())) === true;
+        const cv = m.getCanvas();
+        if (on) cv.style.cursor = 'pointer';
+        else if (cv.style.cursor === 'pointer' && !m.queryRenderedFeatures(e.point, { layers: ['pts-icons', 'pts-top', 'alts-line', 'route-casing'].filter((l) => m.getLayer(l)) }).length) cv.style.cursor = '';
       }
 
       async function tap(lat, lon, zoom) {
-        if (!AppState.showBikeRoutes || AppState.isGuiding || AppState.currentRoute || isOfflineMode() || zoom < 9) return;
+        if (!idle() || zoom < 9) return;
         const my = ++seq;
-        if (!(await painted(lat, lon, zoom)) || my !== seq) return;
+        const hit = await painted(lat, lon, zoom);
+        if (hit === false || my !== seq) return;
+        if (hit) showToast('Recherche de la véloroute…', 'info', 4000);
         const mpp = (156543 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom + 1);
         const rad = Math.round(Math.max(25, Math.min(1500, mpp * 16)));
         let els = [];
         try {
-          els = (await fetchOverpassWithFallback(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`)).elements || [];
+          els = (await fetchOverpassNow(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`)).elements || [];
         } catch {
+          if (hit) showToast('Véloroute indisponible pour le moment (serveur occupé).', 'warning');
           return;
         }
-        if (my !== seq || !els.length) return;
+        if (my !== seq) return;
+        if (!els.length) {
+          if (hit) showToast('Pas de véloroute reconnue ici.', 'info', 2500);
+          return;
+        }
         const label = (e) => e.tags.name || (e.tags.ref ? `Véloroute ${e.tags.ref}` : 'Véloroute');
         if (els.length === 1) return open(els[0], lat, lon);
         Extras.showCard({
@@ -4412,11 +4442,11 @@ ${trkpts}
         const waysOf = (r) => (r.members || []).filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.filter(Boolean).map((g) => [g.lat, g.lon]));
         let ways = [];
         try {
-          const d = await fetchOverpassWithFallback(`[out:json][timeout:25];relation(${el.id});out geom${box};`);
+          const d = await fetchOverpassNow(`[out:json][timeout:25];relation(${el.id});out geom${box};`);
           ways = waysOf((d.elements || [])[0] || {});
           if (!ways.length) {
             // grande véloroute découpée en étapes : on prend les étapes
-            const d2 = await fetchOverpassWithFallback(`[out:json][timeout:25];relation(${el.id});rel(r);out geom${box};`);
+            const d2 = await fetchOverpassNow(`[out:json][timeout:25];relation(${el.id});rel(r);out geom${box};`);
             ways = (d2.elements || []).flatMap(waysOf);
           }
         } catch {
@@ -4455,7 +4485,7 @@ ${trkpts}
         Extras.showCard({ head, title: name, cells: [[formatDistance(total), 'en tout'], ['100 km', 'depuis le point touché']], actions: opts });
       }
 
-      return { tap };
+      return { tap, hover };
     })();
 
     async function giveFile(file, text) {
@@ -4834,7 +4864,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '64 · 1er décembre 2026';
+    const APP_VERSION = '65 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -7844,6 +7874,7 @@ ${trkpts}
           onPlainMapTap();
           Veloroute.tap(e.lngLat.lat, e.lngLat.lng, m.getZoom());
         });
+        m.on('mousemove', (e) => Veloroute.hover(m, e));
         m.on('contextmenu', (e) => openMapClickContextMenu({ lat: e.lngLat.lat, lng: e.lngLat.lng }, e.originalEvent));
         // Appui long au doigt (iPhone : pas d'événement contextmenu natif)
         let lpTimer = null;
