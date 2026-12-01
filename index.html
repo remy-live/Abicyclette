@@ -4421,27 +4421,18 @@ ${trkpts}
       async function waysOf(id, lat, lon) {
         const why = [];
         const sources = [
-          ['WMT gpx', async () => {
-            const xml = new DOMParser().parseFromString(await (await timed(`${WMT}/details/relation/${id}/geometry/gpx`, 20000)).text(), 'application/xml');
-            const pts = (el, tag) => [...el.getElementsByTagNameNS('*', tag)].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')]).filter((q) => isFinite(q[0]) && isFinite(q[1]));
-            let ways = [...xml.getElementsByTagNameNS('*', 'trkseg')].map((sg) => pts(sg, 'trkpt'));
-            if (!ways.some((w) => w.length > 1)) ways = [...xml.getElementsByTagNameNS('*', 'rte')].map((r) => pts(r, 'rtept'));
-            return ways;
-          }],
-          ['WMT geojson', async () => {
-            const j = await (await timed(`${WMT}/details/relation/${id}/geometry/geojson`, 20000)).json();
-            const out = [];
-            const R = 6378137;
-            const ll = (c) => (Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90 ? [(Math.atan(Math.sinh(c[1] / R)) * 180) / Math.PI, (c[0] / R) * 180 / Math.PI] : [c[1], c[0]]);
-            const walk = (g) => {
-              if (!g) return;
-              if (g.type === 'FeatureCollection') g.features.forEach(walk);
-              else if (g.type === 'Feature') walk(g.geometry);
-              else if (g.type === 'GeometryCollection') g.geometries.forEach(walk);
-              else if (g.type === 'LineString') out.push(g.coordinates.map(ll));
-              else if (g.type === 'MultiLineString') g.coordinates.forEach((l) => out.push(l.map(ll)));
+          ['WMT', async () => {
+            // La fiche du service contient le tracé déjà ordonné : route → tronçons → voies (coordonnées en mètres Mercator)
+            const j = await details(id);
+            const R = 6378137, out = [];
+            const ll = (c) => [(Math.atan(Math.sinh(c[1] / R)) * 180) / Math.PI, ((c[0] / R) * 180) / Math.PI];
+            const walk = (n) => {
+              if (!n) return;
+              if (n.geometry?.coordinates) out.push(n.geometry.coordinates.map(ll));
+              else if (n.route_type === 'split') (n.forward || []).forEach(walk); // sens unique : la branche « aller »
+              else (n.main || n.ways || []).forEach(walk);
             };
-            walk(j);
+            walk(j.route);
             return out;
           }],
           ['OSM', async () => {
@@ -4466,20 +4457,32 @@ ${trkpts}
         throw new Error(why.join(' · '));
       }
 
-      // Ce qu'OpenStreetMap sait de la véloroute : d'où à où, qui s'en occupe, description, site
+      // Fiche complète d'une véloroute chez Waymarked Trails (infos + tracé), gardée en mémoire
+      const det = new Map();
+      function details(id) {
+        if (!det.has(id)) {
+          const pr = timed(`${WMT}/details/relation/${id}`, 25000).then((r) => r.json());
+          pr.catch(() => det.delete(id));
+          det.set(id, pr);
+          if (det.size > 12) det.delete(det.keys().next().value);
+        }
+        return det.get(id);
+      }
+      // Ce qu'on sait de la véloroute : d'où à où, longueur, description, gestionnaire, site
       async function infoOf(id) {
         try {
-          const j = await (await timed(`${WMT}/details/relation/${id}`, 8000)).json();
+          const j = await details(id);
           const t = j.tags || {};
           const out = [];
           if (t.from && t.to) out.push(`De ${t.from} à ${t.to}`);
-          const len = j.official_length || j.mapped_length;
+          const len = j.route?.length;
           if (len > 0) out.push(`Longueur totale : ${formatDistance(len)}`);
           const desc = t['description:fr'] || t.description || t['note:fr'];
           if (desc) out.push(desc.length > 240 ? desc.slice(0, 237) + '…' : desc);
           if (t.operator) out.push(`Gérée par ${t.operator}`);
-          const url = t.website || t['contact:website'] || t.url || j.url || (t.wikipedia ? `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.wikipedia.replace(/^[a-z]+:/, ''))}` : '');
-          return { lines: out, url: /^https?:\/\//.test(url) ? url : '' };
+          const wiki = typeof j.wikipedia === 'string' ? j.wikipedia : j.wikipedia?.fr || Object.values(j.wikipedia || {})[0] || '';
+          const url = [t.website, t['contact:website'], t.url, j.url, wiki].find((u) => /^https?:\/\//.test(u || '')) || '';
+          return { lines: out, url };
         } catch {
           return { lines: [], url: '' };
         }
@@ -4979,7 +4982,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '68 · 1er décembre 2026';
+    const APP_VERSION = '69 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
