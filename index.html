@@ -4419,10 +4419,15 @@ ${trkpts}
       }
       async function waysOf(id, lat, lon) {
         try {
-          const xml = new DOMParser().parseFromString(await (await timed(`${WMT}/details/relation/${id}/gpx`, 15000)).text(), 'application/xml');
+          const xml = new DOMParser().parseFromString(await (await timed(`${WMT}/details/relation/${id}/geometry/gpx`, 20000)).text(), 'application/xml');
           const ways = [...xml.getElementsByTagName('trkseg')]
             .map((sg) => [...sg.getElementsByTagName('trkpt')].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')]).filter((q) => isFinite(q[0]) && isFinite(q[1])))
             .filter((w) => w.length > 1);
+          // selon la version du service : des segments de trace, ou une route
+          if (!ways.length) {
+            const rte = [...xml.getElementsByTagName('rte')].map((r) => [...r.getElementsByTagName('rtept')].map((q) => [+q.getAttribute('lat'), +q.getAttribute('lon')])).filter((w) => w.length > 1);
+            if (rte.length) return rte;
+          }
           if (ways.length) return ways;
           throw new Error('vide');
         } catch {
@@ -4432,6 +4437,25 @@ ${trkpts}
           // grande véloroute découpée en étapes : on prend les étapes
           if (!ways.length) ways = ((await osm(`[out:json][timeout:25];relation(${id});rel(r);out geom${box};`, 28000)).elements || []).flatMap(pick);
           return ways;
+        }
+      }
+
+      // Ce qu'OpenStreetMap sait de la véloroute : d'où à où, qui s'en occupe, description, site
+      async function infoOf(id) {
+        try {
+          const j = await (await timed(`${WMT}/details/relation/${id}`, 8000)).json();
+          const t = j.tags || {};
+          const out = [];
+          if (t.from && t.to) out.push(`De ${t.from} à ${t.to}`);
+          const len = j.official_length || j.mapped_length;
+          if (len > 0) out.push(`Longueur totale : ${formatDistance(len)}`);
+          const desc = t['description:fr'] || t.description || t['note:fr'];
+          if (desc) out.push(desc.length > 240 ? desc.slice(0, 237) + '…' : desc);
+          if (t.operator) out.push(`Gérée par ${t.operator}`);
+          const url = t.website || t['contact:website'] || t.url || j.url || (t.wikipedia ? `https://fr.wikipedia.org/wiki/${encodeURIComponent(t.wikipedia.replace(/^[a-z]+:/, ''))}` : '');
+          return { lines: out, url: /^https?:\/\//.test(url) ? url : '' };
+        } catch {
+          return { lines: [], url: '' };
         }
       }
 
@@ -4510,11 +4534,13 @@ ${trkpts}
         const name = el.tags.name || (el.tags.ref ? `Véloroute ${el.tags.ref}` : 'Véloroute');
         showToast(`${name}…`, 'info', 2500);
         let ways = [];
+        const infoP = infoOf(el.id);
         try {
           ways = await waysOf(el.id, lat, lon);
         } catch {
           return showToast('Véloroute indisponible pour le moment (serveurs occupés).', 'warning');
         }
+        const info = await infoP;
         if (my !== seq) return;
         const line = chain(ways, lat, lon);
         if (line.length < 2) return showToast('Tracé de cette véloroute introuvable.', 'warning');
@@ -4527,7 +4553,7 @@ ${trkpts}
         };
         const head = `Véloroute${NET[el.tags.network] ? ' ' + NET[el.tags.network] : ''}`;
         if (loop || total <= MAX)
-          return Extras.showCard({ head, title: name, cells: [[formatDistance(total), loop ? 'boucle' : 'longueur']], actions: [{ label: 'Suivre', run: follow(line) }] });
+          return Extras.showCard({ head, title: name, cells: [[formatDistance(total), loop ? 'boucle' : 'longueur']], notes: info.lines.filter((l) => !/^Longueur/.test(l)), url: info.url, actions: [{ label: 'Suivre', run: follow(line) }] });
         // Longue : à partir du point touché, dans un sens ou dans l'autre
         let k = 0, bd = Infinity;
         line.forEach((p, i) => {
@@ -4545,7 +4571,7 @@ ${trkpts}
           return ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'][Math.round(((ang + 360) % 360) / 45) % 8];
         };
         const opts = [fwd, back].filter((c) => c.length > 1 && computeCumDist(c).pop() > 500).map((c) => ({ label: `Vers le ${dir(c)}`, run: follow(c) }));
-        Extras.showCard({ head, title: name, cells: [[formatDistance(total), 'en tout'], ['100 km', 'depuis le point touché']], actions: opts });
+        Extras.showCard({ head, title: name, cells: [[formatDistance(total), 'tracé ici'], ['100 km', 'depuis le point touché']], notes: info.lines, url: info.url, actions: opts });
       }
 
       return { tap, hover };
@@ -4927,7 +4953,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '66 · 1er décembre 2026';
+    const APP_VERSION = '67 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -8547,6 +8573,12 @@ ${trkpts}
         document.getElementById('rs-title').textContent = c.title;
         const grid = document.getElementById('rs-grid');
         grid.innerHTML = (c.cells || []).map(([v, l]) => `<div><b>${escapeHtml(v)}</b><span>${escapeHtml(l)}</span></div>`).join('');
+        if ((c.notes || []).length || c.url) {
+          const d = document.createElement('div');
+          d.style.cssText = 'grid-column:1/-1;font-size:14px;line-height:1.45;color:#334155';
+          d.innerHTML = (c.notes || []).map((l) => `<p style="margin:2px 0">${escapeHtml(l)}</p>`).join('') + (c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener" style="color:#0369a1;font-weight:700">Site de la véloroute ↗</a>` : '');
+          grid.appendChild(d);
+        }
         (c.list || []).forEach((it) => {
           const bt = document.createElement('button');
           bt.style.cssText = 'grid-column:1/-1;text-align:left;padding:12px 14px;border-radius:14px;background:#f1f5f9;font-weight:700;font-size:15px';
