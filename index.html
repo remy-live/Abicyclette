@@ -1306,7 +1306,7 @@
           <div>
             <div class="flex items-center justify-between text-[13px] font-bold text-slate-600">
               <span id="stats-goal-label"></span>
-              <button id="btn-stats-goal" class="text-sky-700 px-2 py-1">Objectif ✎</button>
+              <span><button id="btn-stats-month" class="text-sky-700 px-2 py-1">Bilan ↗</button><button id="btn-stats-goal" class="text-sky-700 px-2 py-1">Objectif ✎</button></span>
             </div>
             <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden mt-1"><div id="stats-goal-bar" class="h-full rounded-full bg-emerald-600" style="width:0%"></div></div>
           </div>
@@ -1339,6 +1339,7 @@
             <details class="hp"><summary>Voix</summary><p>Affichage → Guidage : voix complète ou <b>discrète</b> (seulement les virages), annonce des étapes, infos sur l'écran verrouillé.</p></details>
             <details class="hp"><summary>Sans réseau</summary><p>Avant de partir, touchez ⬇ sous le trajet : carte et trajet sont gardés dans le téléphone, le guidage marche hors ligne (sans recalcul).</p></details>
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
+            <details class="hp"><summary>Refaire ou envoyer une sortie</summary><p>Mes sorties → touchez une sortie : <b>Refaire</b> la reprend en guidage, <b>Envoyer</b> donne un lien que votre ami ouvre sur son téléphone. Touchez le nom pour le changer.</p></details>
             <details class="hp"><summary>Sur tous mes appareils</summary><p>Réglages → Synchronisation : avec un jeton GitHub, lieux, sorties et trajet se retrouvent partout.</p></details>
           </div>
         </details>
@@ -1362,6 +1363,12 @@
               <button id="btn-forget-token" class="h-11 px-4 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Oublier</button>
             </div>
             <p id="cloud-gist-info" class="font-mono text-[11px] text-slate-400"></p>
+            <p class="pt-2 border-t border-slate-200"><strong>Sans GitHub :</strong> un fichier à ranger dans iCloud Drive ou Google Drive (sorties, lieux, réglages ; pas les photos).</p>
+            <div class="flex gap-2">
+              <button id="btn-backup" class="flex-1 h-11 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">Sauvegarder</button>
+              <button id="btn-restore" class="flex-1 h-11 rounded-xl bg-slate-100 text-slate-800 text-sm font-bold">Restaurer</button>
+              <input id="input-restore" type="file" accept=".json,application/json" class="hidden" />
+            </div>
           </div>
         </details>
 
@@ -1458,13 +1465,18 @@
   <!-- Résumé de fin de sortie -->
   <div id="ride-summary" class="hidden">
     <div class="rs-card">
-      <div style="font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#059669">Sortie terminée</div>
-      <div id="rs-title" style="font-size:20px;font-weight:800;margin-top:2px"></div>
+      <div id="rs-head" style="font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#059669">Sortie terminée</div>
+      <button id="rs-title" style="font-size:20px;font-weight:800;margin-top:-8px;text-align:left"></button>
       <div id="rs-grid" class="rs-grid"></div>
       <div id="rs-photos" class="no-scrollbar" style="display:flex;gap:6px;overflow-x:auto"></div>
       <div style="display:flex;gap:8px">
-        <button id="btn-rs-share" class="ps-btn ps-go" style="flex:1;height:50px;border-radius:16px;background:#059669;color:#fff;font-size:16px;font-weight:800">Partager</button>
-        <button id="btn-rs-close" style="height:50px;padding:0 18px;border-radius:16px;background:#f1f5f9;color:#0f172a;font-size:15px;font-weight:800">Fermer</button>
+        <button id="btn-rs-redo" style="flex:1;height:50px;border-radius:16px;background:#059669;color:#fff;font-size:16px;font-weight:800">Refaire</button>
+        <button id="btn-rs-share" style="flex:1;height:50px;border-radius:16px;background:#0f172a;color:#fff;font-size:16px;font-weight:800">Envoyer</button>
+        <button id="btn-rs-close" style="height:50px;padding:0 16px;border-radius:16px;background:#f1f5f9;color:#0f172a;font-size:15px;font-weight:800">Fermer</button>
+      </div>
+      <div id="rs-more" style="display:flex;justify-content:center;gap:22px;font-size:13px;font-weight:700;color:#64748b">
+        <button id="btn-rs-image">Image à partager</button>
+        <button id="btn-rs-gpx">Fichier GPX</button>
       </div>
     </div>
   </div>
@@ -4301,6 +4313,20 @@ ${trkpts}
       reader.onload = (e) => importGPXText(e.target.result, file.name);
       reader.readAsText(file);
     }
+    async function giveFile(file, text) {
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], ...(text ? { text } : {}) });
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
     function importGPXText(text, fileName = 'trace.gpx') {
       {
         try {
@@ -4663,7 +4689,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '60 · 28 novembre 2026';
+    const APP_VERSION = '61 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -8139,40 +8165,206 @@ ${trkpts}
 
       // --- Résumé de fin de sortie ---
       let lastRide = null;
-      function showSummary(r) {
+      // Fiche d'une sortie : à l'arrivée, depuis « Mes sorties », ou reçue d'un copain (gift)
+      let gift = null;
+      function showSummary(r, done = true) {
         lastRide = r;
+        gift = null;
         const km = r.distance / 1000;
         const h = r.duration / 3600;
         const route = AppState.currentRoute;
-        const photos = Photos.since(r.startedAt);
-        document.getElementById('rs-title').textContent = shortLabel(AppState.dest?.label) ? `Vers ${shortLabel(AppState.dest.label)}` : r.name;
+        const photos = Photos.since(r.startedAt).filter((p) => p.at <= r.startedAt + (r.duration + 600) * 1000);
+        if (done && /^Sortie du /.test(r.name) && shortLabel(AppState.dest?.label)) Rides.rename(r.id, `Vers ${shortLabel(AppState.dest.label)}`);
+        document.getElementById('rs-head').textContent = done ? 'Sortie terminée' : new Date(r.startedAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('rs-title').textContent = r.name + ' ✎';
         const cells = [
           [formatDistance(r.distance), 'distance'],
           [formatDuration(r.duration), 'durée'],
           [h > 0 ? `${(km / h).toFixed(1)} km/h` : '–', 'vitesse moyenne'],
-          route && Math.abs(route.distance - r.distance) < route.distance * 0.25 ? [`${route.ascent} m`, 'dénivelé positif'] : [String(photos.length), photos.length > 1 ? 'photos' : 'photo'],
+          done && route && Math.abs(route.distance - r.distance) < route.distance * 0.25 ? [`${route.ascent} m`, 'dénivelé positif'] : [String(photos.length), photos.length > 1 ? 'photos' : 'photo'],
         ];
         document.getElementById('rs-grid').innerHTML = cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
         document.getElementById('rs-photos').innerHTML = photos.map((p) => `<img src="${p.thumb}" alt="">`).join('');
+        document.getElementById('btn-rs-redo').textContent = 'Refaire';
+        document.getElementById('btn-rs-share').classList.remove('hidden');
+        document.getElementById('rs-more').style.display = 'flex';
         document.getElementById('ride-summary').classList.remove('hidden');
+      }
+      // Lien reçu : « Rémy vous envoie Tour de Chantilly » → Démarrer
+      function showGift(g) {
+        gift = g;
+        lastRide = null;
+        document.getElementById('rs-head').textContent = g.from ? `${g.from} vous envoie` : 'Parcours reçu';
+        document.getElementById('rs-title').textContent = g.name;
+        const cells = [[formatDistance(g.distance), 'distance']];
+        if (g.duration) cells.push([formatDuration(g.duration), g.from ? `le temps de ${g.from}` : 'durée']);
+        document.getElementById('rs-grid').innerHTML = cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+        document.getElementById('rs-photos').innerHTML = '';
+        document.getElementById('btn-rs-redo').textContent = 'Démarrer';
+        document.getElementById('btn-rs-share').classList.add('hidden');
+        document.getElementById('rs-more').style.display = 'none';
+        document.getElementById('ride-summary').classList.remove('hidden');
+      }
+      function closeSummary() {
+        document.getElementById('ride-summary').classList.add('hidden');
+        if (lastRide) Rides.hide();
+      }
+      function renameRide() {
+        if (!lastRide) return;
+        const v = prompt('Nom de la sortie :', lastRide.name);
+        if (v == null) return;
+        Rides.rename(lastRide.id, v);
+        document.getElementById('rs-title').textContent = lastRide.name + ' ✎';
+      }
+      function redoRide() {
+        document.getElementById('ride-summary').classList.add('hidden');
+        if (gift) return startLiveGuidance();
+        if (lastRide) Rides.redo(lastRide.id);
+      }
+      function myName() {
+        let n = localStorage.getItem('abicyclette.prenom');
+        if (n == null) {
+          n = (prompt('Votre prénom, pour que votre ami sache qui lui envoie :', '') || '').trim().slice(0, 24);
+          localStorage.setItem('abicyclette.prenom', n);
+        }
+        return n;
       }
       async function shareSummary() {
         const r = lastRide;
         if (!r) return;
-        const km = r.distance / 1000;
-        const h = r.duration / 3600;
-        const text = `À bicyclette : ${formatDistance(r.distance)} en ${formatDuration(r.duration)}${h > 0 ? ` (${(km / h).toFixed(1)} km/h)` : ''}.`;
-        const photos = Photos.since(r.startedAt);
-        if (photos.length) return Photos.share(photos, text);
+        if (r.pts.length < 2) return showToast('Cette sortie n’a pas de trace.', 'warning');
+        const url = Share.rideLink(r, myName());
+        const text = `${r.name} — ${formatDistance(r.distance)} à vélo. Ouvre le lien pour le faire :`;
         try {
-          if (navigator.share) return await navigator.share({ title: 'Ma sortie à vélo', text });
+          if (navigator.share) return await navigator.share({ title: r.name, text, url });
         } catch {
           return;
         }
         try {
-          await navigator.clipboard.writeText(text);
-          showToast('Résumé copié.', 'success', 2000);
+          await navigator.clipboard.writeText(url);
+          showToast('Lien copié : collez-le dans un message.', 'success', 3000);
+        } catch {
+          prompt('Lien de la sortie :', url);
+        }
+      }
+      // Image à partager : le tracé, le nom, les chiffres
+      function card(title, sub, cells, lines) {
+        const W = 1080, H = 1350, c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ecfdf5';
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = '#059669';
+        g.font = '800 34px system-ui, sans-serif';
+        g.fillText(sub.toUpperCase(), 70, 110);
+        g.fillStyle = '#0f172a';
+        g.font = '800 68px system-ui, sans-serif';
+        let t = title;
+        while (g.measureText(t).width > W - 140 && t.length > 4) t = t.slice(0, -2);
+        g.fillText(t === title ? t : t + '…', 70, 195);
+        // tracé(s)
+        const box = { x: 70, y: 250, w: W - 140, h: 700 };
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.roundRect ? g.roundRect(box.x, box.y, box.w, box.h, 40) : g.rect(box.x, box.y, box.w, box.h);
+        g.fill();
+        const all = lines.flat();
+        if (all.length > 1) {
+          const la = all.map((q) => q[0]), lo = all.map((q) => q[1]);
+          const k = Math.cos(((Math.min(...la) + Math.max(...la)) / 2) * Math.PI / 180);
+          const x0 = Math.min(...lo) * k, x1 = Math.max(...lo) * k, y0 = Math.min(...la), y1 = Math.max(...la);
+          const sc = Math.min((box.w - 120) / Math.max(1e-6, x1 - x0), (box.h - 120) / Math.max(1e-6, y1 - y0));
+          const ox = box.x + (box.w - (x1 - x0) * sc) / 2, oy = box.y + (box.h - (y1 - y0) * sc) / 2;
+          g.strokeStyle = '#7c3aed';
+          g.lineWidth = lines.length > 1 ? 6 : 9;
+          g.lineJoin = g.lineCap = 'round';
+          lines.forEach((ln) => {
+            g.beginPath();
+            ln.forEach((q, i) => {
+              const x = ox + (q[1] * k - x0) * sc, y = oy + (y1 - q[0]) * sc;
+              i ? g.lineTo(x, y) : g.moveTo(x, y);
+            });
+            g.stroke();
+          });
+        }
+        const cw = (W - 140) / cells.length;
+        cells.forEach(([v, l], i) => {
+          g.fillStyle = '#0f172a';
+          g.font = '800 76px system-ui, sans-serif';
+          g.fillText(v, 70 + i * cw, 1090);
+          g.fillStyle = '#64748b';
+          g.font = '700 32px system-ui, sans-serif';
+          g.fillText(l, 70 + i * cw, 1140);
+        });
+        g.fillStyle = '#059669';
+        g.font = '800 34px system-ui, sans-serif';
+        g.fillText('À bicyclette', 70, H - 70);
+        return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
+      }
+      async function shareImage() {
+        const r = lastRide;
+        if (!r) return;
+        const h = r.duration / 3600;
+        const blob = await card(r.name, new Date(r.startedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+          [[formatDistance(r.distance), 'distance'], [formatDuration(r.duration), 'durée'], [h > 0 ? (r.distance / 1000 / h).toFixed(1) : '–', 'km/h']], [r.pts]);
+        giveFile(new File([blob], 'a-bicyclette-sortie.jpg', { type: 'image/jpeg' }));
+      }
+      // Bilan du mois (les 7 premiers jours : celui du mois qui vient de finir)
+      async function shareMonth() {
+        const now = new Date();
+        const of = (d) => {
+          const a = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), b = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+          return Rides.all().filter((r) => !r.deleted && r.startedAt >= a && r.startedAt < b);
+        };
+        let d = now, rides = of(now);
+        if (now.getDate() <= 7 || !rides.length) {
+          const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          if (of(prev).length) (d = prev), (rides = of(prev));
+        }
+        if (!rides.length) return showToast('Pas encore de sortie à raconter.', 'info', 2500);
+        const km = rides.reduce((a, r) => a + r.distance, 0) / 1000;
+        const sec = rides.reduce((a, r) => a + r.duration, 0);
+        const month = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        const blob = await card(month.charAt(0).toUpperCase() + month.slice(1), 'Mon mois à vélo',
+          [[`${Math.round(km)} km`, 'parcourus'], [String(rides.length), rides.length > 1 ? 'sorties' : 'sortie'], [formatDuration(sec), 'en selle']], rides.map((r) => r.pts).filter((p) => p.length > 1));
+        giveFile(new File([blob], 'a-bicyclette-mois.jpg', { type: 'image/jpeg' }), `${month} : ${Math.round(km)} km à vélo en ${plur(rides.length, 'sortie', 'sorties')}.`);
+      }
+      // Sauvegarde dans un fichier (à ranger dans son cloud) ; jamais les jetons
+      const secret = (k) => /token|\.key$/.test(k);
+      function backup() {
+        const data = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k.startsWith('abicyclette.') && !secret(k)) data[k] = localStorage.getItem(k);
+        }
+        const f = new File([JSON.stringify({ app: 'abicyclette', at: Date.now(), data })], `a-bicyclette-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+        giveFile(f);
+      }
+      async function restore(file) {
+        let j;
+        try {
+          j = JSON.parse(await file.text());
         } catch {}
+        if (!j || j.app !== 'abicyclette' || !j.data) return showToast('Ce n’est pas une sauvegarde À bicyclette.', 'error');
+        if (!confirm(`Restaurer la sauvegarde du ${new Date(j.at).toLocaleDateString('fr-FR')} ? Les sorties et lieux d’ici sont gardés, les réglages sont remplacés.`)) return;
+        // sorties et lieux : fusion par identifiant, le plus récent gagne
+        const merge = (key) => {
+          try {
+            const mine = JSON.parse(localStorage.getItem(key) || '[]'), theirs = JSON.parse(j.data[key] || '[]');
+            if (!Array.isArray(mine) || !Array.isArray(theirs)) return;
+            const m = new Map(mine.map((x) => [x.id, x]));
+            theirs.forEach((x) => {
+              const o = m.get(x.id);
+              if (!o || (x.updatedAt || 0) > (o.updatedAt || 0)) m.set(x.id, x);
+            });
+            j.data[key] = JSON.stringify([...m.values()].sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0)));
+          } catch {}
+        };
+        merge('abicyclette.rides.v1');
+        merge('abicyclette.places.v1');
+        Object.entries(j.data).forEach(([k, v]) => k.startsWith('abicyclette.') && !secret(k) && localStorage.setItem(k, v));
+        location.reload();
       }
 
       // --- Nuit automatique : style Nuit du coucher au lever du soleil ---
@@ -8216,8 +8408,16 @@ ${trkpts}
 
       function init() {
         document.getElementById('btn-save-trip').addEventListener('click', saveTrip);
-        document.getElementById('btn-rs-close').addEventListener('click', () => document.getElementById('ride-summary').classList.add('hidden'));
+        document.getElementById('btn-rs-close').addEventListener('click', closeSummary);
         document.getElementById('btn-rs-share').addEventListener('click', shareSummary);
+        document.getElementById('btn-rs-redo').addEventListener('click', redoRide);
+        document.getElementById('rs-title').addEventListener('click', renameRide);
+        document.getElementById('btn-rs-image').addEventListener('click', shareImage);
+        document.getElementById('btn-rs-gpx').addEventListener('click', () => lastRide && Rides.gpx(lastRide.id));
+        document.getElementById('btn-stats-month').addEventListener('click', shareMonth);
+        document.getElementById('btn-backup').addEventListener('click', backup);
+        document.getElementById('btn-restore').addEventListener('click', () => document.getElementById('input-restore').click());
+        document.getElementById('input-restore').addEventListener('change', (e) => e.target.files[0] && restore(e.target.files[0]));
         const an = document.getElementById('toggle-auto-night');
         an.checked = localStorage.getItem('abicyclette.autoNight') === '1';
         an.addEventListener('change', () => {
@@ -8255,7 +8455,7 @@ ${trkpts}
         autoNightTick();
         setInterval(autoNightTick, 300000);
       }
-      return { init, showFavs, addRecent, askFav, renderPages, takePending, showSummary, isNight, isPending: () => !!pending };
+      return { init, showFavs, addRecent, askFav, renderPages, takePending, showSummary, showGift, isNight, isPending: () => !!pending };
     })();
 
     // « Rentrer » : vers Domicile s'il est enregistré, sinon vers le point de départ de la sortie
@@ -8976,6 +9176,14 @@ ${trkpts}
         }
         return u.toString();
       }
+      function rideLink(r, from) {
+        const u = new URL(PUBLIC_URL);
+        u.searchParams.set('trace', enc(thin(r.pts, 450)));
+        u.searchParams.set('nom', r.name);
+        if (from) u.searchParams.set('de', from);
+        if (r.duration) u.searchParams.set('t', String(Math.round(r.duration)));
+        return u.toString();
+      }
       async function shareTrip() {
         const url = link();
         if (!url) return;
@@ -9018,6 +9226,10 @@ ${trkpts}
             clean();
             const gpx = `<gpx><trk><name>${escapeHtml(q.get('nom') || 'Trace')}</name><trkseg>${coords.map((c) => `<trkpt lat="${c[0]}" lon="${c[1]}"/>`).join('')}</trkseg></trk></gpx>`;
             importGPXText(gpx, q.get('nom') || 'Trace');
+            if (q.get('de') || q.get('t')) {
+              const rt = AppState.currentRoute;
+              Extras.showGift({ from: (q.get('de') || '').slice(0, 24), name: (q.get('nom') || 'Parcours').slice(0, 60), distance: rt ? rt.distance : 0, duration: +q.get('t') || 0 });
+            }
             return true;
           }
           if (q.get('gpx') === 'partage') {
@@ -9069,7 +9281,7 @@ ${trkpts}
         document.getElementById('btn-share-trip').addEventListener('click', shareTrip);
         document.getElementById('btn-profile').addEventListener('click', () => Profile.open());
       }
-      return { init, handleIncoming, link, enc, dec };
+      return { init, handleIncoming, link, rideLink, enc, dec };
     })();
 
     // -------------------------------------------------------------------------
@@ -10707,7 +10919,7 @@ ${trkpts}
                 <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(r.name)}</div>
                 <div class="text-[10px] text-slate-500">${formatDistance(r.distance)} · ${formatDuration(r.duration)}${avg ? ' · ' + avg.toFixed(1) + ' km/h' : ''}</div>
               </div>
-              <button onclick="Rides.gpx('${r.id}')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">GPX</button>
+              <button onclick="Rides.show('${r.id}')" class="shrink-0 px-2 py-1 text-slate-400 text-lg font-bold" aria-label="Ouvrir">›</button>
               <button onclick="Rides.confirmDelete(this, '${r.id}')" class="shrink-0 px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 text-[11px] font-bold">✕</button>
             </div>`;
           })
@@ -10723,6 +10935,31 @@ ${trkpts}
         if (AppState.glOn) Map3D.fitBounds(showLayer.getBounds());
         else AppState.map.fitBounds(showLayer.getBounds(), { padding: [40, 40] });
         collapseMobileSheet();
+        Extras.showSummary(r, false);
+      }
+      function hide() {
+        if (showLayer) AppState.map.removeLayer(showLayer);
+        showLayer = null;
+        Map3D.setRide(null);
+      }
+      function rename(id, name) {
+        const r = list.find((x) => x.id === id);
+        name = (name || '').trim().slice(0, 60);
+        if (!r || !name || name === r.name) return;
+        r.name = name;
+        r.updatedAt = Date.now();
+        save();
+        render();
+        CloudSync.schedule();
+      }
+      const gpxText = (r) =>
+        `<gpx><trk><name>${escapeHtml(r.name)}</name><trkseg>${r.pts.map((p) => `<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')}</trkseg></trk></gpx>`;
+      // Refaire : la sortie devient une trace à suivre, guidage compris
+      function redo(id) {
+        const r = list.find((x) => x.id === id);
+        if (!r || r.pts.length < 2) return showToast('Cette sortie n’a pas de trace.', 'warning');
+        hide();
+        importGPXText(gpxText(r), r.name);
       }
 
       function gpx(id) {
@@ -10732,14 +10969,7 @@ ${trkpts}
           .map((p) => `      <trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(r.startedAt + p[2] * 1000).toISOString()}</time></trkpt>`)
           .join('\n');
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="A bicyclette" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk>\n    <name>${escapeHtml(r.name)}</name>\n    <trkseg>\n${pts}\n    </trkseg>\n  </trk>\n</gpx>`;
-        const url = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `abicyclette-sortie-${new Date(r.startedAt).toISOString().slice(0, 10)}.gpx`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        giveFile(new File([xml], `abicyclette-sortie-${new Date(r.startedAt).toISOString().slice(0, 10)}.gpx`, { type: 'application/gpx+xml' }));
       }
 
       function confirmDelete(btn, id) {
@@ -10765,7 +10995,7 @@ ${trkpts}
       }
 
       return {
-        load, render, start, stop, addPoint, show, gpx, confirmDelete,
+        load, render, start, stop, addPoint, show, hide, rename, redo, gpx, confirmDelete,
         shift: (ms) => rec && (rec.startedAt += ms), // une pause ne compte pas dans la durée
         isRecording: () => !!rec,
         startPoint: () => (rec && rec.pts.length ? { lat: rec.pts[0][0], lon: rec.pts[0][1] } : null),
