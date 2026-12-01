@@ -1339,6 +1339,7 @@
             <details class="hp"><summary>Voix</summary><p>Affichage → Guidage : voix complète ou <b>discrète</b> (seulement les virages), annonce des étapes, infos sur l'écran verrouillé.</p></details>
             <details class="hp"><summary>Sans réseau</summary><p>Avant de partir, touchez ⬇ sous le trajet : carte et trajet sont gardés dans le téléphone, le guidage marche hors ligne (sans recalcul).</p></details>
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
+            <details class="hp"><summary>Suivre une véloroute</summary><p>Touchez un trait violet sur la carte : la fiche de la véloroute s’ouvre, puis <b>Suivre</b> et <b>Démarrer</b>. Une très longue véloroute se suit depuis le point touché, dans le sens de votre choix.</p></details>
             <details class="hp"><summary>Refaire ou envoyer une sortie</summary><p>Mes sorties → touchez une sortie : <b>Refaire</b> la reprend en guidage, <b>Envoyer</b> donne un lien que votre ami ouvre sur son téléphone. Touchez le nom pour le changer.</p></details>
             <details class="hp"><summary>Sur tous mes appareils</summary><p>Réglages → Synchronisation : avec un jeton GitHub, lieux, sorties et trajet se retrouvent partout.</p></details>
           </div>
@@ -4313,6 +4314,150 @@ ${trkpts}
       reader.onload = (e) => importGPXText(e.target.result, file.name);
       reader.readAsText(file);
     }
+    // -------------------------------------------------------------------------
+    // Véloroutes : toucher un trait violet → fiche → Suivre (le tracé devient un trajet guidé)
+    // -------------------------------------------------------------------------
+    const Veloroute = (() => {
+      const MAX = 100000; // longue véloroute : 100 km à partir du point touché
+      let seq = 0;
+      const NET = { icn: 'internationale', ncn: 'nationale', rcn: 'régionale', lcn: 'locale' };
+
+      // Le trait violet est une image : on regarde si le point touché est coloré (si la lecture est refusée, on cherche quand même)
+      function painted(lat, lon, zoom) {
+        return new Promise((ok) => {
+          const z = Math.max(8, Math.min(16, Math.round(zoom) + 1));
+          const n = Math.pow(2, z), r = (lat * Math.PI) / 180;
+          const fx = ((lon + 180) / 360) * n, fy = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          const t = setTimeout(() => ok(true), 4000);
+          img.onerror = () => (clearTimeout(t), ok(true));
+          img.onload = () => {
+            clearTimeout(t);
+            try {
+              const c = document.createElement('canvas');
+              c.width = c.height = 256;
+              const g = c.getContext('2d', { willReadFrequently: true });
+              g.drawImage(img, 0, 0, 256, 256);
+              const px = Math.floor((fx % 1) * 256), py = Math.floor((fy % 1) * 256), R = 9;
+              const x0 = Math.max(0, px - R), y0 = Math.max(0, py - R);
+              const d = g.getImageData(x0, y0, Math.min(256, px + R) - x0, Math.min(256, py + R) - y0).data;
+              let hit = px < R || py < R || px > 255 - R || py > 255 - R; // au bord du carreau : on ne sait pas, on cherche
+              for (let i = 3; i < d.length && !hit; i += 4) if (d[i] > 60) hit = true;
+              ok(hit);
+            } catch {
+              ok(true);
+            }
+          };
+          img.src = `https://tile.waymarkedtrails.org/cycling/${z}/${Math.floor(fx)}/${Math.floor(fy)}.png`;
+        });
+      }
+
+      async function tap(lat, lon, zoom) {
+        if (!AppState.showBikeRoutes || AppState.isGuiding || AppState.currentRoute || isOfflineMode() || zoom < 9) return;
+        const my = ++seq;
+        if (!(await painted(lat, lon, zoom)) || my !== seq) return;
+        const mpp = (156543 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom + 1);
+        const rad = Math.round(Math.max(25, Math.min(1500, mpp * 16)));
+        let els = [];
+        try {
+          els = (await fetchOverpassWithFallback(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`)).elements || [];
+        } catch {
+          return;
+        }
+        if (my !== seq || !els.length) return;
+        const label = (e) => e.tags.name || (e.tags.ref ? `Véloroute ${e.tags.ref}` : 'Véloroute');
+        if (els.length === 1) return open(els[0], lat, lon);
+        Extras.showCard({
+          head: 'Véloroutes ici',
+          title: 'Laquelle suivre ?',
+          list: els.slice(0, 6).map((e) => ({ label: label(e) + (NET[e.tags.network] ? ` · ${NET[e.tags.network]}` : ''), run: () => open(e, lat, lon) })),
+        });
+      }
+
+      // Met bout à bout les tronçons de la véloroute, en partant de celui qu'on a touché
+      function chain(ways, lat, lon) {
+        if (!ways.length) return [];
+        const key = (p) => p[0].toFixed(6) + ',' + p[1].toFixed(6);
+        const ends = new Map();
+        ways.forEach((w, i) => [w[0], w[w.length - 1]].forEach((p) => (ends.get(key(p)) || ends.set(key(p), []).get(key(p))).push(i)));
+        let best = 0, bd = Infinity;
+        ways.forEach((w, i) => w.forEach((p) => {
+          const d = (p[0] - lat) ** 2 + ((p[1] - lon) * 0.65) ** 2;
+          if (d < bd) (bd = d), (best = i);
+        }));
+        const used = new Set([best]);
+        let line = ways[best].slice();
+        const grow = () => {
+          for (;;) {
+            const end = line[line.length - 1];
+            const next = (ends.get(key(end)) || []).find((i) => !used.has(i));
+            if (next == null) return;
+            used.add(next);
+            const w = ways[next];
+            line = line.concat(key(w[0]) === key(end) ? w.slice(1) : w.slice(0, -1).reverse());
+          }
+        };
+        grow();
+        line.reverse();
+        grow();
+        return line;
+      }
+
+      async function open(el, lat, lon) {
+        const my = ++seq;
+        const name = el.tags.name || (el.tags.ref ? `Véloroute ${el.tags.ref}` : 'Véloroute');
+        showToast(`${name}…`, 'info', 2500);
+        const box = `(${(lat - 1).toFixed(2)},${(lon - 1.5).toFixed(2)},${(lat + 1).toFixed(2)},${(lon + 1.5).toFixed(2)})`;
+        const waysOf = (r) => (r.members || []).filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.filter(Boolean).map((g) => [g.lat, g.lon]));
+        let ways = [];
+        try {
+          const d = await fetchOverpassWithFallback(`[out:json][timeout:25];relation(${el.id});out geom${box};`);
+          ways = waysOf((d.elements || [])[0] || {});
+          if (!ways.length) {
+            // grande véloroute découpée en étapes : on prend les étapes
+            const d2 = await fetchOverpassWithFallback(`[out:json][timeout:25];relation(${el.id});rel(r);out geom${box};`);
+            ways = (d2.elements || []).flatMap(waysOf);
+          }
+        } catch {
+          return showToast('Véloroute indisponible pour le moment.', 'warning');
+        }
+        if (my !== seq) return;
+        const line = chain(ways, lat, lon);
+        if (line.length < 2) return showToast('Tracé de cette véloroute introuvable.', 'warning');
+        const cum = computeCumDist(line), total = cum[cum.length - 1];
+        const a = line[0], z = line[line.length - 1];
+        const loop = haversineDistance(a[0], a[1], z[0], z[1]) < 300;
+        const follow = (coords) => () => {
+          document.getElementById('ride-summary').classList.add('hidden');
+          importGPXText(`<gpx><trk><name>${escapeHtml(name)}</name><trkseg>${coords.map((p) => `<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')}</trkseg></trk></gpx>`, name);
+        };
+        const head = `Véloroute${NET[el.tags.network] ? ' ' + NET[el.tags.network] : ''}`;
+        if (loop || total <= MAX)
+          return Extras.showCard({ head, title: name, cells: [[formatDistance(total), loop ? 'boucle' : 'longueur']], actions: [{ label: 'Suivre', run: follow(line) }] });
+        // Longue : à partir du point touché, dans un sens ou dans l'autre
+        let k = 0, bd = Infinity;
+        line.forEach((p, i) => {
+          const d = (p[0] - lat) ** 2 + ((p[1] - lon) * 0.65) ** 2;
+          if (d < bd) (bd = d), (k = i);
+        });
+        let e1 = k;
+        while (e1 < line.length - 1 && cum[e1] - cum[k] < MAX) e1++;
+        let e0 = k;
+        while (e0 > 0 && cum[k] - cum[e0] < MAX) e0--;
+        const fwd = line.slice(k, e1 + 1), back = line.slice(e0, k + 1).reverse();
+        const dir = (c) => {
+          const p = c[0], q = c[c.length - 1];
+          const ang = (Math.atan2((q[1] - p[1]) * Math.cos((p[0] * Math.PI) / 180), q[0] - p[0]) * 180) / Math.PI;
+          return ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'][Math.round(((ang + 360) % 360) / 45) % 8];
+        };
+        const opts = [fwd, back].filter((c) => c.length > 1 && computeCumDist(c).pop() > 500).map((c) => ({ label: `Vers le ${dir(c)}`, run: follow(c) }));
+        Extras.showCard({ head, title: name, cells: [[formatDistance(total), 'en tout'], ['100 km', 'depuis le point touché']], actions: opts });
+      }
+
+      return { tap };
+    })();
+
     async function giveFile(file, text) {
       try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], ...(text ? { text } : {}) });
@@ -4689,7 +4834,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '63 · 1er décembre 2026';
+    const APP_VERSION = '64 · 1er décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -7697,6 +7842,7 @@ ${trkpts}
           if (e.defaultPrevented) return;
           if (consumeViaPick(e.lngLat.lat, e.lngLat.lng)) return;
           onPlainMapTap();
+          Veloroute.tap(e.lngLat.lat, e.lngLat.lng, m.getZoom());
         });
         m.on('contextmenu', (e) => openMapClickContextMenu({ lat: e.lngLat.lat, lng: e.lngLat.lng }, e.originalEvent));
         // Appui long au doigt (iPhone : pas d'événement contextmenu natif)
@@ -8293,24 +8439,42 @@ ${trkpts}
         document.getElementById('rs-grid').innerHTML = cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
         document.getElementById('rs-photos').innerHTML = photos.map((p) => `<img src="${p.thumb}" alt="">`).join('');
         document.getElementById('btn-rs-redo').textContent = 'Refaire';
+        document.getElementById('btn-rs-redo').classList.remove('hidden');
         document.getElementById('btn-rs-share').classList.remove('hidden');
+        document.getElementById('btn-rs-share').textContent = 'Envoyer';
         document.getElementById('rs-more').style.display = 'flex';
+        document.getElementById('ride-summary').classList.remove('hidden');
+      }
+      // Fiche à un ou deux boutons : parcours reçu d'un ami, véloroute touchée sur la carte…
+      function showCard(c) {
+        gift = c;
+        lastRide = null;
+        document.getElementById('rs-head').textContent = c.head;
+        document.getElementById('rs-title').textContent = c.title;
+        const grid = document.getElementById('rs-grid');
+        grid.innerHTML = (c.cells || []).map(([v, l]) => `<div><b>${escapeHtml(v)}</b><span>${escapeHtml(l)}</span></div>`).join('');
+        (c.list || []).forEach((it) => {
+          const bt = document.createElement('button');
+          bt.style.cssText = 'grid-column:1/-1;text-align:left;padding:12px 14px;border-radius:14px;background:#f1f5f9;font-weight:700;font-size:15px';
+          bt.textContent = it.label;
+          bt.addEventListener('click', it.run);
+          grid.appendChild(bt);
+        });
+        document.getElementById('rs-photos').innerHTML = '';
+        const acts = c.actions || [];
+        const b1 = document.getElementById('btn-rs-redo'), b2 = document.getElementById('btn-rs-share');
+        b1.classList.toggle('hidden', !acts[0]);
+        b2.classList.toggle('hidden', !acts[1]);
+        if (acts[0]) b1.textContent = acts[0].label;
+        if (acts[1]) b2.textContent = acts[1].label;
+        document.getElementById('rs-more').style.display = 'none';
         document.getElementById('ride-summary').classList.remove('hidden');
       }
       // Lien reçu : « Rémy vous envoie Tour de Chantilly » → Démarrer
       function showGift(g) {
-        gift = g;
-        lastRide = null;
-        document.getElementById('rs-head').textContent = g.from ? `${g.from} vous envoie` : 'Parcours reçu';
-        document.getElementById('rs-title').textContent = g.name;
         const cells = [[formatDistance(g.distance), 'distance']];
         if (g.duration) cells.push([formatDuration(g.duration), g.from ? `le temps de ${g.from}` : 'durée']);
-        document.getElementById('rs-grid').innerHTML = cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
-        document.getElementById('rs-photos').innerHTML = '';
-        document.getElementById('btn-rs-redo').textContent = 'Démarrer';
-        document.getElementById('btn-rs-share').classList.add('hidden');
-        document.getElementById('rs-more').style.display = 'none';
-        document.getElementById('ride-summary').classList.remove('hidden');
+        showCard({ head: g.from ? `${g.from} vous envoie` : 'Parcours reçu', title: g.name, cells, actions: [{ label: 'Démarrer', run: () => startLiveGuidance() }] });
       }
       function closeSummary() {
         document.getElementById('ride-summary').classList.add('hidden');
@@ -8325,7 +8489,7 @@ ${trkpts}
       }
       function redoRide() {
         document.getElementById('ride-summary').classList.add('hidden');
-        if (gift) return startLiveGuidance();
+        if (gift) return gift.actions[0].run();
         if (lastRide) Rides.redo(lastRide.id);
       }
       function myName() {
@@ -8337,6 +8501,10 @@ ${trkpts}
         return n;
       }
       async function shareSummary() {
+        if (gift) {
+          document.getElementById('ride-summary').classList.add('hidden');
+          return gift.actions[1]?.run();
+        }
         const r = lastRide;
         if (!r) return;
         if (r.pts.length < 2) return showToast('Cette sortie n’a pas de trace.', 'warning');
@@ -8562,7 +8730,7 @@ ${trkpts}
         autoNightTick();
         setInterval(autoNightTick, 300000);
       }
-      return { init, showFavs, addRecent, askFav, renderPages, takePending, showSummary, showGift, isNight, isPending: () => !!pending };
+      return { init, showFavs, addRecent, askFav, renderPages, takePending, showSummary, showGift, showCard, isNight, isPending: () => !!pending };
     })();
 
     // « Rentrer » : vers Domicile s'il est enregistré, sinon vers le point de départ de la sortie
