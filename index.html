@@ -807,15 +807,97 @@
     body.carnet-mode h1, body.carnet-mode h2, body.carnet-mode h3, body.carnet-mode .dp-title, body.carnet-mode #rs-title, body.carnet-mode #hud-instruction, body.carnet-mode #hud-step-dist, body.carnet-mode .mn-tile b, body.carnet-mode #hud-eta, body.carnet-mode #hud-rem-dist, body.carnet-mode #hud-speed { font-family: 'Fraunces', Georgia, serif !important; }
     body.carnet-mode #global-search-input, body.carnet-mode #global-search-input::placeholder { font-family: 'Fraunces', Georgia, serif; font-style: italic; }
     body.carnet-mode #hud-band { color: #3b2f26 !important; }
-    body.carnet-mode #hud-icon { background: #f9f4e8 !important; border: 1.5px solid #3b2f26 !important; color: #c2410c !important; border-radius: 18px !important; }
-    body.carnet-mode .glass-panel, body.carnet-mode .glass-dark { border-radius: 22px; }
-    body.carnet-mode #top-search-container .glass-panel { border-radius: 999px; }
+    body.carnet-mode #hud-icon { background: #f9f4e8 !important; border: 1.5px solid #3b2f26 !important; color: #c2410c !important; border-radius: 10px !important; }
+    body.carnet-mode .glass-panel, body.carnet-mode .glass-dark { border-radius: 12px; }
+    body.carnet-mode #top-search-container .glass-panel { border-radius: 14px; }
     body.carnet-mode .theme-dot { border-radius: 14px; }
     body.carnet-mode #hud-step-dist { color: #c2410c !important; }
     body.carnet-mode #hud-extra { color: #6b5d4d !important; }
     body.carnet-mode #ride-summary > div, body.carnet-mode #menu-sheet, body.carnet-mode #poi-sheet, body.carnet-mode #back-sheet { background: #f9f4e8 !important; color: #3b2f26 !important; }
 
     /* --- Tableau de bord : sombre (reprend la Nuit), chiffres en avant, vert citron --- */
+
+    /* --- Forêt --- */
+    body.foret-mode { font-family: 'Outfit', 'Inter', system-ui, sans-serif; color: #1f3a2b; }
+    body.foret-mode .glass-panel, body.foret-mode .glass-dark, body.foret-mode .leaflet-popup-content-wrapper { background: #f6f4ea !important; color: #1f3a2b !important; border: 1px solid #d8d3bd !important; box-shadow: 0 6px 18px rgba(31,58,43,.16) !important; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 22px; }
+    body.foret-mode #top-search-container .glass-panel { border-radius: 999px; }
+    body.foret-mode [class*="bg-white"], body.foret-mode [class*="bg-slate-1"], body.foret-mode [class*="bg-slate-5"], body.foret-mode .chip, body.foret-mode .seg, body.foret-mode .theme-btn, body.foret-mode .home-alt, body.foret-mode input, body.foret-mode textarea { background-color: #f6f4ea !important; color: #1f3a2b !important; border-color: #d8d3bd !important; }
+    body.foret-mode [class*="bg-slate-2"] { background-color: #e9e6d3 !important; }
+    body.foret-mode [class*="text-slate-9"], body.foret-mode [class*="text-slate-8"], body.foret-mode [class*="text-slate-7"] { color: #1f3a2b !important; }
+    body.foret-mode [class*="text-slate-6"], body.foret-mode [class*="text-slate-5"], body.foret-mode [class*="text-slate-4"] { color: #5b6b5f !important; }
+    body.foret-mode .bg-emerald-500, body.foret-mode .bg-emerald-600, body.foret-mode .bg-emerald-700, body.foret-mode .bg-slate-900 { background-color: #2f5d3a !important; color: #f6f4ea !important; }
+    body.foret-mode [class*="text-emerald"], body.foret-mode [class*="text-sky-7"] { color: #a16207 !important; }
+    body.foret-mode .home-alt.on { border: 3px solid #2f5d3a !important; }
+    body.foret-mode .home-alt.on .alt-name { color: #a16207 !important; }
+    body.foret-mode .chip.on, body.foret-mode .seg.on { background-color: #2f5d3a !important; color: #f6f4ea !important; border-color: #2f5d3a !important; }
+    body.foret-mode #hud-band { background: #1f3a2b !important; color: #f6f4ea !important; border: 0 !important; border-radius: 26px; }
+    body.foret-mode #hud-band [class*="text-slate"] { color: #f6f4ea !important; opacity: .85; }
+    body.foret-mode #hud-icon { background: #2f5d3a !important; border: 0 !important; color: #f6f4ea !important; border-radius: 18px !important; }
+    body.foret-mode #hud-step-dist { color: #e7b53b !important; }
+    body.foret-mode #btn-stop-guidance { background: #c2410c !important; }
+    body.foret-mode #ride-summary > div, body.foret-mode #menu-sheet, body.foret-mode #poi-sheet, body.foret-mode #back-sheet { background: #f6f4ea !important; color: #1f3a2b !important; }
+
+    /* --- Littoral --- */
+    body.littoral-mode { font-family: 'Manrope', 'Inter', system-ui, sans-serif; color: #0b2545; }
+    body.littoral-mode .glass-panel, body.littoral-mode .glass-dark, body.littoral-mode .leaflet-popup-content-wrapper { background: #ffffff !important; color: #0b2545 !important; border: 1px solid #e6dcc8 !important; box-shadow: 0 6px 18px rgba(11,37,69,.14) !important; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 18px; }
+    body.littoral-mode #top-search-container .glass-panel { border-radius: 999px; }
+    body.littoral-mode [class*="bg-white"], body.littoral-mode [class*="bg-slate-1"], body.littoral-mode [class*="bg-slate-5"], body.littoral-mode .chip, body.littoral-mode .seg, body.littoral-mode .theme-btn, body.littoral-mode .home-alt, body.littoral-mode input, body.littoral-mode textarea { background-color: #ffffff !important; color: #0b2545 !important; border-color: #e6dcc8 !important; }
+    body.littoral-mode [class*="bg-slate-2"] { background-color: #f6f1e7 !important; }
+    body.littoral-mode [class*="text-slate-9"], body.littoral-mode [class*="text-slate-8"], body.littoral-mode [class*="text-slate-7"] { color: #0b2545 !important; }
+    body.littoral-mode [class*="text-slate-6"], body.littoral-mode [class*="text-slate-5"], body.littoral-mode [class*="text-slate-4"] { color: #4b5d73 !important; }
+    body.littoral-mode .bg-emerald-500, body.littoral-mode .bg-emerald-600, body.littoral-mode .bg-emerald-700, body.littoral-mode .bg-slate-900 { background-color: #0b2545 !important; color: #ffffff !important; }
+    body.littoral-mode [class*="text-emerald"], body.littoral-mode [class*="text-sky-7"] { color: #d9412b !important; }
+    body.littoral-mode .home-alt.on { border: 3px solid #0b2545 !important; }
+    body.littoral-mode .home-alt.on .alt-name { color: #d9412b !important; }
+    body.littoral-mode .chip.on, body.littoral-mode .seg.on { background-color: #0b2545 !important; color: #ffffff !important; border-color: #0b2545 !important; }
+    body.littoral-mode #hud-band { background: #0b2545 !important; color: #ffffff !important; border: 0 !important; border-radius: 22px; }
+    body.littoral-mode #hud-band [class*="text-slate"] { color: #ffffff !important; opacity: .85; }
+    body.littoral-mode #hud-icon { background: #ef5b46 !important; border: 0 !important; color: #ffffff !important; border-radius: 18px !important; }
+    body.littoral-mode #hud-step-dist { color: #ffb4a6 !important; }
+    body.littoral-mode #btn-stop-guidance { background: #ef5b46 !important; }
+    body.littoral-mode #ride-summary > div, body.littoral-mode #menu-sheet, body.littoral-mode #poi-sheet, body.littoral-mode #back-sheet { background: #ffffff !important; color: #0b2545 !important; }
+
+    /* --- Bulles --- */
+    body.bulles-mode { font-family: 'Fredoka', 'Inter', system-ui, sans-serif; color: #2e1065; }
+    body.bulles-mode .glass-panel, body.bulles-mode .glass-dark, body.bulles-mode .leaflet-popup-content-wrapper { background: #ffffff !important; color: #2e1065 !important; border: 1px solid #e1dcf5 !important; box-shadow: 0 6px 0 rgba(139,92,246,.16), 0 10px 24px rgba(46,16,101,.12) !important; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 28px; }
+    body.bulles-mode #top-search-container .glass-panel { border-radius: 999px; }
+    body.bulles-mode [class*="bg-white"], body.bulles-mode [class*="bg-slate-1"], body.bulles-mode [class*="bg-slate-5"], body.bulles-mode .chip, body.bulles-mode .seg, body.bulles-mode .theme-btn, body.bulles-mode .home-alt, body.bulles-mode input, body.bulles-mode textarea { background-color: #ffffff !important; color: #2e1065 !important; border-color: #e1dcf5 !important; }
+    body.bulles-mode [class*="bg-slate-2"] { background-color: #f4f1ff !important; }
+    body.bulles-mode [class*="text-slate-9"], body.bulles-mode [class*="text-slate-8"], body.bulles-mode [class*="text-slate-7"] { color: #2e1065 !important; }
+    body.bulles-mode [class*="text-slate-6"], body.bulles-mode [class*="text-slate-5"], body.bulles-mode [class*="text-slate-4"] { color: #6d5a99 !important; }
+    body.bulles-mode .bg-emerald-500, body.bulles-mode .bg-emerald-600, body.bulles-mode .bg-emerald-700, body.bulles-mode .bg-slate-900 { background-color: #8b5cf6 !important; color: #ffffff !important; }
+    body.bulles-mode [class*="text-emerald"], body.bulles-mode [class*="text-sky-7"] { color: #7c3aed !important; }
+    body.bulles-mode .home-alt.on { border: 3px solid #8b5cf6 !important; }
+    body.bulles-mode .home-alt.on .alt-name { color: #7c3aed !important; }
+    body.bulles-mode .chip.on, body.bulles-mode .seg.on { background-color: #8b5cf6 !important; color: #ffffff !important; border-color: #8b5cf6 !important; }
+    body.bulles-mode #hud-band { background: #8b5cf6 !important; color: #ffffff !important; border: 0 !important; border-radius: 32px; }
+    body.bulles-mode #hud-band [class*="text-slate"] { color: #ffffff !important; opacity: .85; }
+    body.bulles-mode #hud-icon { background: #fde047 !important; border: 0 !important; color: #2e1065 !important; border-radius: 18px !important; }
+    body.bulles-mode #hud-step-dist { color: #ffffff !important; }
+    body.bulles-mode #btn-stop-guidance { background: #fb7185 !important; }
+    body.bulles-mode #ride-summary > div, body.bulles-mode #menu-sheet, body.bulles-mode #poi-sheet, body.bulles-mode #back-sheet { background: #ffffff !important; color: #2e1065 !important; }
+
+    /* --- Suisse --- */
+    body.suisse-mode { font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; color: #111111; }
+    body.suisse-mode .glass-panel, body.suisse-mode .glass-dark, body.suisse-mode .leaflet-popup-content-wrapper { background: #ffffff !important; color: #111111 !important; border: 1px solid #111111 !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 6px; }
+    body.suisse-mode #top-search-container .glass-panel { border-radius: 6px; }
+    body.suisse-mode [class*="bg-white"], body.suisse-mode [class*="bg-slate-1"], body.suisse-mode [class*="bg-slate-5"], body.suisse-mode .chip, body.suisse-mode .seg, body.suisse-mode .theme-btn, body.suisse-mode .home-alt, body.suisse-mode input, body.suisse-mode textarea { background-color: #ffffff !important; color: #111111 !important; border-color: #111111 !important; }
+    body.suisse-mode [class*="bg-slate-2"] { background-color: #f4f4f2 !important; }
+    body.suisse-mode [class*="text-slate-9"], body.suisse-mode [class*="text-slate-8"], body.suisse-mode [class*="text-slate-7"] { color: #111111 !important; }
+    body.suisse-mode [class*="text-slate-6"], body.suisse-mode [class*="text-slate-5"], body.suisse-mode [class*="text-slate-4"] { color: #555555 !important; }
+    body.suisse-mode .bg-emerald-500, body.suisse-mode .bg-emerald-600, body.suisse-mode .bg-emerald-700, body.suisse-mode .bg-slate-900 { background-color: #111111 !important; color: #ffffff !important; }
+    body.suisse-mode [class*="text-emerald"], body.suisse-mode [class*="text-sky-7"] { color: #e10600 !important; }
+    body.suisse-mode .home-alt.on { border: 2px solid #111111 !important; }
+    body.suisse-mode .home-alt.on .alt-name { color: #e10600 !important; }
+    body.suisse-mode .chip.on, body.suisse-mode .seg.on { background-color: #111111 !important; color: #ffffff !important; border-color: #111111 !important; }
+    body.suisse-mode #hud-band { background: #ffffff !important; color: #111111 !important; border: 1px solid #111111 !important; border-radius: 10px; }
+    body.suisse-mode #hud-band [class*="text-slate"] { color: #111111 !important; opacity: .85; }
+    body.suisse-mode #hud-icon { background: #e10600 !important; border: 0 !important; color: #ffffff !important; border-radius: 6px !important; }
+    body.suisse-mode #hud-step-dist { color: #e10600 !important; }
+    body.suisse-mode #btn-stop-guidance { background: #111111 !important; }
+    body.suisse-mode #ride-summary > div, body.suisse-mode #menu-sheet, body.suisse-mode #poi-sheet, body.suisse-mode #back-sheet { background: #ffffff !important; color: #111111 !important; }
+    body.suisse-mode #hud-step-dist, body.suisse-mode h1, body.suisse-mode h2, body.suisse-mode h3, body.suisse-mode .dp-title { font-weight: 900 !important; letter-spacing: -.02em; }
+    body.bulles-mode #hud-step-dist, body.bulles-mode .dp-title, body.bulles-mode h3 { font-weight: 700 !important; }
     body.bord-mode #hud-step-dist, body.bord-mode #hud-eta, body.bord-mode #hud-rem-dist, body.bord-mode #hud-speed, body.bord-mode #stats-card b, body.bord-mode #rs-grid b { font-family: 'Space Grotesk', 'Inter', sans-serif !important; letter-spacing: -.01em; }
     body.bord-mode #hud-step-dist { color: #a3e635 !important; }
     body.bord-mode #hud-speed { color: #a3e635 !important; font-size: 2.4rem; }
@@ -938,7 +1020,7 @@
 
       <section class="space-y-2">
         <h3 class="dp-title">Style de carte</h3>
-        <div class="grid grid-cols-4 gap-1.5"><button data-theme="normal" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#eef1ea"/><path d="M0 26l18 3 4 11H0z" fill="#d5e6cc"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#bcdcf0"/><path d="M-2 32L60 24" stroke="#d6d3cc" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#0f9f8f" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#0b7a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clair</span></button><button data-theme="sun" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#fbfaf3"/><path d="M0 26l18 3 4 11H0z" fill="#bfe0a8"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#7cc3f0"/><path d="M-2 32L60 24" stroke="#5b5b5b" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#0057d9" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#ff00b4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Soleil</span></button><button data-theme="bw" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#fff"/><path d="M0 26l18 3 4 11H0z" fill="#e5e5e5"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#cfcfcf"/><path d="M-2 32L60 24" stroke="#000" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#0f9f8f" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>N&amp;B</span></button><button data-theme="noir" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#000"/><path d="M0 26l18 3 4 11H0z" fill="#1a1a1a"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#262626"/><path d="M-2 32L60 24" stroke="#bdbdbd" stroke-width="5"/><path d="M-2 32L60 24" stroke="#000" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Noir</span></button><button data-theme="night" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#000"/><path d="M0 26l18 3 4 11H0z" fill="#0c1a10"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#0b1d2e"/><path d="M-2 32L60 24" stroke="#000" stroke-width="5"/><path d="M-2 32L60 24" stroke="#1c2430" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#2b7a6f" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nuit</span></button><button data-theme="grand" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#eef1ea"/><path d="M-2 32L60 24" stroke="#0f172a" stroke-width="6"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><rect x="0" y="0" width="56" height="15" fill="#0f172a"/><path d="M6 11V6h7M10 3l3 3-3 3" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="4" width="22" height="7" rx="1" fill="#facc15"/><path d="M12 40l6-14 18-6 8-5" fill="none" stroke="#0b7a55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Grand</span></button><button data-theme="carnet" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#f3ead6"/><path d="M0 26l18 3 4 11H0z" fill="#d9dcb4"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#a9c9cf"/><path d="M-2 32L60 24" stroke="#6b5d4d" stroke-width="4"/><path d="M-2 32L60 24" stroke="#fbf7ee" stroke-width="2"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="2" width="52" height="36" fill="none" stroke="#3b2f26" stroke-width="1.5"/></svg><span>Carnet</span></button><button data-theme="bord" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#0b0f14"/><rect x="3" y="3" width="50" height="22" rx="4" fill="#111821" stroke="#243041"/><path d="M8 22l8-8 12-4 8-6" fill="none" stroke="#a3e635" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="28" width="24" height="9" rx="2" fill="#151c26"/><rect x="29" y="28" width="24" height="9" rx="2" fill="#151c26"/><rect x="6" y="31" width="10" height="3" fill="#a3e635"/><rect x="32" y="31" width="12" height="3" fill="#e2e8f0"/></svg><span>Bord</span></button></div>
+        <div class="grid grid-cols-4 gap-1.5"><button data-theme="normal" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#eef1ea"/><path d="M0 26l18 3 4 11H0z" fill="#d5e6cc"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#bcdcf0"/><path d="M-2 32L60 24" stroke="#d6d3cc" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#0f9f8f" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#0b7a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clair</span></button><button data-theme="sun" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#fbfaf3"/><path d="M0 26l18 3 4 11H0z" fill="#bfe0a8"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#7cc3f0"/><path d="M-2 32L60 24" stroke="#5b5b5b" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#0057d9" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#ff00b4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Soleil</span></button><button data-theme="bw" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#fff"/><path d="M0 26l18 3 4 11H0z" fill="#e5e5e5"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#cfcfcf"/><path d="M-2 32L60 24" stroke="#000" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#0f9f8f" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>N&amp;B</span></button><button data-theme="noir" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#000"/><path d="M0 26l18 3 4 11H0z" fill="#1a1a1a"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#262626"/><path d="M-2 32L60 24" stroke="#bdbdbd" stroke-width="5"/><path d="M-2 32L60 24" stroke="#000" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Noir</span></button><button data-theme="night" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#000"/><path d="M0 26l18 3 4 11H0z" fill="#0c1a10"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#0b1d2e"/><path d="M-2 32L60 24" stroke="#000" stroke-width="5"/><path d="M-2 32L60 24" stroke="#1c2430" stroke-width="3"/><path d="M6 4c10 4 22 2 30 8" fill="none" stroke="#2b7a6f" stroke-width="2" stroke-dasharray="4 2.5"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nuit</span></button><button data-theme="grand" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#eef1ea"/><path d="M-2 32L60 24" stroke="#0f172a" stroke-width="6"/><path d="M-2 32L60 24" stroke="#fff" stroke-width="3"/><rect x="0" y="0" width="56" height="15" fill="#0f172a"/><path d="M6 11V6h7M10 3l3 3-3 3" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="4" width="22" height="7" rx="1" fill="#facc15"/><path d="M12 40l6-14 18-6 8-5" fill="none" stroke="#0b7a55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Grand</span></button><button data-theme="carnet" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#f3ead6"/><path d="M0 26l18 3 4 11H0z" fill="#d9dcb4"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#a9c9cf"/><path d="M-2 32L60 24" stroke="#6b5d4d" stroke-width="4"/><path d="M-2 32L60 24" stroke="#fbf7ee" stroke-width="2"/><path d="M12 40l6-14 18-10 8-16" fill="none" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="2" width="52" height="36" fill="none" stroke="#3b2f26" stroke-width="1.5"/></svg><span>Carnet</span></button><button data-theme="bord" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#0b0f14"/><rect x="3" y="3" width="50" height="22" rx="4" fill="#111821" stroke="#243041"/><path d="M8 22l8-8 12-4 8-6" fill="none" stroke="#a3e635" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="28" width="24" height="9" rx="2" fill="#151c26"/><rect x="29" y="28" width="24" height="9" rx="2" fill="#151c26"/><rect x="6" y="31" width="10" height="3" fill="#a3e635"/><rect x="32" y="31" width="12" height="3" fill="#e2e8f0"/></svg><span>Bord</span></button><button data-theme="foret" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#e9eadf"/><path d="M0 26l18 3 4 11H0z" fill="#b9cfa6"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#a9cfd6"/><path d="M-2 32L60 24" stroke="#b7b39f" stroke-width="5"/><path d="M-2 32L60 24" stroke="#fbfaf4" stroke-width="3"/><rect x="4" y="3" width="48" height="8" rx="4" fill="#1f3a2b" stroke="#1f3a2b"/><path d="M12 40l6-14 18-10 8-5" fill="none" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Forêt</span></button><button data-theme="littoral" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#f6f1e7"/><path d="M0 26l18 3 4 11H0z" fill="#cfe0c0"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#7fb6d6"/><path d="M-2 32L60 24" stroke="#d0c2a8" stroke-width="5"/><path d="M-2 32L60 24" stroke="#ffffff" stroke-width="3"/><rect x="4" y="3" width="48" height="8" rx="4" fill="#0b2545" stroke="#0b2545"/><path d="M12 40l6-14 18-10 8-5" fill="none" stroke="#ef5b46" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Littoral</span></button><button data-theme="bulles" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#f4f1ff"/><path d="M0 26l18 3 4 11H0z" fill="#c5e8c8"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#bfe3ff"/><path d="M-2 32L60 24" stroke="#d6cff0" stroke-width="5"/><path d="M-2 32L60 24" stroke="#ffffff" stroke-width="3"/><rect x="4" y="3" width="48" height="8" rx="4" fill="#8b5cf6" stroke="#8b5cf6"/><path d="M12 40l6-14 18-10 8-5" fill="none" stroke="#8b5cf6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bulles</span></button><button data-theme="suisse" class="theme-dot"><svg viewBox="0 0 56 40" aria-hidden="true"><rect width="56" height="40" fill="#f4f4f2"/><path d="M0 26l18 3 4 11H0z" fill="#e0e3dc"/><path d="M0 12c14-4 26 6 56 0v7c-28 6-42-4-56 0z" fill="#d3dde3"/><path d="M-2 32L60 24" stroke="#bdbdbd" stroke-width="5"/><path d="M-2 32L60 24" stroke="#ffffff" stroke-width="3"/><rect x="4" y="3" width="48" height="8" rx="4" fill="#ffffff" stroke="#111111"/><path d="M12 40l6-14 18-10 8-5" fill="none" stroke="#e10600" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Suisse</span></button></div>
       </section>
 
       <label class="dp-row" style="padding:0">
@@ -3148,6 +3230,34 @@
           alt: { color: '#3b2f26', weight: 3, opacity: 0.7, dashArray: '3 7' },
         };
       }
+      if (AppState.theme === 'foret') {
+        return {
+          outline: { color: '#fbfaf4', weight: 11, opacity: 1 },
+          main: { color: '#c2410c', weight: 6, opacity: 1 },
+          alt: { color: '#5b6b5f', weight: 4, opacity: 0.6, dashArray: '2 8' },
+        };
+      }
+      if (AppState.theme === 'littoral') {
+        return {
+          outline: { color: '#ffffff', weight: 11, opacity: 1 },
+          main: { color: '#ef5b46', weight: 6, opacity: 1 },
+          alt: { color: '#4b5d73', weight: 4, opacity: 0.6, dashArray: '2 8' },
+        };
+      }
+      if (AppState.theme === 'bulles') {
+        return {
+          outline: { color: '#ffffff', weight: 11, opacity: 1 },
+          main: { color: '#8b5cf6', weight: 6, opacity: 1 },
+          alt: { color: '#6d5a99', weight: 4, opacity: 0.6, dashArray: '2 8' },
+        };
+      }
+      if (AppState.theme === 'suisse') {
+        return {
+          outline: { color: '#ffffff', weight: 11, opacity: 1 },
+          main: { color: '#e10600', weight: 6, opacity: 1 },
+          alt: { color: '#555555', weight: 4, opacity: 0.6, dashArray: '2 8' },
+        };
+      }
       if (AppState.theme === 'bord') {
         return {
           outline: { color: '#000000', weight: 11, opacity: 1 },
@@ -5063,7 +5173,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '71 · 2 décembre 2026';
+    const APP_VERSION = '72 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -7707,6 +7817,10 @@ ${trkpts}
         noir: { bg: '#000000', wood: '#1d1d1d', grass: '#141414', res: '#0d0d0d', water: '#333333', bld: '#1a1a1a', road: '#000000', casing: '#7a7a7a', path: '#bdbdbd', cyc: '#ffffff', cycCasing: '#000000', rail: '#aaa', text: '#ffffff', halo: '#000000', route: '#ffffff', routeCasing: '#000000' },
         grand: { bg: '#eef1ea', wood: '#c6dcb8', grass: '#dcebcd', res: '#e5e1d8', water: '#9ccbe8', bld: '#d3cdc1', road: '#ffffff', casing: '#8a8478', path: '#5b5548', cyc: '#0b8f7f', cycCasing: '#ffffff', rail: '#6b7280', text: '#0f172a', halo: '#ffffff', route: '#0b7a55', routeCasing: '#ffffff' },
         carnet: { bg: '#f3ead6', wood: '#d9dcb4', grass: '#e7e4c8', res: '#ece2cc', water: '#a9c9cf', bld: '#e0d4bc', road: '#fbf7ee', casing: '#8a7a66', path: '#6b5d4d', cyc: '#2f6b4f', cycCasing: '#fbf7ee', rail: '#6b5d4d', text: '#3b2f26', halo: '#f3ead6', route: '#c2410c', routeCasing: '#fbf7ee' },
+        foret: { bg: '#e9eadf', wood: '#b9cfa6', grass: '#d6dfc4', res: '#e4e1d3', water: '#a9cfd6', bld: '#d6d1bf', road: '#fbfaf4', casing: '#b7b39f', path: '#6b6a55', cyc: '#3f6f3a', cycCasing: '#fbfaf4', rail: '#7b7a66', text: '#1f3a2b', halo: '#fbfaf4', route: '#c2410c', routeCasing: '#fbfaf4' },
+        littoral: { bg: '#f6f1e7', wood: '#cfe0c0', grass: '#e2ead2', res: '#efe7d8', water: '#7fb6d6', bld: '#e2d8c4', road: '#ffffff', casing: '#d0c2a8', path: '#7a6c58', cyc: '#0e7490', cycCasing: '#ffffff', rail: '#8a7d6a', text: '#0b2545', halo: '#ffffff', route: '#ef5b46', routeCasing: '#ffffff' },
+        bulles: { bg: '#f4f1ff', wood: '#c5e8c8', grass: '#ddf2dd', res: '#ece8fb', water: '#bfe3ff', bld: '#e3def6', road: '#ffffff', casing: '#d6cff0', path: '#8b7fb0', cyc: '#14b8a6', cycCasing: '#ffffff', rail: '#9a90bf', text: '#2e1065', halo: '#ffffff', route: '#8b5cf6', routeCasing: '#ffffff' },
+        suisse: { bg: '#f4f4f2', wood: '#e0e3dc', grass: '#e9ebe6', res: '#efefed', water: '#d3dde3', bld: '#e2e2df', road: '#ffffff', casing: '#bdbdbd', path: '#555555', cyc: '#111111', cycCasing: '#ffffff', rail: '#777777', text: '#111111', halo: '#ffffff', route: '#e10600', routeCasing: '#ffffff' },
         bord: { bg: '#0b0f14', wood: '#101d16', grass: '#0e1912', res: '#111821', water: '#0f2433', bld: '#161d26', road: '#2a3441', casing: '#0b0f14', path: '#5b6573', cyc: '#2dd4bf', cycCasing: '#0b0f14', rail: '#3a434d', text: '#c3ccd5', halo: '#0b0f14', route: '#a3e635', routeCasing: '#000000' },
         night: { bg: '#0b0f14', wood: '#0f1d15', grass: '#0d1912', res: '#10151b', water: '#0b2236', bld: '#151b23', road: '#222c37', casing: '#0b0f14', path: '#56606b', cyc: '#2fbf8f', cycCasing: '#0b0f14', rail: '#3a434d', text: '#c3ccd5', halo: '#0b0f14', route: '#34d399', routeCasing: '#000000' },
       };
@@ -7801,7 +7915,7 @@ ${trkpts}
         }
         if (threeD) {
           sources.dem = dem;
-          if (theme === 'normal' || theme === 'sun' || theme === 'grand' || theme === 'carnet') {
+          if (!DARK(theme) && theme !== 'bw') {
             sources['dem-shade'] = { ...dem };
             layers.splice(1, 0, { id: 'hillshade', type: 'hillshade', source: 'dem-shade', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#475569' } });
           }
@@ -10137,14 +10251,14 @@ ${trkpts}
     // 17. MODE SOLEIL / ÉCONOMIE BATTERIE
     // -------------------------------------------------------------------------
     const LS_THEME = 'abicyclette.theme';
-    const THEMES = ['normal', 'sun', 'bw', 'noir', 'night', 'grand', 'carnet', 'bord'];
+    const THEMES = ['normal', 'sun', 'bw', 'noir', 'night', 'grand', 'carnet', 'bord', 'foret', 'littoral', 'bulles', 'suisse'];
     const ECO = ['sun', 'bw', 'noir', 'night'];
     function DARK(t = AppState.theme) {
       return t === 'night' || t === 'noir' || t === 'bord';
     }
     // Polices des habillages : chargées seulement quand on les choisit
     function loadSkinFonts(theme) {
-      const q = { carnet: 'family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Source+Sans+3:wght@400;600;700', bord: 'family=Space+Grotesk:wght@500;700' }[theme];
+      const q = { carnet: 'family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Source+Sans+3:wght@400;600;700', bord: 'family=Space+Grotesk:wght@500;700', foret: 'family=Outfit:wght@400;600;700;800', littoral: 'family=Manrope:wght@500;700;800', bulles: 'family=Fredoka:wght@500;600;700', suisse: 'family=Inter+Tight:wght@500;700;900' }[theme];
       if (!q || document.getElementById('font-' + theme)) return;
       const l = document.createElement('link');
       l.id = 'font-' + theme;
@@ -10152,7 +10266,7 @@ ${trkpts}
       l.href = `https://fonts.googleapis.com/css2?${q}&display=swap`;
       document.head.appendChild(l);
     }
-    const THEME_LABEL = { grand: 'Grand guidon : tout en gros', carnet: 'Carnet de route', bord: 'Tableau de bord', normal: 'Style clair', sun: 'Soleil : couleurs fortes, batterie ménagée', bw: 'Noir & blanc contrasté, batterie ménagée', noir: 'Noir : fond noir, tout en blanc, batterie ménagée', night: 'Nuit : écran sombre, batterie ménagée' };
+    const THEME_LABEL = { foret: 'Forêt', littoral: 'Littoral', bulles: 'Bulles : pour rouler en famille', suisse: 'Suisse : sobre et net', grand: 'Grand guidon : tout en gros', carnet: 'Carnet de route', bord: 'Tableau de bord', normal: 'Style clair', sun: 'Soleil : couleurs fortes, batterie ménagée', bw: 'Noir & blanc contrasté, batterie ménagée', noir: 'Noir : fond noir, tout en blanc, batterie ménagée', night: 'Nuit : écran sombre, batterie ménagée' };
 
     function setTheme(theme, silent = false) {
       if (!THEMES.includes(theme)) theme = 'normal';
@@ -10163,7 +10277,7 @@ ${trkpts}
       document.body.classList.toggle('grand-mode', theme === 'grand');
       document.documentElement.classList.toggle('grand-mode', theme === 'grand');
       document.body.classList.toggle('carnet-mode', theme === 'carnet');
-      document.body.classList.toggle('bord-mode', theme === 'bord');
+      ['bord', 'foret', 'littoral', 'bulles', 'suisse'].forEach((k) => document.body.classList.toggle(k + '-mode', theme === k));
       loadSkinFonts(theme);
       document.body.classList.toggle('sun-mode', theme === 'sun' || theme === 'bw' || theme === 'noir');
       document.body.classList.toggle('bw-mode', theme === 'bw' || theme === 'noir');
@@ -10173,7 +10287,7 @@ ${trkpts}
       const badge = document.getElementById('eco-badge');
       badge.classList.toggle('hidden', !ECO.includes(theme));
       badge.textContent = { sun: 'SOLEIL', bw: 'N&B', noir: 'NOIR', night: 'NUIT' }[theme] || '';
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', { normal: '#059669', grand: '#0f172a', carnet: '#3b2f26', bord: '#0b0f14' }[theme] || '#000000');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', { normal: '#059669', grand: '#0f172a', carnet: '#3b2f26', bord: '#0b0f14', foret: '#1f3a2b', littoral: '#0b2545', bulles: '#8b5cf6', suisse: '#111111' }[theme] || '#000000');
       try {
         localStorage.setItem(LS_THEME, theme);
       } catch {}
