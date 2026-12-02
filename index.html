@@ -5457,7 +5457,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '74 · 2 décembre 2026';
+    const APP_VERSION = '75 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -5667,6 +5667,10 @@ ${trkpts}
         globalResults.classList.add('hidden');
       });
 
+      // Toucher une ligne de la liste ne doit pas faire perdre le focus au champ avant le clic :
+      // sinon le clavier se ferme, la liste bouge, et le toucher tombe à côté (iPhone)
+      globalResults.addEventListener('mousedown', (e) => e.preventDefault());
+      globalResults.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && e.preventDefault());
       globalInput.addEventListener('focus', () => !globalInput.value.trim() && Extras.showFavs(globalResults));
       globalInput.addEventListener('input', () => !globalInput.value.trim() && Extras.showFavs(globalResults));
       bindAutocompleteInput(globalInput, globalResults, (lat, lon, name) => {
