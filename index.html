@@ -483,6 +483,18 @@
     #live-banner { position: fixed; z-index: 45; left: 12px; right: 12px; top: 12px; background: #0f172a; color: #fff; border-radius: 18px; padding: 12px 16px; font-size: 15px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
     #live-banner small { display: block; font-size: 12.5px; font-weight: 600; color: #cbd5e1; margin-top: 2px; }
     body.live-view #top-search-container, body.live-view #side-drawer, body.live-view #quick-controls, body.live-view #map-status { display: none !important; }
+    #together-pill { position: fixed; z-index: 34; left: 12px; right: 76px; top: calc(78px + env(safe-area-inset-top, 0px)); display: flex; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+    #together-pill.hidden { display: none; }
+    body.guiding #together-pill { top: calc(150px + env(safe-area-inset-top, 0px)); }
+    #together-pill > * { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.96); color: #0f172a; font-size: 13.5px; font-weight: 800; box-shadow: 0 2px 10px rgba(15,23,42,.16); white-space: nowrap; }
+    #together-pill i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    #together-pill small { font-size: 11.5px; font-weight: 600; color: #64748b; margin-left: 4px; }
+    #together-pill .tp-go { background: #0f172a; color: #fff; }
+    #together-pill .tp-wait { color: #64748b; font-weight: 700; }
+    body.night-mode #together-pill > * { background: #161b22; color: #e6edf3; }
+    .peer-mk { display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+    .peer-mk i { width: 22px; height: 22px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+    .peer-mk b { font: 800 12px Inter, system-ui, sans-serif; color: #0f172a; background: #fff; padding: 1px 7px; border-radius: 99px; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
     .live-dot { width: 26px; height: 26px; border-radius: 50%; background: #e11d48; border: 4px solid #fff; box-shadow: 0 0 0 6px rgba(225,29,72,.25), 0 2px 8px rgba(0,0,0,.4); }
     .fav-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; font-size: 14px; font-weight: 700; color: #0f172a; }
     .fav-row small { display: block; font-size: 11.5px; font-weight: 500; color: #64748b; }
@@ -1090,7 +1102,7 @@
           <input id="toggle-announce-visits" type="checkbox" class="dp-switch" />
         </label>
         <label class="dp-row">
-          <span>Partager ma position en direct<small id="live-info">un lien à envoyer à un proche, pendant le guidage</small></span>
+          <span>Rouler ensemble : position en direct<small id="live-info">un lien : vos amis vous voient, et vous les voyez</small></span>
           <input id="toggle-live" type="checkbox" class="dp-switch" />
         </label>
         <label class="dp-row">
@@ -1187,6 +1199,7 @@
           <div id="home-dist" class="text-sm font-semibold text-slate-500 shrink-0"></div>
         </div>
         <div id="home-alts" class="flex gap-2"></div>
+        <button id="home-profile" class="hidden w-full text-left" aria-label="Profil du dénivelé : toucher pour l’agrandir"></button>
         <div class="flex gap-2">
           <button id="btn-home-tourist" class="hidden flex-1 min-w-0 h-10 px-2 rounded-xl text-[13.5px] font-extrabold text-amber-700 bg-amber-500/10 flex items-center justify-center gap-1.5 truncate"></button>
           <button id="btn-home-loop" class="hidden shrink-0 h-10 px-3 rounded-xl text-[13.5px] font-extrabold text-slate-700 bg-slate-500/10">↺ Boucle</button>
@@ -1481,6 +1494,8 @@
             <details class="hp"><summary>Voix</summary><p>Affichage → Guidage : voix complète ou <b>discrète</b> (seulement les virages), annonce des étapes, infos sur l'écran verrouillé.</p></details>
             <details class="hp"><summary>Sans réseau</summary><p>Avant de partir, touchez ⬇ sous le trajet : carte et trajet sont gardés dans le téléphone, le guidage marche hors ligne (sans recalcul).</p></details>
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
+            <details class="hp"><summary>Rouler ensemble</summary><p>Affichage → <b>Rouler ensemble</b> : envoyez le lien à vos amis. En l’ouvrant, ils vous voient ; s’ils touchent « Partager ma position aussi », chacun voit l’autre. Ça s’arrête seul après 4 h, ou avec « Arrêter ».</p></details>
+            <details class="hp"><summary>Mon vélo</summary><p>À l’arrivée d’un guidage, l’appli note où vous avez garé votre vélo (et vous signale les parkings vélo proches). Pour le retrouver : <b>Rentrer → Mon vélo</b>.</p></details>
             <details class="hp"><summary>Suivre une véloroute</summary><p>Touchez un trait violet sur la carte : la fiche de la véloroute s’ouvre, puis <b>Suivre</b> et <b>Démarrer</b>. Une très longue véloroute se suit depuis le point touché, dans le sens de votre choix.</p></details>
             <details class="hp"><summary>Refaire ou envoyer une sortie</summary><p>Mes sorties → touchez une sortie : <b>Refaire</b> la reprend en guidage, <b>Envoyer</b> donne un lien que votre ami ouvre sur son téléphone. Touchez le nom pour le changer.</p></details>
             <details class="hp"><summary>Sur tous mes appareils</summary><p>Réglages → Synchronisation : avec un jeton GitHub, lieux, sorties et trajet se retrouvent partout.</p></details>
@@ -1625,6 +1640,7 @@
   </div>
   <!-- Suivi en direct (page ouverte par un proche) -->
   <div id="live-banner" class="hidden"></div>
+  <div id="together-pill" class="hidden" aria-live="polite"></div>
 
   <!-- Photos : prise directe, rangées dans le téléphone, épinglées sur la carte -->
   <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
@@ -3172,6 +3188,7 @@
         duration,
         cycleShare: cycleShareFromMessages(props.messages),
         roughShare: cycleShareFromMessages(props.messages, ROUGH_RE),
+        surf: surfaceSegments(props.messages),
         ascent: Math.round(parseFloat(props['filtered ascend']) || ascent),
         descent,
         steps,
@@ -3180,6 +3197,27 @@
       };
     }
 
+    // Portions de chemin (terre, gravier…) ou de pavés le long du trajet : [[début m, fin m, 'chemin'|'paves'], …]
+    const COBBLE_RE = /surface=(sett|cobblestone|unhewn_cobblestone|cobblestone:flattened)/;
+    function surfaceSegments(messages) {
+      if (!Array.isArray(messages) || messages.length < 2) return [];
+      const head = messages[0];
+      const iD = head.indexOf('Distance'), iT = head.indexOf('WayTags');
+      if (iD < 0 || iT < 0) return [];
+      const out = [];
+      let at = 0;
+      for (let i = 1; i < messages.length; i++) {
+        const d = parseFloat(messages[i][iD]) || 0, t = messages[i][iT] || '';
+        const kind = COBBLE_RE.test(t) ? 'paves' : ROUGH_RE.test(t) ? 'chemin' : null;
+        if (kind) {
+          const last = out[out.length - 1];
+          if (last && last[2] === kind && at - last[1] < 30) last[1] = at + d;
+          else out.push([at, at + d, kind]);
+        }
+        at += d;
+      }
+      return out.filter((s) => s[1] - s[0] >= 40).map((s) => [Math.round(s[0]), Math.round(s[1]), s[2]]);
+    }
     // Part du trajet sur piste / voie cyclable (colonne WayTags des messages BRouter)
     // Chemins non revêtus : terre, gravier, herbe… ou piste agricole sans revêtement indiqué
     const ROUGH_RE = /surface=(unpaved|gravel|fine_gravel|dirt|earth|ground|grass|sand|mud|pebblestone|compacted|woodchips)|highway=track(?!.*surface=(asphalt|paved|concrete|paving_stones))/;
@@ -3574,7 +3612,7 @@
       const slim = (r) => ({
         coords: r.coords.map((c) => [r5(c[0]), r5(c[1]), Math.round(c[2] || 0)]),
         distance: r.distance, duration: r.duration, ascent: r.ascent, descent: r.descent, steps: r.steps,
-        altIdx: r.altIdx, source: r.source, cycleShare: r.cycleShare ?? null, roughShare: r.roughShare ?? null, maxGrade: r.maxGrade ?? null, trackName: r.trackName, name: r.name, tags: r.tags || [],
+        altIdx: r.altIdx, source: r.source, cycleShare: r.cycleShare ?? null, roughShare: r.roughShare ?? null, surf: r.surf || [], maxGrade: r.maxGrade ?? null, trackName: r.trackName, name: r.name, tags: r.tags || [],
       });
       const read = () => {
         try {
@@ -4132,6 +4170,68 @@
     const IS_NATIVE = location.protocol === 'capacitor:' || !!window.Capacitor?.isNativePlatform?.();
     const PUBLIC_URL = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://remy-live.github.io/Abicyclette/';
     // Plugin natif « garder l'écran allumé » (appli iPhone), appelé par le pont Capacitor
+    // Batterie : assez pour le trajet ? Sinon, économie automatique (GPS et écran moins sollicités)
+    const Battery = (() => {
+      const RATE = { normal: 20, eco: 13 }; // % par heure de guidage, écran allumé (ordre de grandeur)
+      let timer = null, saved = null, warned = false;
+      async function read() {
+        try {
+          if (IS_NATIVE && window.Capacitor?.nativePromise) {
+            const b = await window.Capacitor.nativePromise('Device', 'getBatteryInfo', {});
+            if (b && b.batteryLevel != null && b.batteryLevel >= 0) return { level: b.batteryLevel, charging: !!b.isCharging };
+          }
+        } catch {}
+        try {
+          if (navigator.getBattery) {
+            const b = await navigator.getBattery();
+            return { level: b.level, charging: b.charging };
+          }
+        } catch {}
+        return null;
+      }
+      function eco(why) {
+        if (AppState.sunMode) return;
+        saved = false;
+        AppState.sunMode = true;
+        if (AppState.isGuiding) startGeoWatch();
+        why && showToast(why, 'warning', 7000);
+      }
+      async function check(route) {
+        warned = false;
+        const b = await read();
+        Debug.log(b ? `batterie ${Math.round(b.level * 100)} %${b.charging ? ' (en charge)' : ''}` : 'batterie : inconnue');
+        if (!b || b.charging || !route) return;
+        const pct = Math.round(b.level * 100);
+        const h = (route.duration || route.distance / 4.5) / 3600;
+        const need = h * RATE.normal + 8;
+        if (pct < need) {
+          const hours = Math.max(0, (pct - 5) / RATE.eco);
+          const hh = Math.floor(hours), mm = Math.round((hours - hh) * 60);
+          const left = hh ? `${hh} h ${String(mm).padStart(2, '0')}` : `${mm} min`;
+          eco(pct - 5 < h * RATE.eco
+            ? `Batterie ${pct} % : juste pour ce trajet (environ ${left} de guidage). Économie activée ; branchez une batterie si vous pouvez.`
+            : `Batterie ${pct} % : économie activée pour tenir jusqu’au bout.`);
+          speakFrench(`Batterie à ${pct} pour cent. Mode économie activé.`, 'info');
+        }
+        clearInterval(timer);
+        timer = setInterval(async () => {
+          const c = await read();
+          if (!c || c.charging || !AppState.isGuiding) return;
+          if (c.level <= 0.15 && !warned) {
+            warned = true;
+            eco(`Batterie ${Math.round(c.level * 100)} % : économie activée.`);
+            speakFrench(`Batterie faible : ${Math.round(c.level * 100)} pour cent.`, 'info');
+          }
+        }, 5 * 60000);
+      }
+      function reset() {
+        clearInterval(timer);
+        if (saved === false) AppState.sunMode = ECO.includes(AppState.theme);
+        saved = null;
+      }
+      return { check, reset, read };
+    })();
+
     const KeepAwake = IS_NATIVE
       ? {
           call(m) {
@@ -4260,6 +4360,8 @@
 
       startGeoWatch();
       Live.start();
+      Battery.check(AppState.currentRoute);
+      Bike.onStart();
       tipOnce('overview', 'Astuce : touchez le bandeau du bas pour voir tout le trajet et vos étapes.', 6000);
       LockInfo.start();
       if (!AppState.tripStart || !AppState.wasGuiding) AppState.tripStart = AppState.userLocation ? { lat: AppState.userLocation.lat, lon: AppState.userLocation.lon } : AppState.origin && { lat: AppState.origin.lat, lon: AppState.origin.lon };
@@ -4294,6 +4396,8 @@
       const doneRide = Rides.isAuto() ? Rides.stop() : null;
       if (!Rides.isRecording()) releaseWakeLock();
       Live.stop();
+      Battery.reset();
+      Bike.onStop();
       LockInfo.stop();
       if (doneRide) Extras.showSummary(doneRide);
 
@@ -4522,6 +4626,10 @@
       const nextStep = route.steps[idx];
       const stepDist = Math.max(0, route._stepsAlong[idx] - snap.along);
       AppState.dbg.stepDist = stepDist;
+      if (!route._parkAsked && AppState.dest && haversineDistance(lat, lon, AppState.dest.lat, AppState.dest.lon) < 500) {
+        route._parkAsked = true;
+        Bike.parkings(AppState.dest);
+      }
       const remDist = Math.max(0, route.cumDist[route.cumDist.length - 1] - snap.along);
       const speedKmh = speedMs ? Math.round(speedMs * 3.6) : 0;
       const estSeconds = remDist / Math.max(3.5, speedMs || 4.8);
@@ -5349,7 +5457,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '73 · 2 décembre 2026';
+    const APP_VERSION = '74 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6282,6 +6390,7 @@ ${trkpts}
     const PURE_EXTRA = {
       water: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
       star: '<path d="M12 3l2.7 5.8 6.3.6-4.8 4.2 1.4 6.2L12 16.7 6.4 19.8l1.4-6.2L3 9.4l6.3-.6z"/>',
+      bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5M9 8h3l4 8M14 5h3"/>',
     };
     // Icône « pure » pour Leaflet : trait de couleur + liseré (couleurs selon le style, via CSS)
     function pureIconHtml(paths, color, size = 30) {
@@ -8108,8 +8217,11 @@ ${trkpts}
         layers.push(
           { id: 'alts-line', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': theme === 'noir' ? '#bdbdbd' : theme === 'bw' ? '#000' : theme === 'carnet' ? '#6b5d4d' : theme === 'bord' ? '#7b8794' : '#64748b', 'line-width': 6 * k, 'line-opacity': 0.7, 'line-dasharray': [0.5, 2] } },
           { id: 'ride-line', type: 'line', source: 'ride', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#7c3aed', 'line-width': 5 * k } },
-          { id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.routeCasing, 'line-width': 13 * k } },
-          { id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.route, 'line-width': 7 * k } },
+          { id: 'route-casing', type: 'line', source: 'route', filter: ['!', ['has', 'kind']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.routeCasing, 'line-width': 13 * k } },
+          { id: 'route-line', type: 'line', source: 'route', filter: ['!', ['has', 'kind']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': P.route, 'line-width': 7 * k } },
+          // Revêtement : chemin (terre, gravier) en tirets bruns, pavés en points gris, par-dessus le tracé
+          { id: 'route-surf-chemin', type: 'line', source: 'route', filter: ['==', ['get', 'kind'], 'chemin'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': DARK(theme) ? '#fbbf24' : '#92400e', 'line-width': 3.5 * k, 'line-dasharray': [2, 1.6] } },
+          { id: 'route-surf-paves', type: 'line', source: 'route', filter: ['==', ['get', 'kind'], 'paves'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DARK(theme) ? '#cbd5e1' : '#475569', 'line-width': 3.5 * k, 'line-dasharray': [0.6, 1.4] } },
           {
             // Lieux : icône prioritaire, nom en option (supprimé s'il gêne). Les lieux qui se chevauchent
             // sont masqués, les plus importants d'abord.
@@ -8202,6 +8314,7 @@ ${trkpts}
         if (key === iconKey) return;
         const jobs = POI_CATEGORIES.map(async (c) => (iconImages['ico-' + c.id] = await drawIcon(POI_ICONS[c.id], c.color)));
         jobs.push((async () => (iconImages['ico-water'] = await drawIcon(PURE_EXTRA.water, '#0284c7')))());
+        jobs.push((async () => (iconImages['ico-mybike'] = await drawIcon(PURE_EXTRA.bike, '#e11d48')))());
         Object.entries(PLACE_CATS).forEach(([id, pc]) => jobs.push((async () => (iconImages['ico-place-' + id] = await drawIcon(PURE_EXTRA.star, pc.color)))()));
         await Promise.all(jobs);
         iconKey = key;
@@ -8490,7 +8603,18 @@ ${trkpts}
       function refreshOverlays() {
         const m = AppState.map3d;
         if (!m || !AppState.map3dReady || !m.getSource('route')) return;
-        m.getSource('route').setData(AppState.currentRoute ? { type: 'FeatureCollection', features: [line(AppState.currentRoute.coords)] } : emptyFC());
+        const R0 = AppState.currentRoute;
+        let surfFeats = [];
+        if (R0 && R0.surf?.length) {
+          const cum = R0.cumDist || (R0.cumDist = computeCumDist(R0.coords));
+          surfFeats = R0.surf.map(([a, b, kind]) => {
+            const pts = [pointAlong(R0, a)];
+            for (let i = 0; i < cum.length; i++) if (cum[i] > a && cum[i] < b) pts.push(R0.coords[i]);
+            pts.push(pointAlong(R0, b));
+            return line(pts, { kind });
+          });
+        }
+        m.getSource('route').setData(R0 ? { type: 'FeatureCollection', features: [line(R0.coords), ...surfFeats] } : emptyFC());
         m.getSource('alts').setData({
           type: 'FeatureCollection',
           features: AppState.alternatives.map((r, idx) => (idx === AppState.selectedAltIdx ? null : line(r.coords, { idx }))).filter(Boolean),
@@ -8519,6 +8643,7 @@ ${trkpts}
           Stops.found.forEach((p) => feats.push(point(p.lat, p.lon, { icon: 'ico-' + p.cat, name: p.name, html: poiPopupHtml(p), poiId: p.id, top: true, rank: 1 })));
         }
         visiblePlaces().forEach((p) => feats.push(point(p.lat, p.lon, { icon: 'ico-place-' + (PLACE_CATS[p.cat] ? p.cat : 'autre'), name: '★ ' + p.name, html: placePopupHtml(p), top: true, rank: 0 })));
+        (AppState.extraPts || []).forEach((p) => feats.push(point(p.lat, p.lon, { icon: p.icon, name: p.name, html: p.html, top: true, rank: 0 })));
         m.getSource('pts').setData({ type: 'FeatureCollection', features: feats });
 
         const sig = JSON.stringify([AppState.origin, AppState.vias, AppState.dest].map((x) => x && (x.lat ? [x.lat, x.lon] : x)));
@@ -9266,6 +9391,78 @@ ${trkpts}
     })();
 
     // « Rentrer » : vers Domicile s'il est enregistré, sinon vers le point de départ de la sortie
+    // Place du vélo : où je l'ai garé (noté à l'arrivée), et les parkings vélo près de l'arrivée
+    const Bike = (() => {
+      const K = 'abicyclette.bike';
+      const get = () => {
+        try {
+          return JSON.parse(localStorage.getItem(K) || 'null');
+        } catch {
+          return null;
+        }
+      };
+      const here = () => AppState.userLocation || AppState.lastFix || null;
+      function refresh() {
+        const b = get();
+        AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'bike');
+        if (b)
+          AppState.extraPts.push({
+            kind: 'bike', lat: b.lat, lon: b.lon, icon: 'ico-mybike', name: 'Mon vélo',
+            html: `<div class="p-3"><div class="text-xs font-bold mb-1">Mon vélo</div><div class="text-[11px] text-slate-500 mb-2">garé ${new Date(b.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div><button onclick="Bike.clear()" class="w-full py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">J’ai repris mon vélo</button></div>`,
+          });
+        if (AppState.glOn) Map3D.refreshOverlays();
+      }
+      function save(silent) {
+        const u = here();
+        if (!u) return showToast('Position inconnue : impossible de noter la place du vélo.', 'warning');
+        localStorage.setItem(K, JSON.stringify({ lat: +u.lat.toFixed(6), lon: +u.lon.toFixed(6), at: Date.now() }));
+        refresh();
+        if (!silent) showToast('Place du vélo notée. Pour la retrouver : Rentrer → Mon vélo.', 'success', 4000);
+      }
+      function clear() {
+        localStorage.removeItem(K);
+        AppState.map.closePopup?.();
+        refresh();
+      }
+      // On repart à côté du vélo : on l'a repris. On arrive : on note sa place.
+      function onStart() {
+        const b = get(), u = here();
+        if (b && u && haversineDistance(b.lat, b.lon, u.lat, u.lon) < 150) clear();
+      }
+      function onStop() {
+        const r = AppState.currentRoute, u = here();
+        if (!r || !u || !AppState.dest) return;
+        if (AppState.lastSpokenThreshold === 'arrived' || haversineDistance(u.lat, u.lon, AppState.dest.lat, AppState.dest.lon) < 300) save(true);
+        AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'park');
+        refresh();
+      }
+      // À l'approche de l'arrivée : les parkings vélo à moins de 250 m de la destination
+      async function parkings(dest) {
+        try {
+          const d = await fetchOverpassWithFallback(`[out:json][timeout:10];node["amenity"="bicycle_parking"](around:250,${dest.lat.toFixed(5)},${dest.lon.toFixed(5)});out 6;`);
+          const list = (d.elements || [])
+            .map((e) => ({ ...e, d: haversineDistance(dest.lat, dest.lon, e.lat, e.lon) }))
+            .sort((a, b) => a.d - b.d)
+            .slice(0, 4);
+          if (!list.length || !AppState.isGuiding) return;
+          AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'park');
+          list.forEach((e) =>
+            AppState.extraPts.push({
+              kind: 'park', lat: e.lat, lon: e.lon, icon: 'ico-parking', name: e.tags?.capacity ? `${e.tags.capacity} places` : 'Parking vélo',
+              html: `<div class="p-3"><div class="text-xs font-bold mb-1">Parking vélo${e.tags?.capacity ? ' · ' + escapeHtml(e.tags.capacity) + ' places' : ''}${e.tags?.covered === 'yes' ? ' · couvert' : ''}</div><div class="text-[11px] text-slate-500">à ${formatDistance(e.d)} de l’arrivée</div></div>`,
+            })
+          );
+          refresh();
+          const n = list[0];
+          const txt = `Parking vélo à ${formatDistance(n.d)} de l’arrivée${n.tags?.covered === 'yes' ? ', couvert' : ''}.`;
+          showToast('🅿 ' + txt, 'info', 5000);
+          if (!voiceQuiet()) speakFrench(txt, 'info');
+        } catch {}
+      }
+      return { get, save, clear, refresh, onStart, onStop, parkings };
+    })();
+    window.Bike = Bike;
+
     function goHomeChoices() {
       let favs = {};
       try {
@@ -9503,6 +9700,7 @@ ${trkpts}
         home: '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
         flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
         train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4"/>',
+        bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5M9 8h3l4 8M14 5h3"/>',
       };
       const svg = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
       const here = () => AppState.userLocation || { lat: AppState.map.getCenter().lat, lon: AppState.map.getCenter().lng };
@@ -9543,6 +9741,12 @@ ${trkpts}
           if (d < 150) return '';
           return `<button class="bk-row" data-bk="${i}"><span class="bk-ico">${svg(c.label === 'Domicile' ? ICO.home : ICO.flag)}</span><span class="bk-txt"><b>${escapeHtml(c.label)}</b><small>à vélo · environ ${formatDistance(d * 1.3)} · ${formatDuration(bikeSec(d))}</small></span><i>›</i></button>`;
         });
+        const bike = Bike.get();
+        rows.push(
+          bike
+            ? `<button class="bk-row" data-bkbike><span class="bk-ico">${svg(ICO.bike)}</span><span class="bk-txt"><b>Mon vélo</b><small>garé à ${formatDistance(haversineDistance(u.lat, u.lon, bike.lat, bike.lon))} · y retourner</small></span><i>›</i></button>`
+            : `<button class="bk-row" data-bkpark><span class="bk-ico">${svg(ICO.bike)}</span><span class="bk-txt"><b>Noter où est garé mon vélo</b><small>pour le retrouver plus tard</small></span><i>›</i></button>`
+        );
         if (!home) rows.unshift(`<button class="bk-row" data-bkset><span class="bk-ico">${svg(ICO.home)}</span><span class="bk-txt"><b>Indiquer mon domicile</b><small>pour y revenir d’un geste, à vélo ou en train</small></span><i>›</i></button>`);
         el().innerHTML =
           `<div class="bk-head"><span>Rentrer</span><button data-bkclose aria-label="Fermer">✕</button></div>` +
@@ -9554,6 +9758,14 @@ ${trkpts}
         if (!AppState.isGuiding) pushBackStep();
         el().querySelector('[data-bkclose]').addEventListener('click', close);
         el().querySelectorAll('[data-bk]').forEach((b) => b.addEventListener('click', () => go(ch[+b.dataset.bk])));
+        el().querySelector('[data-bkbike]')?.addEventListener('click', () => {
+          const b = Bike.get();
+          go({ lat: b.lat, lon: b.lon, label: 'Mon vélo' });
+        });
+        el().querySelector('[data-bkpark]')?.addEventListener('click', () => {
+          close();
+          Bike.save();
+        });
         el().querySelector('[data-bkset]')?.addEventListener('click', () => {
           close();
           Extras.askFav('home');
@@ -9740,7 +9952,8 @@ ${trkpts}
         ];
         const extra = [
           route.cycleShare != null ? `<span style="color:#0f9f8f">${route.cycleShare} % sur pistes</span>` : '',
-          route.roughShare >= 5 ? `<span style="color:#b45309">${route.roughShare} % de chemin</span>` : '',
+          route.roughShare >= 5 ? `<span style="color:#b45309">${route.roughShare} % de chemin (tirets bruns sur le tracé)</span>` : '',
+          (route.surf || []).some((q) => q[2] === 'paves') ? '<span style="color:#475569">pavés (points gris)</span>' : '',
           hasEle ? (climbs.length ? `${climbs.length} côte${climbs.length > 1 ? 's' : ''}, max ${maxG} %` : 'pas de vraie côte') : '',
         ]
           .filter(Boolean)
@@ -9833,7 +10046,28 @@ ${trkpts}
         marker = gMarker = data = null;
       }
       const isOpen = () => !document.getElementById('profile-sheet').classList.contains('hidden');
-      return { open, close, isOpen };
+      // Petit profil dans la carte du trajet : les côtes en couleur, un toucher l'agrandit
+      function mini(route) {
+        if (!route || !route.coords.some((c) => c[2])) return '';
+        const pts = sample(route);
+        const total = pts[pts.length - 1].d || 1;
+        const eMin = Math.min(...pts.map((p) => p.e)), eMax = Math.max(...pts.map((p) => p.e));
+        const span = Math.max(25, eMax - eMin);
+        const w = 300, h = 34;
+        const x = (d) => (w * d) / total, y = (e) => h - 2 - (h - 6) * ((e - eMin) / span);
+        let bands = '';
+        for (let i = 1; i < pts.length; i++) {
+          const g = ((pts[i].e - pts[i - 1].e) / Math.max(1, pts[i].d - pts[i - 1].d)) * 100;
+          const x0 = x(pts[i - 1].d).toFixed(1), x1 = x(pts[i].d).toFixed(1);
+          bands += `<path d="M${x0} ${h}L${x0} ${y(pts[i - 1].e).toFixed(1)}L${x1} ${y(pts[i].e).toFixed(1)}L${x1} ${h}Z" fill="${gradeCol(g)}"/>`;
+        }
+        const climbs = route._climbs || (route._climbs = findClimbs(route));
+        const maxG = Math.round(climbs.reduce((m, c) => Math.max(m, c.grade), 0));
+        const surf = (route.surf || []).reduce((a, s) => a + (s[1] - s[0]), 0);
+        const info = [`↗ ${route.ascent ?? 0} m`, climbs.length ? `${climbs.length} côte${climbs.length > 1 ? 's' : ''}, max ${maxG} %` : 'pas de vraie côte', surf > 200 ? `${formatDistance(surf)} de chemin ou pavés` : ''].filter(Boolean).join(' · ');
+        return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;width:100%;height:34px;border-radius:8px;overflow:hidden;background:rgba(148,163,184,.12)" aria-hidden="true">${bands}</svg><span style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#64748b;margin-top:3px"><span>${info}</span><span>Profil ›</span></span>`;
+      }
+      return { open, close, isOpen, mini };
     })();
     window.Profile = Profile;
 
@@ -10095,86 +10329,180 @@ ${trkpts}
     // POSITION EN DIRECT : un lien à envoyer à un proche (Gist dédié, ne contient que la position)
     // -------------------------------------------------------------------------
     const Live = (() => {
-      const FILE = 'abicyclette-direct.json';
-      const K_ID = 'abicyclette.live.gist';
-      const K_ON = 'abicyclette.live.on';
-      let timer = null;
-      let trail = [];
-      const token = () => localStorage.getItem('abicyclette.gh.token') || '';
-      const isOn = () => localStorage.getItem(K_ON) === '1';
-      const link = () => `${PUBLIC_URL}?suivi=${localStorage.getItem(K_ID)}`;
-      async function api(path, method, body) {
-        const res = await fetch('https://api.github.com' + path, {
-          method,
-          headers: { Authorization: `Bearer ${token()}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) throw new Error('GitHub ' + res.status);
-        return res.json();
+      // Position en direct, dans les deux sens : chacun publie sa position sur un « canal » secret
+      // (ntfy.sh, sans compte), chacun voit les autres. Le lien envoyé contient le nom du canal.
+      const NTFY = 'https://ntfy.sh/';
+      const FILE = 'abicyclette-direct.json'; // anciens liens ?suivi= (GitHub)
+      const K_CODE = 'abicyclette.live.code', K_ON = 'abicyclette.live.on', K_ME = 'abicyclette.live.me', K_UNTIL = 'abicyclette.live.until', K_AT = 'abicyclette.live.codeAt';
+      const COLORS = ['#e11d48', '#2563eb', '#7c3aed', '#ea580c', '#0d9488', '#db2777'];
+      let timer = null, es = null, last = null, backoff = 0, ownWatch = null;
+      const peers = new Map();
+      const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
+      const me = () => localStorage.getItem(K_ME) || (localStorage.setItem(K_ME, rnd(8)), localStorage.getItem(K_ME));
+      const code = () => localStorage.getItem(K_CODE);
+      const isOn = () => localStorage.getItem(K_ON) === '1' && !!code();
+      const until = () => +localStorage.getItem(K_UNTIL) || 0;
+      const active = () => isOn() && (AppState.isGuiding || Date.now() < until());
+      const name = () => (localStorage.getItem('abicyclette.prenom') || '').trim();
+      const link = () => `${PUBLIC_URL}?ensemble=${code()}${name() ? '&de=' + encodeURIComponent(name()) : ''}`;
+      const colorOf = (id) => COLORS[[...id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
+
+      function newCode() {
+        localStorage.setItem(K_CODE, rnd(14));
+        localStorage.setItem(K_AT, String(Date.now()));
       }
-      const payload = (extra = {}) => {
+      async function publish(extra = {}, force = false) {
+        if ((!active() && !extra.ended) || isOfflineMode() || Date.now() < backoff) return;
         const u = AppState.userLocation;
-        return { at: Date.now(), lat: u?.lat ?? null, lon: u?.lon ?? null, dest: shortLabel(AppState.dest?.label) || '', eta: document.getElementById('hud-eta').textContent, rem: document.getElementById('hud-rem-dist').textContent, trail, ...extra };
-      };
-      async function push(extra) {
-        if (!isOn() || !token() || isOfflineMode()) return;
-        const u = AppState.userLocation;
-        if (u) {
-          trail.push([+u.lat.toFixed(5), +u.lon.toFixed(5)]);
-          if (trail.length > 300) trail = trail.filter((_, i) => i % 2 === 0);
-        }
+        if (!u && !extra.ended) return;
+        // Économe : on ne republie pas si l'on n'a presque pas bougé (le service gratuit limite le nombre de messages)
+        if (!force && !extra.ended && last && haversineDistance(last.lat, last.lon, u.lat, u.lon) < 25 && Date.now() - last.at < 180000) return;
+        const msg = {
+          id: me(), name: name() || 'Un ami', at: Date.now(), lat: u ? +u.lat.toFixed(5) : null, lon: u ? +u.lon.toFixed(5) : null,
+          dest: AppState.isGuiding ? shortLabel(AppState.dest?.label) || '' : '', eta: AppState.isGuiding ? document.getElementById('hud-eta').textContent : '', ...extra,
+        };
         try {
-          await api(`/gists/${localStorage.getItem(K_ID)}`, 'PATCH', { files: { [FILE]: { content: JSON.stringify(payload(extra)) } } });
+          const r = await fetch(NTFY + 'abicyclette-' + code(), { method: 'POST', body: JSON.stringify(msg) });
+          if (r.status === 429) {
+            backoff = Date.now() + 10 * 60000;
+            showToast('Position en direct : trop de messages aujourd’hui, pause de 10 min.', 'warning', 5000);
+            return;
+          }
+          if (u) last = { lat: u.lat, lon: u.lon, at: Date.now() };
         } catch {}
       }
+      // Recevoir les positions des autres
+      function subscribe() {
+        if (es || !code() || !window.EventSource) return;
+        es = new EventSource(`${NTFY}abicyclette-${code()}/sse?since=30m`);
+        es.onmessage = (ev) => {
+          try {
+            const e = JSON.parse(ev.data);
+            if (e.event !== 'message') return;
+            const m = JSON.parse(e.message);
+            if (!m.id || m.id === me()) return;
+            const p = peers.get(m.id) || {};
+            Object.assign(p, m);
+            peers.set(m.id, p);
+            draw(p);
+            renderPill();
+          } catch {}
+        };
+      }
+      function unsubscribe() {
+        es?.close();
+        es = null;
+        peers.forEach((p) => (p.gl?.remove(), p.lf && AppState.map.removeLayer(p.lf)));
+        peers.clear();
+        renderPill();
+      }
+      function markerEl(p) {
+        const el = document.createElement('div');
+        el.className = 'peer-mk';
+        el.innerHTML = `<i style="background:${colorOf(p.id)}"></i><b></b>`;
+        return el;
+      }
+      function draw(p) {
+        if (p.lat == null) return;
+        const old = Date.now() - p.at > 5 * 60000;
+        if (window.maplibregl && AppState.map3d) {
+          if (!p.gl) p.gl = new maplibregl.Marker({ element: markerEl(p) }).setLngLat([p.lon, p.lat]).addTo(AppState.map3d);
+          else p.gl.setLngLat([p.lon, p.lat]);
+          const el = p.gl.getElement();
+          el.querySelector('b').textContent = p.ended ? `${p.name} · arrivé` : p.name;
+          el.style.opacity = old || p.ended ? 0.55 : 1;
+        }
+        if (!p.lf) p.lf = L.marker([p.lat, p.lon], { icon: L.divIcon({ html: `<div class="live-dot" style="background:${colorOf(p.id)}"></div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 900 }).addTo(AppState.map);
+        else p.lf.setLatLng([p.lat, p.lon]);
+      }
+      // Pastille en haut : qui roule avec moi, et le bouton pour partager / arrêter
+      function renderPill() {
+        const el = document.getElementById('together-pill');
+        if (!el) return;
+        const list = [...peers.values()].filter((p) => Date.now() - p.at < 3 * 3600000);
+        if (!code() || (!isOn() && !list.length)) return el.classList.add('hidden');
+        el.classList.remove('hidden');
+        const u = AppState.userLocation;
+        const who = list
+          .map((p) => {
+            const min = Math.max(0, Math.round((Date.now() - p.at) / 60000));
+            const d = u && p.lat != null ? ` · ${formatDistance(haversineDistance(u.lat, u.lon, p.lat, p.lon))}` : '';
+            return `<button data-peer="${escapeHtml(p.id)}"><i style="background:${colorOf(p.id)}"></i>${escapeHtml(p.name)}<small>${p.ended ? 'arrivé' : min < 1 ? 'à l’instant' : `il y a ${min} min`}${d}${p.dest ? ' · vers ' + escapeHtml(p.dest) : ''}</small></button>`;
+          })
+          .join('');
+        el.innerHTML = `${who || '<span class="tp-wait">En attente des autres…</span>'}${isOn() ? '<button data-tp="share" aria-label="Renvoyer le lien">Inviter</button><button data-tp="stop" aria-label="Arrêter de partager ma position">Arrêter</button>' : '<button data-tp="join" class="tp-go">Partager ma position aussi</button>'}`;
+      }
       async function shareLink() {
+        if (!name()) {
+          const n = (prompt('Votre prénom, pour que les autres vous reconnaissent sur la carte :', '') || '').trim().slice(0, 24);
+          if (n) localStorage.setItem('abicyclette.prenom', n);
+        }
         const url = link();
         try {
-          if (navigator.share) return await navigator.share({ title: 'Ma position à vélo', text: 'Suis ma sortie à vélo en direct :', url });
+          if (navigator.share) return await navigator.share({ title: 'Rouler ensemble', text: 'On roule ensemble : ouvre le lien pour voir où je suis, et partager ta position.', url });
         } catch {
           return;
         }
         try {
           await navigator.clipboard.writeText(url);
-          showToast('Lien de suivi copié : collez-le dans un message.', 'success', 4000);
+          showToast('Lien copié : collez-le dans un message.', 'success', 4000);
         } catch {
-          prompt('Lien de suivi à envoyer :', url);
+          prompt('Lien à envoyer :', url);
         }
       }
-      async function enable() {
-        if (!token()) {
-          showToast('Il faut d’abord le jeton GitHub (onglet Plus › synchronisation).', 'warning', 5000);
-          return false;
+      // Partager : 4 h à partir de maintenant, et pendant tout guidage
+      function activate(invite) {
+        if (!name()) {
+          const n = (prompt('Votre prénom, pour que les autres vous reconnaissent sur la carte :', '') || '').trim().slice(0, 24);
+          if (n) localStorage.setItem('abicyclette.prenom', n);
         }
-        try {
-          if (!localStorage.getItem(K_ID)) {
-            const g = await api('/gists', 'POST', { description: 'À bicyclette — position en direct', public: false, files: { [FILE]: { content: JSON.stringify({ at: Date.now(), ended: true }) } } });
-            localStorage.setItem(K_ID, g.id);
-          }
-        } catch {
-          showToast('Impossible de créer le lien (réseau ou jeton).', 'warning');
-          return false;
-        }
+        if (!code() || Date.now() - (+localStorage.getItem(K_AT) || 0) > 12 * 3600000) newCode();
         localStorage.setItem(K_ON, '1');
-        if (AppState.isGuiding) start();
-        shareLink();
-        return true;
+        localStorage.setItem(K_UNTIL, String(Date.now() + 4 * 3600000));
+        subscribe();
+        tick();
+        if (invite) shareLink();
+        refreshInfo();
+        renderPill();
       }
-      function start() {
-        if (!isOn() || timer) return;
-        trail = [];
-        push();
-        timer = setInterval(push, 60000);
-      }
-      function stop() {
-        if (!timer) return;
+      function deactivate() {
+        publish({ ended: true });
+        localStorage.setItem(K_ON, '0');
         clearInterval(timer);
         timer = null;
-        push({ ended: true });
+        if (ownWatch) geoClear(ownWatch);
+        ownWatch = null;
+        unsubscribe();
+        refreshInfo();
+      }
+      // Toutes les minutes : ma position (si elle a changé), et la liste des autres
+      function tick() {
+        if (!timer) timer = setInterval(tick, 60000);
+        if (!isOn()) return;
+        // Hors guidage, il faut suivre la position nous-mêmes
+        if (active() && !AppState.isGuiding && !ownWatch) ownWatch = geoWatch((q) => updateUserGPSMarker(q.coords.latitude, q.coords.longitude, q.coords.accuracy), () => {});
+        if ((AppState.isGuiding || !active()) && ownWatch) (geoClear(ownWatch), (ownWatch = null));
+        publish({}, !last);
+        peers.forEach((p) => {
+          if (Date.now() - p.at > 3 * 3600000) (p.gl?.remove(), p.lf && AppState.map.removeLayer(p.lf), peers.delete(p.id));
+          else draw(p);
+        });
+        renderPill();
+      }
+      function start() {
+        if (!isOn()) return;
+        subscribe();
+        last = null;
+        tick();
+      }
+      function stop() {
+        if (!isOn()) return;
+        publish({ ended: true });
+        renderPill();
       }
       function refreshInfo() {
         document.getElementById('toggle-live').checked = isOn();
-        document.getElementById('live-info').textContent = isOn() ? 'actif pendant le guidage — toucher pour renvoyer le lien' : 'un lien à envoyer à un proche, pendant le guidage';
+        document.getElementById('live-info').textContent = isOn() ? 'partagée avec vos amis — toucher pour renvoyer le lien' : 'un lien : vos amis vous voient, et vous les voyez';
       }
 
       // --- Côté proche : la page ouverte avec ?suivi=… ---
@@ -10217,21 +10545,40 @@ ${trkpts}
       }
       function init() {
         refreshInfo();
-        document.getElementById('toggle-live').addEventListener('change', async (e) => {
-          if (e.target.checked) await enable();
-          else {
-            stop();
-            localStorage.setItem(K_ON, '0');
-          }
-          refreshInfo();
-        });
+        document.getElementById('toggle-live').addEventListener('change', (e) => (e.target.checked ? activate(true) : deactivate()));
         document.getElementById('live-info').addEventListener('click', (e) => {
           if (!isOn()) return;
           e.preventDefault();
           shareLink();
         });
-        const id = new URLSearchParams(location.search).get('suivi');
-        if (id && /^[\w-]+$/.test(id)) view(id);
+        document.getElementById('together-pill').addEventListener('click', (e) => {
+          const t = e.target.closest('[data-tp]')?.dataset.tp;
+          const pid = e.target.closest('[data-peer]')?.dataset.peer;
+          if (t === 'share') shareLink();
+          else if (t === 'stop') deactivate();
+          else if (t === 'join') activate(false);
+          else if (pid) {
+            const p = peers.get(pid);
+            if (p?.lat != null) flyToActive(p.lat, p.lon, 16);
+          }
+        });
+        const q = new URLSearchParams(location.search);
+        const id = q.get('suivi');
+        if (id && /^[\w-]+$/.test(id)) view(id); // anciens liens de suivi
+        const ens = q.get('ensemble');
+        if (ens && /^[a-z0-9]{8,32}$/.test(ens)) {
+          if (ens !== code()) {
+            localStorage.setItem(K_CODE, ens);
+            localStorage.setItem(K_AT, String(Date.now()));
+            localStorage.setItem(K_ON, '0');
+          }
+          subscribe();
+          renderPill();
+          const de = (q.get('de') || '').slice(0, 24);
+          showToast(`${de || 'Un ami'} partage sa position avec vous.`, 'info', 4000);
+          history.replaceState(null, '', location.pathname);
+        } else if (isOn() && Date.now() < until()) start();
+        setInterval(renderPill, 30000);
       }
       return { init, start, stop };
     })();
@@ -10842,6 +11189,9 @@ ${trkpts}
       document.getElementById('home-dest').textContent = shortLabel(AppState.dest?.label);
       document.getElementById('home-dist').textContent = `${formatDistance(r.distance)} · ${formatDuration(r.duration)}`;
       updateTouristButton();
+      const hp = document.getElementById('home-profile');
+      hp.innerHTML = Profile.mini(r);
+      hp.classList.toggle('hidden', !hp.innerHTML);
       const alts = AppState.alternatives.slice(0, 3);
       const box = document.getElementById('home-alts');
       if (alts.length < 2) {
@@ -11854,6 +12204,7 @@ ${trkpts}
       }
       loadMyPlaces();
       Rides.load();
+      setTimeout(() => Bike.refresh(), 2500);
 
       initMap();
       bindUIEvents();
