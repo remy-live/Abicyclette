@@ -2068,6 +2068,166 @@
     };
 
     // -------------------------------------------------------------------------
+    // MODE DÉBOGAGE (?debug=1) : position simulée au clavier (flèches) ou aux boutons,
+    // et un panneau qui montre ce que pense le guidage (écart au tracé, recalculs…)
+    // -------------------------------------------------------------------------
+    const DEBUG = /[?&]debug=(1|true|oui)\b/i.test(location.search);
+    const Debug = (() => {
+      if (!DEBUG || !navigator.geolocation) return { log() {}, on: false };
+      const geo = navigator.geolocation;
+      const realGet = geo.getCurrentPosition.bind(geo);
+      const S = { lat: null, lon: null, heading: 0, speed: 0, auto: false, t: 0 };
+      const watchers = new Map();
+      let nextId = 1, panel = null, timer = null;
+      const logs = [];
+      const pos = () => ({ coords: { latitude: S.lat, longitude: S.lon, accuracy: 5, speed: S.speed, heading: S.heading, altitude: null }, timestamp: Date.now() });
+      function emit() {
+        if (S.lat == null) return;
+        watchers.forEach((w) => {
+          try {
+            w(pos());
+          } catch (e) {
+            log('erreur : ' + e.message);
+          }
+        });
+        render();
+      }
+      function ready(cb) {
+        if (S.lat != null) return cb();
+        const c = AppState.map3d?.getCenter?.();
+        const fall = () => {
+          const m = AppState.map3d?.getCenter?.() || { lat: 49.2205, lng: 2.4325 };
+          S.lat = m.lat;
+          S.lon = m.lng;
+          cb();
+        };
+        try {
+          realGet((p) => ((S.lat = p.coords.latitude), (S.lon = p.coords.longitude), cb()), fall, { timeout: 4000 });
+        } catch {
+          fall();
+        }
+      }
+      geo.watchPosition = (ok) => {
+        const id = nextId++;
+        watchers.set(id, ok);
+        ready(() => setTimeout(() => watchers.has(id) && ok(pos()), 50));
+        return id;
+      };
+      geo.clearWatch = (id) => watchers.delete(id);
+      geo.getCurrentPosition = (ok) => ready(() => setTimeout(() => ok(pos()), 30));
+      // Déplacements
+      function move(m) {
+        const R = 6371000, b = (S.heading * Math.PI) / 180;
+        S.lat += ((m * Math.cos(b)) / R) * (180 / Math.PI);
+        S.lon += ((m * Math.sin(b)) / R) * (180 / Math.PI) / Math.cos((S.lat * Math.PI) / 180);
+        S.speed = 5;
+        emit();
+      }
+      function turn(d) {
+        S.heading = (S.heading + d + 360) % 360;
+        emit();
+      }
+      function teleport(lat, lon) {
+        S.lat = lat;
+        S.lon = lon;
+        S.speed = 0;
+        emit();
+      }
+      // Lecture automatique : on avance le long du trajet à 20 km/h (les écarts restent possibles avec les flèches)
+      function autoStep() {
+        const r = AppState.currentRoute;
+        if (!S.auto || !r) return;
+        r.cumDist = r.cumDist || computeCumDist(r.coords);
+        const snap = snapToRoute(S.lat, S.lon, r);
+        const at = Math.min(snap.along + 5.5, r.cumDist[r.cumDist.length - 1]);
+        const p = pointAlong(r, at), q = pointAlong(r, at + 10);
+        S.heading = computeBearing(p[0], p[1], q[0], q[1]);
+        S.lat = p[0];
+        S.lon = p[1];
+        S.speed = 5.5;
+        emit();
+      }
+      function log(t) {
+        logs.unshift(`${new Date().toLocaleTimeString('fr-FR')} ${t}`);
+        logs.length = Math.min(logs.length, 6);
+        render();
+      }
+      function render() {
+        if (!panel) return;
+        const g = AppState.dbg || {};
+        const r = AppState.currentRoute;
+        const rows = [
+          ['Position', S.lat == null ? '–' : `${S.lat.toFixed(5)}, ${S.lon.toFixed(5)}`],
+          ['Cap · vitesse', `${Math.round(S.heading)}° · ${(S.speed * 3.6).toFixed(0)} km/h${S.auto ? ' · lecture' : ''}`],
+          ['Guidage', AppState.isGuiding ? (AppState.paused ? 'en pause' : 'actif') : 'arrêté'],
+          ['Écart au tracé', g.snapDist == null ? '–' : `${Math.round(g.snapDist)} m (seuil 55)`],
+          ['Hors tracé', `${AppState.offRouteCount}/3`],
+          ['Étape', r ? `${AppState.guidanceStepIdx}/${r.steps.length - 1} · ${g.stepDist == null ? '–' : Math.round(g.stepDist) + ' m'}` : '–'],
+          ['Recalcul', AppState.lastRerouteAt ? `il y a ${Math.round((Date.now() - AppState.lastRerouteAt) / 1000)} s` : 'aucun'],
+          ['Trajet', r ? `${formatDistance(r.distance)} · ${r.source || ''}` : 'aucun'],
+        ];
+        panel.querySelector('[data-rows]').innerHTML =
+          rows.map(([a, b]) => `<div style="display:flex;justify-content:space-between;gap:10px"><span style="opacity:.65">${a}</span><b>${escapeHtml(String(b))}</b></div>`).join('') +
+          (logs.length ? `<div style="margin-top:6px;border-top:1px solid #334155;padding-top:4px;opacity:.85">${logs.map(escapeHtml).join('<br>')}</div>` : '');
+      }
+      function build() {
+        panel = document.createElement('div');
+        panel.id = 'debug-panel';
+        panel.style.cssText = 'position:fixed;left:8px;bottom:110px;z-index:9999;width:260px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.92);color:#e2e8f0;font:11px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+        const bt = (k, lab, title) => `<button data-k="${k}" title="${title}" style="min-width:34px;height:34px;border-radius:9px;background:#1e293b;color:#fff;font:700 14px system-ui">${lab}</button>`;
+        panel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#facc15">DÉBOGAGE</b><button data-k="hide" style="color:#94a3b8">masquer</button></div>
+          <div data-rows></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${bt('left', '↶', 'Tourner à gauche (←)')}${bt('up', '↑', 'Avancer de 10 m (↑, Maj : 50 m)')}${bt('right', '↷', 'Tourner à droite (→)')}${bt('down', '↓', 'Reculer (↓)')}${bt('auto', '▶', 'Lecture le long du trajet (Espace)')}${bt('start', 'D', 'Aller au départ du trajet (D)')}${bt('center', '⌖', 'Se placer au centre de la carte (C)')}</div>
+          <div style="margin-top:6px;opacity:.6">Flèches : avancer / tourner · Maj : ×5 · Espace : lecture · D : départ · C : centre</div>`;
+        document.body.appendChild(panel);
+        panel.addEventListener('click', (e) => {
+          const k = e.target.closest('[data-k]')?.dataset.k;
+          if (k) act(k, e.shiftKey);
+        });
+        render();
+      }
+      function act(k, big) {
+        if (k === 'hide') return (panel.style.display = 'none');
+        ready(() => {
+          if (k === 'up') move(big ? 50 : 10);
+          else if (k === 'down') move(big ? -50 : -10);
+          else if (k === 'left') turn(big ? -45 : -15);
+          else if (k === 'right') turn(big ? 45 : 15);
+          else if (k === 'center') {
+            const c = AppState.map3d?.getCenter?.();
+            if (c) teleport(c.lat, c.lng);
+          } else if (k === 'start') {
+            const r = AppState.currentRoute;
+            if (r) teleport(r.coords[0][0], r.coords[0][1]);
+          } else if (k === 'auto') {
+            S.auto = !S.auto;
+            clearInterval(timer);
+            if (S.auto) timer = setInterval(autoStep, 1000);
+            log(S.auto ? 'lecture du trajet' : 'lecture arrêtée');
+          }
+        });
+      }
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+          const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'auto', d: 'start', D: 'start', c: 'center', C: 'center' }[e.key];
+          if (!k) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (panel) panel.style.display = '';
+          act(k, e.shiftKey);
+        },
+        true
+      );
+      document.addEventListener('DOMContentLoaded', build);
+      if (document.readyState !== 'loading') setTimeout(build, 0);
+      setInterval(render, 1000);
+      return { log, on: true };
+    })();
+
+
+    // -------------------------------------------------------------------------
     // 3. UTILITAIRES GÉOGRAPHIQUES, FORMATAGE & TOASTS
     // -------------------------------------------------------------------------
     function showToast(message, type = 'info', duration = 3400) {
@@ -3987,7 +4147,7 @@
     // GPS : dans l'appli iPhone, le suivi continue écran éteint (plugin natif) ; sinon, GPS du navigateur
     function geoWatch(onPos, onErr) {
       const C = window.Capacitor;
-      if (IS_NATIVE && C?.nativeCallback) {
+      if (IS_NATIVE && !DEBUG && C?.nativeCallback) {
         try {
           const id = C.nativeCallback(
             'BackgroundGeolocation',
@@ -4048,6 +4208,7 @@
           const { latitude, longitude, accuracy, speed, heading } = pos.coords;
           if (heading != null && !Number.isNaN(heading) && (speed || 0) > 1) AppState.lastHeading = heading;
           updateUserGPSMarker(latitude, longitude, accuracy);
+          AppState.lastFix = { lat: latitude, lon: longitude, speed, t: Date.now() };
           processLiveGuidancePosition(latitude, longitude, speed);
         },
         (err) => {
@@ -4076,6 +4237,14 @@
       AppState.stopSpoken = {};
       AppState.paused = false;
       AppState.lastGuidedLoad = null;
+      AppState.firstFix = true;
+      AppState.lastFix = null;
+      // Si le GPS ne donne plus de nouvelle position (arrêté, ordinateur…), on relit la dernière toutes les 4 s
+      clearInterval(AppState.fixTicker);
+      AppState.fixTicker = setInterval(() => {
+        const f = AppState.lastFix;
+        if (AppState.isGuiding && f && Date.now() - f.t > 4000) processLiveGuidancePosition(f.lat, f.lon, 0);
+      }, 4000);
 
       document.getElementById('guidance-hud').classList.remove('hidden');
       document.body.classList.add('guiding');
@@ -4106,6 +4275,7 @@
 
     function stopLiveGuidance() {
       AppState.isGuiding = false;
+      clearInterval(AppState.fixTicker);
       if (AppState.paused) togglePause();
       showPauseButton(false);
       AppState.wasGuiding = false;
@@ -4315,14 +4485,19 @@
       if (!(snap.dist <= 60)) snap = snapToRoute(lat, lon, route);
       route._lastAlong = snap.along;
 
+      AppState.dbg = { snapDist: snap.dist };
       // --- Hors itinéraire : recalcul automatique depuis la position actuelle ---
+      // Au démarrage, loin du tracé (départ placé ailleurs) : on recalcule tout de suite depuis ici
+      const startFar = AppState.firstFix && snap.dist > 80;
+      AppState.firstFix = false;
       if (snap.dist > 55) AppState.offRouteCount++;
       else AppState.offRouteCount = 0;
-      if (AppState.offRouteCount >= 3 && !isOfflineMode() && Date.now() - AppState.lastRerouteAt > 25000) {
+      if ((startFar || (AppState.offRouteCount >= 3 && Date.now() - AppState.lastRerouteAt > 25000)) && !isOfflineMode()) {
         AppState.lastRerouteAt = Date.now();
         AppState.offRouteCount = 0;
-        speakFrench(voiceQuiet() ? 'Recalcul.' : 'Itinéraire recalculé.');
-        showToast('Vous avez quitté le tracé : recalcul…', 'warning', 2500);
+        Debug.log(startFar ? `départ loin du tracé (${Math.round(snap.dist)} m) : recalcul` : `hors tracé (${Math.round(snap.dist)} m) : recalcul`);
+        speakFrench(voiceQuiet() ? 'Recalcul.' : startFar ? 'Trajet calculé depuis votre position.' : 'Itinéraire recalculé.');
+        showToast(startFar ? 'Vous n’êtes pas au départ : trajet recalculé depuis votre position…' : 'Vous avez quitté le tracé : recalcul…', 'warning', 3000);
         // On retire les étapes déjà dépassées le long de l'ancien tracé
         AppState.vias = AppState.vias.filter((v) => snapToRoute(v.lat, v.lon, route).along > snap.along);
         renderVias();
@@ -4346,6 +4521,7 @@
       AppState.guidanceStepIdx = idx;
       const nextStep = route.steps[idx];
       const stepDist = Math.max(0, route._stepsAlong[idx] - snap.along);
+      AppState.dbg.stepDist = stepDist;
       const remDist = Math.max(0, route.cumDist[route.cumDist.length - 1] - snap.along);
       const speedKmh = speedMs ? Math.round(speedMs * 3.6) : 0;
       const estSeconds = remDist / Math.max(3.5, speedMs || 4.8);
@@ -5173,7 +5349,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '72 · 2 décembre 2026';
+    const APP_VERSION = '73 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
