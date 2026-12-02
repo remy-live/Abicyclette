@@ -918,6 +918,26 @@
     body.bord-mode .chip.on, body.bord-mode .seg.on, body.bord-mode .theme-btn.on, body.bord-mode .home-alt.on { background: #1a2410 !important; border-color: #a3e635 !important; color: #a3e635 !important; }
     body.bord-mode .bg-emerald-500, body.bord-mode .bg-emerald-600, body.bord-mode .bg-emerald-700 { background-color: #a3e635 !important; color: #0b0f14 !important; }
     body.bord-mode [class*="text-emerald"] { color: #a3e635 !important; }
+
+    /* =====================================================================
+       Téléphone : les panneaux du bas collent au bord de l'écran (plus de bande vide sous la pilule) ;
+       la zone de la barre d'accueil de l'iPhone devient une marge intérieure du panneau
+       ===================================================================== */
+    @media (max-width: 767px) {
+      #side-drawer.sheet-collapsed, #side-drawer.sheet-mini, #poi-sheet, #menu-sheet, #back-sheet, #profile-sheet {
+        left: 0 !important; right: 0 !important; bottom: 0 !important; border-radius: 22px 22px 0 0 !important;
+      }
+      #side-drawer.sheet-collapsed, #side-drawer.sheet-mini { padding-bottom: env(safe-area-inset-bottom); }
+      #poi-sheet, #menu-sheet, #back-sheet, #profile-sheet { padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important; }
+      body.guiding #back-sheet { bottom: calc(92px + env(safe-area-inset-bottom)) !important; border-radius: 22px !important; left: 10px !important; right: 10px !important; padding-bottom: 14px !important; }
+      #hud-bottom { left: 0 !important; right: 0 !important; bottom: 0 !important; border-radius: 24px 24px 0 0 !important; padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important; }
+      #hud-side { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+      body.grand-mode #hud-side { bottom: calc(118px + env(safe-area-inset-bottom)) !important; }
+    }
+    /* Grand guidon : les trois chiffres et Stop tiennent sur la largeur d'un téléphone */
+    body.grand-mode #hud-bottom [id^="hud-"] { font-size: 1.35rem !important; }
+    body.grand-mode #hud-bottom > div:first-child { gap: .8rem !important; }
+    body.grand-mode #btn-stop-guidance { padding: 0 1rem !important; font-size: 1.15rem !important; flex: 0 0 auto; }
   </style>
 </head>
 <body class="text-slate-800 antialiased select-none">
@@ -5457,7 +5477,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '75 · 2 décembre 2026';
+    const APP_VERSION = '76 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
