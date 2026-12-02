@@ -8,6 +8,26 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script>
+    // Appli ajoutée à l'écran d'accueil (iPhone) : avec la barre d'état transparente, iOS arrête parfois
+    // la page avant le bas de l'écran (bande grise). On mesure ce manque et on prolonge la page d'autant.
+    (function () {
+      var root = document.documentElement;
+      function fit() {
+        if (!navigator.standalone) return;
+        var portrait = innerHeight >= innerWidth;
+        var full = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+        var gap = Math.round(full - innerHeight);
+        if (gap >= 90) return; // clavier ouvert : on ne touche à rien
+        root.style.setProperty('--pwa-gap', Math.max(0, gap) + 'px');
+        root.classList.toggle('pwa-gap', gap > 0);
+      }
+      fit();
+      addEventListener('resize', fit);
+      addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+      addEventListener('pageshow', fit);
+    })();
+  </script>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -39,6 +59,9 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #e5e7eb;
     }
+    /* Voir le script en tête : la page (et tout ce qui est fixé en bas) descend jusqu'au vrai bas de l'écran */
+    html.pwa-gap { height: calc(100% + var(--pwa-gap, 0px)); }
+    html.pwa-gap body { transform: translateZ(0); }
 
     #map {
       position: absolute;
@@ -2201,6 +2224,7 @@
           ['Étape', r ? `${AppState.guidanceStepIdx}/${r.steps.length - 1} · ${g.stepDist == null ? '–' : Math.round(g.stepDist) + ' m'}` : '–'],
           ['Recalcul', AppState.lastRerouteAt ? `il y a ${Math.round((Date.now() - AppState.lastRerouteAt) / 1000)} s` : 'aucun'],
           ['Trajet', r ? `${formatDistance(r.distance)} · ${r.source || ''}` : 'aucun'],
+          ['Écran', `${innerWidth}×${innerHeight} / ${screen.width}×${screen.height}${navigator.standalone ? ' · appli' : ''}${document.documentElement.classList.contains('pwa-gap') ? ' · +' + getComputedStyle(document.documentElement).getPropertyValue('--pwa-gap') : ''}`],
         ];
         panel.querySelector('[data-rows]').innerHTML =
           rows.map(([a, b]) => `<div style="display:flex;justify-content:space-between;gap:10px"><span style="opacity:.65">${a}</span><b>${escapeHtml(String(b))}</b></div>`).join('') +
@@ -5477,7 +5501,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '76 · 2 décembre 2026';
+    const APP_VERSION = '77 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
