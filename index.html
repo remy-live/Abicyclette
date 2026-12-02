@@ -807,7 +807,10 @@
     body.carnet-mode h1, body.carnet-mode h2, body.carnet-mode h3, body.carnet-mode .dp-title, body.carnet-mode #rs-title, body.carnet-mode #hud-instruction, body.carnet-mode #hud-step-dist, body.carnet-mode .mn-tile b, body.carnet-mode #hud-eta, body.carnet-mode #hud-rem-dist, body.carnet-mode #hud-speed { font-family: 'Fraunces', Georgia, serif !important; }
     body.carnet-mode #global-search-input, body.carnet-mode #global-search-input::placeholder { font-family: 'Fraunces', Georgia, serif; font-style: italic; }
     body.carnet-mode #hud-band { color: #3b2f26 !important; }
-    body.carnet-mode #hud-icon { background: #f9f4e8 !important; border: 1.5px solid #3b2f26 !important; color: #c2410c !important; border-radius: 4px !important; }
+    body.carnet-mode #hud-icon { background: #f9f4e8 !important; border: 1.5px solid #3b2f26 !important; color: #c2410c !important; border-radius: 18px !important; }
+    body.carnet-mode .glass-panel, body.carnet-mode .glass-dark { border-radius: 22px; }
+    body.carnet-mode #top-search-container .glass-panel { border-radius: 999px; }
+    body.carnet-mode .theme-dot { border-radius: 14px; }
     body.carnet-mode #hud-step-dist { color: #c2410c !important; }
     body.carnet-mode #hud-extra { color: #6b5d4d !important; }
     body.carnet-mode #ride-summary > div, body.carnet-mode #menu-sheet, body.carnet-mode #poi-sheet, body.carnet-mode #back-sheet { background: #f9f4e8 !important; color: #3b2f26 !important; }
@@ -5060,7 +5063,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '70 · 2 décembre 2026';
+    const APP_VERSION = '71 · 2 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
