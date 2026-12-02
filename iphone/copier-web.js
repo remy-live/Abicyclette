@@ -19,10 +19,14 @@ const swap = (a, b) => {
 
 // 1. Tailwind : la feuille est reconstruite directement dans www/ (jamais dans le dépôt, sinon « git pull » se bloque)
 fs.writeFileSync(path.join(__dirname, '.tw.in.css'), '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');
-execSync(`npx tailwindcss -c ${JSON.stringify(path.join(src, 'tailwind.config.js'))} -i .tw.in.css -o ${JSON.stringify(path.join(dst, 'tw.css'))} --minify`, { cwd: __dirname, stdio: 'inherit' });
+console.log('1/3 Feuille de style (Tailwind)…');
+// Le programme local, sans passer par npx (qui peut rester bloqué à chercher sur Internet)
+const twCli = require.resolve('tailwindcss/lib/cli.js', { paths: [__dirname] });
+execSync(`${JSON.stringify(process.execPath)} ${JSON.stringify(twCli)} -c ${JSON.stringify(path.join(src, 'tailwind.config.js'))} -i .tw.in.css -o ${JSON.stringify(path.join(dst, 'tw.css'))} --minify`, { cwd: __dirname, stdio: 'inherit', timeout: 120000 });
 fs.rmSync(path.join(__dirname, '.tw.in.css'));
 
 // 2. Leaflet et MapLibre : copiés depuis node_modules
+console.log('2/3 Leaflet et MapLibre…');
 fs.cpSync(path.join(nm, 'leaflet', 'dist'), path.join(dst, 'lib', 'leaflet'), { recursive: true });
 fs.copyFileSync(path.join(nm, 'maplibre-gl', 'dist', 'maplibre-gl.js'), path.join(dst, 'lib', 'maplibre-gl.js'));
 fs.copyFileSync(path.join(nm, 'maplibre-gl', 'dist', 'maplibre-gl.css'), path.join(dst, 'lib', 'maplibre-gl.css'));
@@ -32,3 +36,4 @@ swap("const LIB = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl';", "con
 
 fs.writeFileSync(path.join(dst, 'index.html'), html);
 console.log('✔ Appli web prête dans iphone/www (Tailwind, Leaflet et MapLibre embarqués)');
+console.log('3/3 Mise à jour du projet Xcode (cap sync)…');

@@ -4,8 +4,8 @@
   "private": true,
   "description": "Appli iPhone « À bicyclette » : la même appli web, emballée avec Capacitor pour l'installer avec Xcode",
   "scripts": {
-    "maj": "node copier-web.js && npx cap sync ios",
-    "ouvrir": "npx cap open ios"
+    "maj": "node copier-web.js && cap sync ios",
+    "ouvrir": "cap open ios"
   },
   "dependencies": {
     "@capacitor-community/background-geolocation": "^1.3.2",
