@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier des parcours — À bicyclette</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  :root { --pc: #0b7a55; --ink: #1c1917; --mut: #57534e; --line: #e7e5e4; --paper: #fbfaf6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: 'Source Sans 3', system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  input, textarea, select { font: inherit; color: inherit; }
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; margin: 0; }
+  .app { display: grid; grid-template-columns: 460px 1fr; height: 100%; }
+  .side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--paper); }
+  .head { padding: 18px 22px 10px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .head h1 { font-size: 26px; line-height: 1.05; }
+  .head small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pc); margin-bottom: 4px; }
+  .link { font-size: 13.5px; font-weight: 700; color: var(--mut); text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
+  .tabs { display: flex; gap: 4px; padding: 6px 16px 0; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; padding: 10px 4px 12px; font-size: 14px; font-weight: 700; color: var(--mut); border-bottom: 3px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tabs button i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: #efede8; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+  .tabs button.on { color: var(--ink); border-color: var(--pc); }
+  .tabs button.on i { background: var(--pc); color: #fff; }
+  .pane { flex: 1; overflow-y: auto; padding: 18px 22px 24px; display: none; }
+  .pane.on { display: block; }
+  .lead { font-size: 15.5px; line-height: 1.45; color: var(--mut); margin: 0 0 14px; }
+  label { display: block; font-size: 13px; font-weight: 700; color: var(--mut); margin: 12px 0 4px; }
+  .in, textarea.in, select.in { width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid #d6d3d1; border-radius: 14px; background: #fff; font-size: 16px; }
+  textarea.in { min-height: 92px; resize: vertical; line-height: 1.4; }
+  .in:focus { outline: 3px solid color-mix(in srgb, var(--pc) 30%, transparent); border-color: var(--pc); }
+  .row { display: flex; gap: 10px; } .row > * { flex: 1; }
+  .btn { height: 48px; padding: 0 18px; border-radius: 14px; font-size: 15px; font-weight: 800; border: 2px solid var(--ink); background: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.go { background: var(--pc); border-color: var(--pc); color: #fff; }
+  .btn.sm { height: 38px; padding: 0 12px; font-size: 13.5px; border-width: 1.5px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .results { margin-top: 6px; border: 1.5px solid #d6d3d1; border-radius: 14px; overflow: hidden; background: #fff; }
+  .results button { display: block; width: 100%; text-align: left; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
+  .results button:first-child { border-top: 0; } .results button:hover { background: #f5f3ee; }
+  .results small { color: var(--mut); }
+  .h2 { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); margin: 22px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .sugg { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 16px; width: 100%; text-align: left; }
+  .sugg:hover { background: #f3f1ec; }
+  .thumb { flex: 0 0 60px; height: 60px; border-radius: 14px; background: color-mix(in srgb, var(--pc) 16%, #fff) center/cover no-repeat; }
+  .sugg b { display: block; font-size: 16px; line-height: 1.2; }
+  .sugg small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; color: var(--mut); line-height: 1.3; }
+  .tick { flex: 0 0 28px; height: 28px; border-radius: 9px; border: 2px solid #a8a29e; display: flex; align-items: center; justify-content: center; color: transparent; font-weight: 800; }
+  .sugg.on .tick { background: var(--pc); border-color: var(--pc); color: #fff; }
+  .card { border: 1.5px solid var(--line); border-radius: 18px; background: #fff; margin-bottom: 10px; overflow: hidden; }
+  .card.sel { border-color: var(--pc); box-shadow: 0 6px 20px rgba(28,25,23,.08); }
+  .card.over { outline: 3px dashed var(--pc); }
+  .chead { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; cursor: grab; }
+  .num { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--pc); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .num.pass { background: #a8a29e; }
+  .chead .t { flex: 1; min-width: 0; text-align: left; }
+  .chead .t b { display: block; font-family: 'Fraunces', Georgia, serif; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chead .t small { font-size: 12.5px; color: var(--mut); }
+  .ico { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--mut); }
+  .ico:hover { background: #f3f1ec; color: var(--ink); } .ico:disabled { opacity: .3; }
+  .cbody { padding: 0 14px 14px; border-top: 1px solid var(--line); }
+  .photo { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+  .photo .thumb { flex: 0 0 96px; height: 72px; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .check input { width: 20px; height: 20px; accent-color: var(--pc); }
+  details.q { margin-top: 14px; border: 1.5px dashed #d6d3d1; border-radius: 14px; padding: 10px 14px; }
+  details.q summary { font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .ans { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .ans input[type=radio] { width: 20px; height: 20px; accent-color: var(--pc); }
+  .swatches { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+  .swatches button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 2px #d6d3d1; }
+  .swatches button.on { box-shadow: 0 0 0 3px var(--ink); }
+  .swatches input { width: 44px; height: 44px; border: 0; padding: 0; background: none; }
+  .foot { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; align-items: center; gap: 10px; background: #fff; }
+  .stats { flex: 1; font-size: 14px; color: var(--mut); line-height: 1.25; } .stats b { display: block; font-family: 'Fraunces', Georgia, serif; font-size: 18px; color: var(--ink); }
+  .list { margin: 0; padding: 0; list-style: none; } .list li { display: flex; gap: 10px; padding: 7px 0; font-size: 15px; line-height: 1.35; }
+  .list li i { font-style: normal; font-weight: 800; flex: 0 0 22px; } .ok i { color: #15803d; } .warn i { color: #b45309; }
+  .pub { display: flex; gap: 16px; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 10px; }
+  .pub .qr { flex: 0 0 120px; width: 120px; height: 120px; } .pub .qr svg { width: 100%; height: 100%; display: block; }
+  .pub code { display: block; font-size: 12.5px; word-break: break-all; background: #f3f1ec; padding: 6px 8px; border-radius: 8px; margin: 6px 0; }
+  ol.how { padding-left: 20px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+  #map { position: relative; min-height: 0; }
+  .hint { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); z-index: 2; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; padding: 9px 16px; border-radius: 99px; box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; }
+  .mk { width: 34px; height: 34px; border-radius: 50%; background: var(--pc); color: #fff; font: 800 15px 'Source Sans 3', sans-serif; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.35); cursor: grab; }
+  .mk.pass { width: 22px; height: 22px; background: #78716c; font-size: 0; } .mk.sel { outline: 3px solid var(--ink); }
+  .mk.ghost { background: #fff; color: var(--pc); border-color: var(--pc); opacity: .9; font-size: 18px; cursor: pointer; }
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(28,25,23,.7); display: flex; align-items: center; justify-content: center; gap: 24px; padding: 20px; }
+  .modal[hidden] { display: none; }
+  .phone { width: 390px; height: min(800px, calc(100vh - 40px)); border-radius: 38px; border: 10px solid #0c0a09; background: #000; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .phone iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+  .modal .tools { display: flex; flex-direction: column; gap: 10px; color: #fff; max-width: 240px; font-size: 15px; line-height: 1.4; }
+  .modal .btn { border-color: #fff; color: var(--ink); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; font-size: 15px; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  .empty { text-align: center; padding: 26px 10px; color: var(--mut); font-size: 15px; line-height: 1.45; border: 1.5px dashed #d6d3d1; border-radius: 18px; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 38vh 1fr; }
+    #map { order: -1; } .side { border-right: 0; border-top: 1px solid var(--line); }
+    .modal { flex-direction: column; } .modal .tools { flex-direction: row; max-width: none; } .modal .tools p { display: none; }
+    .phone { width: min(390px, 100%); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="side">
+    <div class="head">
+      <div><small>À bicyclette</small><h1>Atelier des parcours</h1></div>
+      <div style="display:flex;gap:14px"><button class="link" id="b-open">Ouvrir</button><button class="link" id="b-new">Nouveau</button><input type="file" id="f-open" accept=".json,application/json" hidden></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="lieu" class="on"><i>1</i>Le lieu</button>
+      <button data-tab="etapes"><i>2</i>Les étapes</button>
+      <button data-tab="textes"><i>3</i>Accueil et fin</button>
+      <button data-tab="publier"><i>4</i>Publier</button>
+    </nav>
+
+    <div class="pane on" id="p-lieu">
+      <p class="lead">Indiquez une ville ou un village : l’atelier propose les lieux connus des environs et trace la boucle tout seul. Vous gardez ce qui vous plaît.</p>
+      <label for="q-ville">Ville ou village de départ</label>
+      <div class="row"><input class="in" id="q-ville" placeholder="Chantilly, Senlis, Pierrefonds…" autocomplete="off"><button class="btn go" id="b-ville" style="flex:0 0 auto">Chercher</button></div>
+      <div id="r-ville"></div>
+      <div class="row" style="align-items:flex-end">
+        <div><label for="s-rayon">Chercher autour, jusqu’à</label><select class="in" id="s-rayon"><option value="2500">2,5 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option></select></div>
+        <div><label for="s-nb">Nombre d’étapes proposées</label><select class="in" id="s-nb"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></div>
+      </div>
+      <div class="h2"><span id="t-sugg">Lieux connus autour</span><span id="n-sugg"></span></div>
+      <div id="l-sugg"><div class="empty">Cherchez une ville pour voir les lieux proposés.<br><button class="link" id="b-exemple">Ou ouvrir l’exemple de Chantilly</button></div></div>
+    </div>
+
+    <div class="pane" id="p-etapes">
+      <p class="lead">Glissez une étape pour changer l’ordre, ouvrez-la pour écrire son texte. Pour en ajouter une : cliquez sur la carte, ou cherchez un lieu.</p>
+      <div class="row"><input class="in" id="q-lieu" placeholder="Ajouter un lieu : nom, adresse…" autocomplete="off"><button class="btn" id="b-lieu" style="flex:0 0 auto">Chercher</button></div>
+      <div id="r-lieu"></div>
+      <div class="h2"><span>Votre circuit</span><button class="link" id="b-ordre">Remettre dans le meilleur ordre</button></div>
+      <div id="l-etapes"></div>
+      <label class="check"><input type="checkbox" id="c-boucle" checked> Boucle : on revient au point de départ</label>
+    </div>
+
+    <div class="pane" id="p-textes">
+      <div class="h2" style="margin-top:0"><span>Écran d’accueil</span></div>
+      <label for="i-titre">Titre du circuit</label><input class="in" id="i-titre" data-k="titre" placeholder="De l’abbatiale au château">
+      <label for="i-sous">Sous-titre</label><input class="in" id="i-sous" data-k="sousTitre" placeholder="Boucle Saint-Leu-d’Esserent · Chantilly">
+      <label for="i-office">Nom affiché en haut (votre office)</label><input class="in" id="i-office" data-k="office" placeholder="Office de tourisme de…">
+      <label>Votre couleur</label><div class="swatches" id="swatches"></div>
+      <div class="row"><div><label for="i-niveau">Niveau</label><select class="in" id="i-niveau" data-k="niveau"><option>Facile</option><option>Moyen</option><option>Sportif</option></select></div>
+      <div><label for="i-public">Public</label><input class="in" id="i-public" data-k="public" placeholder="Famille, dès 10 ans"></div></div>
+      <label for="i-intro">Présentation (2 ou 3 phrases)</label><textarea class="in" id="i-intro" data-k="intro" placeholder="Ce qui donne envie de partir…"></textarea>
+      <div class="h2"><span>Écran de fin</span></div>
+      <label for="i-ftitre">Titre</label><input class="in" id="i-ftitre" data-f="titre" placeholder="Bravo, la boucle est bouclée !">
+      <label for="i-ftexte">Message</label><textarea class="in" id="i-ftexte" data-f="texte" placeholder="Merci de votre visite. D’autres balades vous attendent à l’office."></textarea>
+      <div class="row"><div><label for="i-flien">Lien (site de l’office)</label><input class="in" id="i-flien" data-f="lien" placeholder="https://…" inputmode="url"></div>
+      <div><label for="i-fbouton">Texte du bouton</label><input class="in" id="i-fbouton" data-f="bouton" placeholder="En savoir plus"></div></div>
+    </div>
+
+    <div class="pane" id="p-publier">
+      <div class="h2" style="margin-top:0"><span>Avant de publier</span></div>
+      <ul class="list" id="l-check"></ul>
+      <div class="h2"><span>Le fichier du circuit</span></div>
+      <label for="i-id">Nom du circuit dans le lien (sans espace ni accent)</label><input class="in" id="i-id" placeholder="chantilly">
+      <div class="pub"><div class="qr" id="qr"></div><div style="min-width:0"><b>Lien et QR code du circuit</b><code id="lien"></code><button class="btn sm" id="b-qr">Télécharger le QR code</button></div></div>
+      <ol class="how"><li><b>Exporter</b> : un fichier <code id="nomf" style="display:inline;padding:1px 6px">circuit.json</code> est téléchargé.</li><li>Déposez-le dans le dossier <b>parcours/</b> du site.</li><li>Le lien et le QR code ci-dessus fonctionnent aussitôt.</li></ol>
+    </div>
+
+    <div class="foot">
+      <div class="stats" id="stats"><b>—</b>ajoutez au moins deux étapes</div>
+      <button class="btn" id="b-apercu">Aperçu</button>
+      <button class="btn go" id="b-export">Exporter</button>
+    </div>
+  </section>
+  <div id="map"><div class="hint" id="hint">Cliquez sur la carte pour ajouter une étape</div></div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="phone"><iframe id="frame" title="Aperçu du circuit sur un téléphone"></iframe></div>
+  <div class="tools"><p>Voici ce que verra le visiteur. « Visite virtuelle » fait défiler le circuit sans bouger.</p><button class="btn" id="b-tab" style="background:transparent;color:#fff">Ouvrir dans un onglet</button><button class="btn" id="b-close">Fermer l’aperçu</button></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const K_DRAFT = 'abicyclette.atelier.brouillon', K_PREVIEW = 'abicyclette.atelier.apercu';
+  const COLORS = ['#0b7a55', '#1d4ed8', '#b45309', '#9d174d', '#1f2937'];
+  const blank = () => ({ id: '', titre: '', sousTitre: '', office: '', couleur: '#0b7a55', niveau: 'Facile', public: '', intro: '', boucle: true, fin: {}, etapes: [] });
+  let C = blank(), sel = -1, sugg = [], center = null, route = null, routeSeq = 0, manualOrder = false, markers = [], ghostMarkers = [];
+
+  // ---------- Carte ----------
+  const RASTER = { version: 8, sources: { r: { type: 'raster', tiles: ['a', 'b', 'c'].map((s) => `https://${s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png`), tileSize: 256, attribution: '© OpenStreetMap · CyclOSM' } }, layers: [{ id: 'r', type: 'raster', source: 'r' }] };
+  const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [2.47, 49.2], zoom: 11, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  let styleOk = false;
+  map.on('error', (e) => { if (!styleOk && /style/i.test(String(e?.error?.message || ''))) map.setStyle(RASTER); });
+  map.on('style.load', () => {
+    styleOk = true;
+    if (!map.getSource('route')) {
+      map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'route-c', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } });
+      map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.couleur, 'line-width': 5 } });
+    }
+    drawRoute();
+  });
+  map.on('click', (e) => {
+    if (e.originalEvent.target.closest('.mk')) return;
+    addStop({ nom: 'Nouvelle étape', lat: e.lngLat.lat, lon: e.lngLat.lng }, true);
+    reverse(e.lngLat.lat, e.lngLat.lng).then((n) => { const s = C.etapes[sel]; if (n && s && s.nom === 'Nouvelle étape') { s.nom = n.nom; s.lieu = n.lieu; renderStops(); } });
+  });
+
+  // ---------- Services ----------
+  async function getJson(url, ms = 12000) {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
+  }
+  async function search(q, near) {
+    const j = await getJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr${near ? `&lat=${near.lat.toFixed(4)}&lon=${near.lon.toFixed(4)}` : ''}`);
+    return (j.features || []).map((f) => ({ nom: f.properties.name || f.properties.street || q, lieu: [f.properties.city || f.properties.county, f.properties.state].filter(Boolean).join(', '), ville: f.properties.city || f.properties.name || '', lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }));
+  }
+  async function reverse(lat, lon) {
+    try { const j = await getJson(`https://photon.komoot.io/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&lang=fr`, 6000); const p = j.features?.[0]?.properties; return p ? { nom: p.name || p.street || 'Étape', lieu: p.city || p.county || '' } : null; } catch { return null; }
+  }
+  // Lieux connus : les articles géolocalisés de Wikipédia autour du point (nom, photo, deux phrases de présentation)
+  async function known(lat, lon, radius) {
+    const u = `https://fr.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=${radius}&ggslimit=40&prop=coordinates|pageimages|extracts|description&piprop=thumbnail&pithumbsize=800&exintro=1&explaintext=1&exsentences=2&exlimit=40&colimit=40&pilimit=40&format=json&origin=*`;
+    const j = await getJson(u, 15000);
+    return Object.values(j.query?.pages || {})
+      .filter((p) => p.coordinates?.[0])
+      .sort((a, b) => a.index - b.index)
+      .map((p) => ({ wikiId: p.pageid, nom: p.title.replace(/ \([^)]*\)$/, ''), wiki: [p.title], desc: p.description || '', lat: p.coordinates[0].lat, lon: p.coordinates[0].lon, texte: (p.extract || '').replace(/\s+/g, ' ').trim(), photo: p.thumbnail?.source || '', lienPhoto: `https://fr.m.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` }));
+  }
+  const dist = (a, b) => { const k = Math.cos((a.lat * Math.PI) / 180); return Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 111320 * k); };
+
+  // ---------- Étape 1 : le lieu ----------
+  async function findTown() {
+    const q = $('q-ville').value.trim(); if (!q) return;
+    $('r-ville').innerHTML = '<div class="results"><button disabled>Recherche…</button></div>';
+    try {
+      const res = await search(q);
+      $('r-ville').innerHTML = res.length ? `<div class="results">${res.map((r, i) => `<button data-i="${i}">${esc(r.nom)} <small>${esc(r.lieu)}</small></button>`).join('')}</div>` : '<div class="results"><button disabled>Aucun résultat</button></div>';
+      $('r-ville').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) { $('r-ville').innerHTML = ''; chooseTown(res[+b.dataset.i]); } };
+      if (res.length === 1) { $('r-ville').innerHTML = ''; chooseTown(res[0]); }
+    } catch { $('r-ville').innerHTML = '<div class="results"><button disabled>Recherche indisponible, réessayez.</button></div>'; }
+  }
+  async function chooseTown(t) {
+    center = t; $('q-ville').value = t.nom;
+    map.flyTo({ center: [t.lon, t.lat], zoom: 12.5 });
+    $('l-sugg').innerHTML = '<div class="empty">Recherche des lieux connus…</div>';
+    try {
+      const all = await known(t.lat, t.lon, +$('s-rayon').value);
+      // On écarte l'article de la commune elle-même et ceux sans présentation
+      sugg = all.filter((p) => p.nom.toLowerCase() !== t.nom.toLowerCase() && !/^commune|^ville|^gare/i.test(p.desc) && p.texte.length > 40);
+      // Proposés d'office : les premiers qui ont une photo
+      const n = +$('s-nb').value; let k = 0;
+      const had = C.etapes.length;
+      sugg.forEach((p) => { p.on = !had && p.photo && k < n ? (k++, true) : C.etapes.some((e) => e.wikiId === p.wikiId); });
+      if (!had) {
+        C.etapes = sugg.filter((p) => p.on).map(fromSugg);
+        if (!C.titre) C.titre = `Balade à ${t.nom}`;
+        if (!C.sousTitre) C.sousTitre = `Boucle autour de ${t.nom}`;
+        manualOrder = false; order();
+      }
+      renderAll(); reroute(); fit();
+      if (!sugg.length) $('l-sugg').innerHTML = '<div class="empty">Aucun lieu connu trouvé ici. Élargissez la recherche, ou ajoutez vos étapes en cliquant sur la carte.</div>';
+    } catch { $('l-sugg').innerHTML = '<div class="empty">La recherche de lieux ne répond pas. Réessayez, ou ajoutez vos étapes en cliquant sur la carte.</div>'; }
+  }
+  const fromSugg = (p) => ({ wikiId: p.wikiId, nom: p.nom, lieu: center?.ville || center?.nom || '', lat: p.lat, lon: p.lon, wiki: p.wiki, texte: p.texte, photo: p.photo, credit: p.photo ? 'Photo : Wikimedia Commons' : '', lienPhoto: p.photo ? p.lienPhoto : '', source: 'wikipedia' });
+  function toggleSugg(i) {
+    const p = sugg[i]; p.on = !p.on;
+    if (p.on) C.etapes.push(fromSugg(p)); else C.etapes = C.etapes.filter((e) => e.wikiId !== p.wikiId);
+    if (!manualOrder) order();
+    sel = -1; renderAll(); reroute();
+  }
+  function renderSugg() {
+    if (!sugg.length) return;
+    $('n-sugg').textContent = `${sugg.filter((p) => p.on).length} gardés sur ${sugg.length}`;
+    $('l-sugg').innerHTML = sugg.map((p, i) => `<button class="sugg ${p.on ? 'on' : ''}" data-i="${i}" aria-pressed="${p.on}"><span class="tick">✓</span><span class="thumb" style="${p.photo ? `background-image:url('${esc(p.photo)}')` : ''}"></span><span style="min-width:0"><b>${esc(p.nom)}</b><small>${esc(p.texte)}</small></span></button>`).join('');
+  }
+  // Ordre de visite : du plus proche au plus proche, en partant de l'étape la plus près du centre
+  function order() {
+    const E = C.etapes.slice(); if (E.length < 3) return;
+    const ref = center || E[0];
+    let cur = E.reduce((a, b) => (dist(a, ref) < dist(b, ref) ? a : b));
+    const out = [cur]; E.splice(E.indexOf(cur), 1);
+    while (E.length) { const nx = E.reduce((a, b) => (dist(a, cur) < dist(b, cur) ? a : b)); out.push(nx); E.splice(E.indexOf(nx), 1); cur = nx; }
+    C.etapes = out;
+  }
+
+  // ---------- Étape 2 : les étapes ----------
+  function addStop(s, select) {
+    C.etapes.push({ nom: s.nom, lieu: s.lieu || '', lat: s.lat, lon: s.lon, texte: '', remarque: '', pratique: '' });
+    manualOrder = true;
+    if (select) { sel = C.etapes.length - 1; tab('etapes'); }
+    renderAll(); reroute();
+    if (select) setTimeout(() => document.querySelector('.card.sel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+  }
+  function move(i, j) { if (j < 0 || j >= C.etapes.length) return; const [e] = C.etapes.splice(i, 1); C.etapes.splice(j, 0, e); sel = sel === i ? j : sel; manualOrder = true; renderAll(); reroute(); }
+  function renderStops() {
+    let n = 0;
+    $('l-etapes').innerHTML = C.etapes.length ? C.etapes.map((e, i) => {
+      const num = e.passage ? '' : ++n, open = i === sel, qz = e.quiz || { reponses: [] };
+      return `<div class="card ${open ? 'sel' : ''}" data-i="${i}" draggable="true">
+        <div class="chead"><span class="num ${e.passage ? 'pass' : ''}">${num}</span>
+          <button class="t" data-a="open"><b>${esc(e.nom || 'Sans nom')}</b><small>${e.passage ? 'point de passage' : e.texte ? (e.photo ? 'texte et photo' : 'texte, sans photo') : 'à compléter'}</small></button>
+          <button class="ico" data-a="up" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button class="ico" data-a="down" aria-label="Descendre" ${i < C.etapes.length - 1 ? '' : 'disabled'}>↓</button><button class="ico" data-a="del" aria-label="Retirer cette étape">✕</button></div>
+        ${open ? `<div class="cbody">
+          <label for="e-nom">Nom</label><input class="in" id="e-nom" data-e="nom" value="${esc(e.nom)}">
+          ${e.passage ? '' : `<label for="e-lieu">Commune</label><input class="in" id="e-lieu" data-e="lieu" value="${esc(e.lieu)}">
+          <label for="e-texte">Texte de l’étape${e.source === 'wikipedia' ? ' (proposé d’après Wikipédia : réécrivez-le à votre façon)' : ''}</label><textarea class="in" id="e-texte" data-e="texte" placeholder="Ce qu’on voit, ce qu’il faut savoir…">${esc(e.texte)}</textarea>
+          <label for="e-rem">« Le saviez-vous ? » (facultatif)</label><textarea class="in" id="e-rem" data-e="remarque" style="min-height:64px">${esc(e.remarque)}</textarea>
+          <label for="e-prat">Info pratique (facultatif)</label><input class="in" id="e-prat" data-e="pratique" value="${esc(e.pratique)}" placeholder="Horaires, durée de visite…">
+          <label>Photo</label><div class="photo"><span class="thumb" style="${e.photo ? `background-image:url('${esc(e.photo)}')` : ''}"></span><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button class="btn sm" data-a="photo">${e.photo ? 'Changer la photo' : 'Choisir une photo'}</button>${e.photo ? '<button class="link" data-a="nophoto">Retirer</button>' : '<small style="color:var(--mut)">Sans photo, l’appli en cherche une sur Wikipédia.</small>'}</div></div>
+          <label for="e-credit">Crédit photo</label><input class="in" id="e-credit" data-e="credit" value="${esc(e.credit)}" placeholder="Photo : …">
+          <details class="q" ${qz.question ? 'open' : ''}><summary>Petit jeu : une question (facultatif)</summary>
+            <label for="e-q">Question</label><input class="in" id="e-q" data-q="question" value="${esc(qz.question)}" placeholder="En quelle année… ?">
+            ${[0, 1, 2].map((k) => `<div class="ans"><input type="radio" name="bonne" data-q="bonne" value="${k}" ${+qz.bonne === k ? 'checked' : ''} aria-label="Bonne réponse : ${k + 1}"><input class="in" data-q="r${k}" value="${esc(qz.reponses[k])}" placeholder="Réponse ${k + 1}" aria-label="Réponse ${k + 1}"></div>`).join('')}
+            <small style="color:var(--mut)">Cochez la bonne réponse. Le score s’affiche à la fin du circuit.</small></details>`}
+          <label class="check"><input type="checkbox" data-e="passage" ${e.passage ? 'checked' : ''}> Simple point de passage (sans fiche) : sert à guider le tracé</label>
+        </div>` : ''}</div>`;
+    }).join('') : '<div class="empty">Aucune étape pour l’instant.<br>Commencez par « Le lieu », ou cliquez sur la carte.</div>';
+    drawMarkers();
+  }
+  $('l-etapes').addEventListener('click', (ev) => {
+    const card = ev.target.closest('.card'); const a = ev.target.closest('[data-a]')?.dataset.a; if (!card || !a) return;
+    const i = +card.dataset.i;
+    if (a === 'open') { sel = sel === i ? -1 : i; renderStops(); if (sel >= 0) map.easeTo({ center: [C.etapes[i].lon, C.etapes[i].lat] }); }
+    else if (a === 'up') move(i, i - 1);
+    else if (a === 'down') move(i, i + 1);
+    else if (a === 'del') { const e = C.etapes[i]; C.etapes.splice(i, 1); const s = sugg.find((p) => p.wikiId === e.wikiId); if (s) s.on = false; sel = -1; renderAll(); reroute(); }
+    else if (a === 'nophoto') { Object.assign(C.etapes[i], { photo: '', credit: '', lienPhoto: '' }); save(); renderStops(); }
+    else if (a === 'photo') pickPhoto(i);
+  });
+  $('l-etapes').addEventListener('input', (ev) => {
+    const e = C.etapes[sel]; if (!e) return; const t = ev.target;
+    if (t.dataset.e === 'passage') { e.passage = t.checked; renderAll(); return reroute(); }
+    if (t.dataset.e) { e[t.dataset.e] = t.value; if (t.dataset.e === 'texte') delete e.source; if (t.dataset.e === 'nom') { document.querySelector('.card.sel .t b').textContent = t.value || 'Sans nom'; } }
+    if (t.dataset.q) {
+      e.quiz = e.quiz || { question: '', reponses: ['', '', ''], bonne: 0 };
+      if (t.dataset.q === 'question') e.quiz.question = t.value; else if (t.dataset.q === 'bonne') e.quiz.bonne = +t.value; else e.quiz.reponses[+t.dataset.q[1]] = t.value;
+      if (!e.quiz.question && !e.quiz.reponses.some(Boolean)) delete e.quiz;
+    }
+    save(); renderCheck();
+  });
+  // Glisser-déposer pour l'ordre
+  let dragFrom = -1;
+  $('l-etapes').addEventListener('dragstart', (ev) => { const c = ev.target.closest('.card'); if (!c || ev.target.closest('.cbody')) return ev.preventDefault(); dragFrom = +c.dataset.i; ev.dataTransfer.effectAllowed = 'move'; });
+  $('l-etapes').addEventListener('dragover', (ev) => { const c = ev.target.closest('.card'); if (!c || dragFrom < 0) return; ev.preventDefault(); document.querySelectorAll('.card.over').forEach((x) => x.classList.remove('over')); c.classList.add('over'); });
+  $('l-etapes').addEventListener('drop', (ev) => { const c = ev.target.closest('.card'); if (!c || dragFrom < 0) return; ev.preventDefault(); const to = +c.dataset.i; const f = dragFrom; dragFrom = -1; if (to !== f) move(f, to); });
+  $('l-etapes').addEventListener('dragend', () => { dragFrom = -1; document.querySelectorAll('.card.over').forEach((x) => x.classList.remove('over')); });
+
+  function pickPhoto(i) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => { const f = inp.files[0]; if (!f) return; const img = new Image();
+      img.onload = () => { const m = 1100 / Math.max(img.width, img.height), w = Math.round(img.width * Math.min(1, m)), h = Math.round(img.height * Math.min(1, m));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        Object.assign(C.etapes[i], { photo: cv.toDataURL('image/jpeg', 0.78), lienPhoto: '', credit: C.etapes[i].credit && !/Wikimedia/.test(C.etapes[i].credit) ? C.etapes[i].credit : '' });
+        URL.revokeObjectURL(img.src); save(); renderStops(); renderCheck(); };
+      img.onerror = () => toast('Cette image ne peut pas être lue.');
+      img.src = URL.createObjectURL(f); };
+    inp.click();
+  }
+
+  // ---------- Carte : repères et tracé ----------
+  function drawMarkers() {
+    markers.forEach((m) => m.remove()); ghostMarkers.forEach((m) => m.remove()); markers = []; ghostMarkers = [];
+    let n = 0;
+    C.etapes.forEach((e, i) => {
+      const el = document.createElement('div'); el.className = `mk ${e.passage ? 'pass' : ''} ${i === sel ? 'sel' : ''}`; el.textContent = e.passage ? '' : ++n; el.title = e.nom;
+      const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([e.lon, e.lat]).addTo(map);
+      m.on('dragend', () => { const p = m.getLngLat(); e.lat = +p.lat.toFixed(6); e.lon = +p.lng.toFixed(6); delete e.wikiId; save(); reroute(); });
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); sel = i; tab('etapes'); renderStops(); document.querySelector('.card.sel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+      markers.push(m);
+    });
+    // Lieux proposés mais non gardés : un petit « + » pour les ajouter d'un clic
+    sugg.forEach((p, i) => { if (p.on) return; const el = document.createElement('div'); el.className = 'mk ghost'; el.textContent = '+'; el.title = `Ajouter : ${p.nom}`;
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSugg(i); });
+      ghostMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map)); });
+    $('hint').hidden = C.etapes.length > 0 && sessionStorage.getItem('hint') === '1'; if (C.etapes.length) sessionStorage.setItem('hint', '1');
+  }
+  function drawRoute() {
+    const src = map.getSource('route'); if (!src) return;
+    src.setData({ type: 'FeatureCollection', features: route ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.coords.map((c) => [c[1], c[0]]) } }] : [] });
+    if (map.getLayer('route-l')) map.setPaintProperty('route-l', 'line-color', C.couleur);
+  }
+  function fit() {
+    if (!C.etapes.length) return; const b = new maplibregl.LngLatBounds(); C.etapes.forEach((e) => b.extend([e.lon, e.lat])); (route?.coords || []).forEach((c) => b.extend([c[1], c[0]]));
+    map.fitBounds(b, { padding: 70, maxZoom: 15, duration: 600 });
+  }
+  let routeTimer = null;
+  function reroute() { save(); clearTimeout(routeTimer); routeTimer = setTimeout(doRoute, 500); }
+  async function doRoute() {
+    const E = C.etapes; const my = ++routeSeq;
+    if (E.length < 2) { route = null; drawRoute(); return renderStats(); }
+    renderStats('Calcul du tracé…');
+    const pts = E.concat(C.boucle ? [E[0]] : []).map((e) => `${e.lon.toFixed(6)},${e.lat.toFixed(6)}`).join('|');
+    try {
+      const j = await getJson(`https://brouter.de/brouter?lonlats=${pts}&profile=trekking&alternativeidx=0&format=geojson`, 25000);
+      if (my !== routeSeq) return;
+      const f = j.features[0], pr = f.properties;
+      route = { coords: f.geometry.coordinates.map((c) => [+c[1].toFixed(5), +c[0].toFixed(5)]), distance: +pr['track-length'] || 0, ascent: Math.round(+pr['filtered ascend'] || 0), duration: +pr['total-time'] || 0 };
+      drawRoute(); renderStats(); renderCheck();
+    } catch { if (my !== routeSeq) return; route = null; drawRoute(); renderStats('', true); }
+  }
+  const km = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+  const hm = (s) => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+  function renderStats(msg, fail) {
+    const n = C.etapes.filter((e) => !e.passage).length;
+    $('stats').innerHTML = fail ? '<b>Tracé indisponible</b><button class="link" id="b-retry" style="padding:0">Réessayer</button>' : msg ? `<b>${msg}</b>&nbsp;` : route ? `<b>${km(route.distance)} · ${hm(route.duration)}</b>${n} étape${n > 1 ? 's' : ''} · ${route.ascent} m de dénivelé` : '<b>—</b>ajoutez au moins deux étapes';
+    $('b-retry')?.addEventListener('click', doRoute);
+  }
+
+  // ---------- Étapes 3 et 4 ----------
+  function renderTexts() {
+    document.querySelectorAll('[data-k]').forEach((i) => (i.value = C[i.dataset.k] || ''));
+    document.querySelectorAll('[data-f]').forEach((i) => (i.value = (C.fin || {})[i.dataset.f] || ''));
+    $('c-boucle').checked = C.boucle !== false;
+    $('swatches').innerHTML = COLORS.map((c) => `<button data-c="${c}" style="background:${c}" class="${c === C.couleur ? 'on' : ''}" aria-label="Couleur ${c}"></button>`).join('') + `<input type="color" value="${esc(C.couleur)}" aria-label="Autre couleur">`;
+    document.documentElement.style.setProperty('--pc', C.couleur);
+  }
+  $('p-textes').addEventListener('input', (ev) => { const t = ev.target;
+    if (t.dataset.k) C[t.dataset.k] = t.value; else if (t.dataset.f) { C.fin = C.fin || {}; C.fin[t.dataset.f] = t.value; } else if (t.type === 'color') setColor(t.value);
+    save(); renderCheck(); });
+  $('swatches').addEventListener('click', (ev) => { const c = ev.target.closest('[data-c]')?.dataset.c; if (c) setColor(c); });
+  function setColor(c) { C.couleur = c; renderTexts(); drawRoute(); save(); }
+  $('c-boucle').addEventListener('change', (e) => { C.boucle = e.target.checked; reroute(); });
+  const slug = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const ident = () => slug($('i-id').value) || slug(C.titre) || 'circuit';
+  const lienPublic = () => `${location.origin}${location.pathname.replace(/atelier\.html$/, '')}?parcours=${ident()}`;
+  function renderCheck() {
+    const E = C.etapes.filter((e) => !e.passage), items = [];
+    const add = (ok, t) => items.push(`<li class="${ok ? 'ok' : 'warn'}"><i>${ok ? '✓' : '!'}</i><span>${t}</span></li>`);
+    add(E.length >= 2, E.length >= 2 ? `${E.length} étapes` : 'Il faut au moins deux étapes.');
+    add(!!route, route ? `Tracé calculé : ${km(route.distance)}` : 'Le tracé n’est pas encore calculé.');
+    add(!!C.titre, C.titre ? 'Titre renseigné' : 'Il manque le titre du circuit (onglet 3).');
+    add(!!C.intro, C.intro ? 'Présentation renseignée' : 'Il manque le texte de présentation (onglet 3).');
+    const noText = E.filter((e) => !e.texte).length, wiki = E.filter((e) => e.source === 'wikipedia').length, noPhoto = E.filter((e) => !e.photo).length;
+    add(!noText, noText ? `${noText} étape${noText > 1 ? 's' : ''} sans texte` : 'Toutes les étapes ont un texte');
+    if (wiki) add(false, `${wiki} texte${wiki > 1 ? 's' : ''} repris de Wikipédia : à réécrire à votre façon (ou à créditer).`);
+    add(!noPhoto, noPhoto ? `${noPhoto} étape${noPhoto > 1 ? 's' : ''} sans photo (l’appli en cherchera une)` : 'Toutes les étapes ont une photo');
+    $('l-check').innerHTML = items.join('');
+    const url = lienPublic(); $('lien').textContent = url; $('nomf').textContent = `${ident()}.json`; $('i-id').placeholder = slug(C.titre) || 'circuit';
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch {}
+    $('tabs').querySelector('[data-tab=etapes]').lastChild.textContent = `Les étapes${E.length ? ` (${E.length})` : ''}`;
+  }
+  $('i-id').addEventListener('input', renderCheck);
+  $('b-qr').addEventListener('click', () => { const svg = $('qr').innerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"'); download(new Blob([svg], { type: 'image/svg+xml' }), `qr-${ident()}.svg`); });
+
+  // ---------- Fichier : brouillon, aperçu, export ----------
+  function payload() {
+    const out = JSON.parse(JSON.stringify(C)); out.id = ident();
+    out.etapes.forEach((e) => { delete e.wikiId; if (e.source === 'wikipedia') e.credit = e.credit || 'Photo : Wikimedia Commons'; if (e.quiz && !(e.quiz.question && e.quiz.reponses.filter(Boolean).length >= 2)) delete e.quiz; Object.keys(e).forEach((k) => (e[k] === '' || e[k] == null) && delete e[k]); });
+    if (out.etapes.some((e) => e.source === 'wikipedia')) out.mention = 'Certains textes sont adaptés de Wikipédia (licence CC BY-SA).';
+    if (route) { const step = Math.ceil(route.coords.length / 1500); out.trace = route.coords.filter((_, i) => i % step === 0 || i === route.coords.length - 1); out.distance = Math.round(route.distance); }
+    if (out.fin && !Object.values(out.fin).some(Boolean)) delete out.fin;
+    return out;
+  }
+  function save() { try { localStorage.setItem(K_DRAFT, JSON.stringify({ C, center, manualOrder })); } catch { /* photos trop lourdes pour le brouillon : on continue */ } }
+  function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  function canShow() { if (C.etapes.filter((e) => !e.passage).length < 2) { toast('Ajoutez au moins deux étapes.'); return false; } return true; }
+  function preview(inTab) {
+    if (!canShow()) return;
+    let p = payload();
+    try { localStorage.setItem(K_PREVIEW, JSON.stringify(p)); }
+    catch { p.etapes.forEach((e) => /^data:/.test(e.photo || '') && delete e.photo); try { localStorage.setItem(K_PREVIEW, JSON.stringify(p)); toast('Photos trop lourdes pour l’aperçu : elles seront bien dans le fichier exporté.'); } catch { return toast('Aperçu impossible : mémoire du navigateur pleine.'); } }
+    const url = `index.html?parcours=apercu&v=${Date.now()}`;
+    if (inTab) return window.open(url, '_blank');
+    $('frame').src = url; $('modal').hidden = false;
+  }
+  $('b-apercu').addEventListener('click', () => preview(false));
+  $('b-tab').addEventListener('click', () => preview(true));
+  $('b-close').addEventListener('click', () => { $('modal').hidden = true; $('frame').src = 'about:blank'; });
+  $('modal').addEventListener('click', (e) => e.target === $('modal') && $('b-close').click());
+  $('b-export').addEventListener('click', () => { if (!canShow()) return; if (!route && !confirm('Le tracé n’est pas calculé. Exporter quand même ?')) return; const p = payload(); download(new Blob([JSON.stringify(p)], { type: 'application/json' }), `${p.id}.json`); tab('publier'); toast(`Fichier ${p.id}.json téléchargé.`); });
+  function load(obj, meta = {}) {
+    C = Object.assign(blank(), obj); C.fin = C.fin || {}; C.etapes = (C.etapes || []).filter((e) => isFinite(e.lat) && isFinite(e.lon)).map((e) => Object.assign({ texte: '', remarque: '', pratique: '', lieu: '', credit: '' }, e));
+    delete C.trace; delete C.mention; center = meta.center || null; manualOrder = meta.manualOrder ?? true; sugg = []; sel = -1; route = null;
+    $('i-id').value = obj.id && obj.id !== 'apercu' ? obj.id : '';
+    $('l-sugg').innerHTML = '<div class="empty">Cherchez une ville pour voir d’autres lieux proposés.</div>'; $('n-sugg').textContent = '';
+    renderAll(); reroute(); setTimeout(fit, 300);
+  }
+  $('b-open').addEventListener('click', () => $('f-open').click());
+  $('f-open').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.etapes)) throw 0; load(j); tab('etapes'); toast('Circuit ouvert.'); } catch { toast('Ce fichier n’est pas un circuit.'); } e.target.value = ''; });
+  $('b-new').addEventListener('click', () => { if (C.etapes.length && !confirm('Effacer le circuit en cours et repartir de zéro ?')) return; localStorage.removeItem(K_DRAFT); load(blank(), { manualOrder: false }); $('q-ville').value = ''; tab('lieu'); });
+  document.addEventListener('click', async (e) => { if (e.target.id !== 'b-exemple') return; try { load(await getJson('parcours/chantilly.json')); tab('etapes'); } catch { toast('Exemple indisponible.'); } });
+
+  // ---------- Divers ----------
+  function tab(t) { document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'publier') renderCheck(); }
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); });
+  let toastT = null;
+  function toast(t) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), 3500); }
+  function renderAll() { renderSugg(); renderStops(); renderTexts(); renderCheck(); renderStats(); save(); }
+  $('b-ville').addEventListener('click', findTown);
+  $('q-ville').addEventListener('keydown', (e) => e.key === 'Enter' && findTown());
+  $('s-rayon').addEventListener('change', () => center && chooseTown(center));
+  $('s-nb').addEventListener('change', () => { if (center && (!C.etapes.length || confirm('Reproposer les étapes ? Celles en cours seront remplacées.'))) { C.etapes = []; chooseTown(center); } });
+  $('l-sugg').addEventListener('click', (e) => { const b = e.target.closest('.sugg'); if (b) toggleSugg(+b.dataset.i); });
+  $('b-ordre').addEventListener('click', () => { manualOrder = false; order(); sel = -1; renderAll(); reroute(); });
+  async function findPlace() { const q = $('q-lieu').value.trim(); if (!q) return; const c = map.getCenter();
+    try { const res = await search(q, { lat: c.lat, lon: c.lng });
+      $('r-lieu').innerHTML = res.length ? `<div class="results">${res.map((r, i) => `<button data-i="${i}">${esc(r.nom)} <small>${esc(r.lieu)}</small></button>`).join('')}</div>` : '<div class="results"><button disabled>Aucun résultat</button></div>';
+      $('r-lieu').onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const r = res[+b.dataset.i]; $('r-lieu').innerHTML = ''; $('q-lieu').value = ''; addStop({ nom: r.nom, lieu: r.ville, lat: r.lat, lon: r.lon }, true); map.easeTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 14) }); };
+    } catch { $('r-lieu').innerHTML = '<div class="results"><button disabled>Recherche indisponible, réessayez.</button></div>'; } }
+  $('b-lieu').addEventListener('click', findPlace);
+  $('q-lieu').addEventListener('keydown', (e) => e.key === 'Enter' && findPlace());
+
+  // Reprise du brouillon
+  try { const d = JSON.parse(localStorage.getItem(K_DRAFT) || 'null'); if (d?.C?.etapes?.length) { load(d.C, d); if (d.center) $('q-ville').value = d.center.nom; tab('etapes'); } else renderAll(); } catch { renderAll(); }
+  window.__atelier = { get C() { return C; }, get route() { return route; }, get sugg() { return sugg; } };
+})();
+</script>
+</body>
+</html>

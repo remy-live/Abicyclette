@@ -1037,6 +1037,16 @@
     .ps-acts { display: flex; gap: 8px; margin-top: 14px; }
     .ps-acts button { flex: 1; height: 50px; border-radius: 16px; font-size: 15px; font-weight: 800; background: #fff; border: 2px solid #1c1917; color: #1c1917; }
     .ps-acts .ps-next { background: var(--pc); border-color: var(--pc); color: #fff; }
+    .ps-quiz { margin-top: 12px; padding: 12px 14px 14px; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--pc) 35%, #fff); display: flex; flex-direction: column; gap: 8px; }
+    .ps-quiz b { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--pc); }
+    .ps-quiz p { margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 700; line-height: 1.25; }
+    .ps-quiz button { min-height: 46px; padding: 8px 14px; border-radius: 14px; background: #fff; border: 2px solid #d6d3d1; font-size: 15px; font-weight: 700; text-align: left; color: #1c1917; }
+    .ps-quiz button.ok { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .ps-quiz button.ko { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
+    .ps-quiz span { font-size: 14px; font-weight: 700; color: #44403c; }
+    .pv-score { flex: 0 0 auto; font-family: 'Fraunces', Georgia, serif; font-size: 56px; font-weight: 700; line-height: 1; color: var(--pc); padding: 0 6px; }
+    .pv-score small { font-size: 24px; color: #78716c; }
+    .pv-acts a { height: 56px; padding: 0 24px; border-radius: 18px; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; text-decoration: none; }
     #pc-virtual { position: fixed; z-index: 76; left: 50%; transform: translateX(-50%); top: calc(172px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-radius: 99px; background: #1c1917; color: #fff; font-size: 13.5px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.35); white-space: nowrap; }
     #pc-virtual button { height: 36px; min-width: 40px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,.16); color: #fff; font-weight: 800; }
     /* Grand guidon : les trois chiffres et Stop tiennent sur la largeur d'un téléphone */
@@ -5628,7 +5638,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '79 · 6 décembre 2026';
+    const APP_VERSION = '80 · 6 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -9583,7 +9593,7 @@ ${trkpts}
       function photo(e) {
         if (photos.has(e)) return photos.get(e);
         const job = (async () => {
-          if (e.photo) return { img: e.photo, credit: e.credit || '', link: '' };
+          if (e.photo) return { img: e.photo, credit: e.credit || '', link: e.lienPhoto || '' };
           const get = async (u) => {
             const c = new AbortController();
             const t = setTimeout(() => c.abort(), 8000);
@@ -9655,6 +9665,7 @@ ${trkpts}
           <p class="ps-txt">${escapeHtml(e.texte || '')}</p>
           ${e.remarque ? `<div class="ps-note"><b>Le saviez-vous ?</b>${escapeHtml(e.remarque)}</div>` : ''}
           ${e.pratique ? `<div class="ps-prat">${escapeHtml(e.pratique)}</div>` : ''}
+          ${quizHtml(e, i)}
           <div class="ps-acts"><button data-ps="say">Écouter</button><button data-ps="close">Fermer</button><button class="ps-next" data-ps="next">${last ? 'Terminer' : 'Suivante ›'}</button></div></div>`;
         box.classList.remove('hidden');
         box.scrollTop = 0;
@@ -9665,6 +9676,37 @@ ${trkpts}
           if (ph.credit) im.insertAdjacentHTML('beforeend', /^https:\/\//.test(ph.link) ? `<a class="ps-credit" href="${escapeHtml(ph.link)}" target="_blank" rel="noopener">${escapeHtml(ph.credit)}</a>` : `<span class="ps-credit">${escapeHtml(ph.credit)}</span>`);
         });
         if (!auto && !AppState.isGuiding) flyToActive(e.lat, e.lon, 16);
+      }
+      // Petit jeu : une question par étape (facultative), le score s'affiche à la fin
+      const answers = {};
+      const quizOk = (e) => e.quiz && e.quiz.question && Array.isArray(e.quiz.reponses) && e.quiz.reponses.filter(Boolean).length >= 2;
+      function quizHtml(e, i) {
+        if (!quizOk(e)) return '';
+        const done = answers[i] != null;
+        return `<div class="ps-quiz"><b>À vous de jouer</b><p>${escapeHtml(e.quiz.question)}</p>${e.quiz.reponses
+          .map((r, k) => (r ? `<button data-quiz="${k}" ${done ? 'disabled' : ''} class="${done && k === +e.quiz.bonne ? 'ok' : done && k === answers[i] ? 'ko' : ''}">${escapeHtml(r)}</button>` : ''))
+          .join('')}${done ? `<span>${answers[i] === +e.quiz.bonne ? 'Bravo, bonne réponse !' : 'Raté : la bonne réponse est en vert.'}</span>` : ''}</div>`;
+      }
+      function answer(k) {
+        if (shown < 0 || answers[shown] != null) return;
+        answers[shown] = k;
+        clearTimeout(closeTimer);
+        const box = el('pc-stop'), top = box.scrollTop;
+        openStop(shown, true);
+        box.scrollTop = top;
+      }
+      // Écran de fin du circuit : un mot de l'office, le score du jeu, un lien
+      function finish() {
+        const box = el('pc-cover');
+        const F = P.fin || {};
+        const qs = P.etapes.map((e, i) => (quizOk(e) ? i : -1)).filter((i) => i >= 0);
+        const good = qs.filter((i) => answers[i] === +P.etapes[i].quiz.bonne).length;
+        box.style.setProperty('--pc', col());
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="pv-in"><span class="pv-tag">${escapeHtml(P.office || 'Parcours')}</span><h1>${escapeHtml(F.titre || 'Bravo, vous êtes arrivé !')}</h1><p>${escapeHtml(F.texte || `Vous avez terminé « ${P.titre} ». Merci de votre visite, et à bientôt.`)}</p>
+          ${qs.length ? `<div class="pv-card"><div class="pv-score">${good}<small>/${qs.length}</small></div><div><b>${good === qs.length ? 'Sans faute !' : good ? 'Bien joué !' : 'Le jeu reste à faire'}</b><span>${good} bonne${good > 1 ? 's' : ''} réponse${good > 1 ? 's' : ''} sur ${qs.length} question${qs.length > 1 ? 's' : ''}.</span></div></div>` : ''}
+          <div class="pv-acts">${/^https:\/\//.test(F.lien || '') ? `<a class="pv-go" href="${escapeHtml(F.lien)}" target="_blank" rel="noopener">${escapeHtml(F.bouton || 'En savoir plus')}</a>` : ''}<button data-pv2="back">Revoir le circuit</button></div></div>`;
+        photo(cover()).then((ph) => ph && (box.style.backgroundImage = `linear-gradient(180deg, rgba(20,18,16,.72), rgba(20,18,16,.9)), ${cssUrl(ph.img)}`));
       }
       function closeStop() {
         clearTimeout(closeTimer);
@@ -9756,13 +9798,14 @@ ${trkpts}
       function onStop() {
         if (!P) return;
         closeStop();
+        const arrived = AppState.lastSpokenThreshold === 'arrived';
         if (Debug.isVirtual()) {
           Debug.play(false);
           el('pc-virtual').classList.add('hidden');
           if (Demo.on) return Demo.end();
           intro();
-          showToast('Visite virtuelle terminée.', 'success', 3000);
         }
+        if (arrived && !Demo.ending) finish();
       }
 
       // --- QR code (petite bibliothèque chargée seulement quand on en a besoin) ---
@@ -9832,7 +9875,9 @@ ${trkpts}
           Debug.play(false);
           if (AppState.isGuiding) {
             this.on = false; // pour que l'arrêt du guidage ne relance pas cet écran
+            this.ending = true;
             stopLiveGuidance();
+            this.ending = false;
             this.on = true;
           }
           hideIntro();
@@ -9860,14 +9905,6 @@ ${trkpts}
           else if (a === 'prev') Demo.show(Demo.i - 1);
           else if (a === 'end') Demo.end();
         });
-        el('pc-cover').addEventListener('click', (ev) => {
-          const a = ev.target.closest('[data-pv2]')?.dataset.pv2;
-          if (!a) return;
-          if (a === 'open') return (location.href = `${location.pathname}?parcours=${P.id}`);
-          if (a === 'again') return location.reload();
-          el('pc-cover').classList.add('hidden');
-          Demo.show(0);
-        });
         document.addEventListener('keydown', (ev) => {
           if (!Demo.on || Demo.i < 0 || !el('pc-cover').classList.contains('hidden')) return;
           if (ev.key === 'ArrowRight') Demo.show(Demo.i + 1);
@@ -9889,7 +9926,18 @@ ${trkpts}
             else location.href = `${location.pathname}?parcours=${P.id}&debug=1&auto=1`;
           }
         });
+        el('pc-cover').addEventListener('click', (ev) => {
+          const a = ev.target.closest('[data-pv2]')?.dataset.pv2;
+          if (!a) return;
+          if (a === 'open') return (location.href = `${location.pathname}?parcours=${P.id}`);
+          if (a === 'again') return location.reload();
+          el('pc-cover').classList.add('hidden');
+          if (a === 'start') Demo.show(0);
+          else if (a === 'back') (document.getElementById('ride-summary').classList.add('hidden'), intro());
+        });
         el('pc-stop').addEventListener('click', (ev) => {
+          const qz = ev.target.closest('[data-quiz]');
+          if (qz) return answer(+qz.dataset.quiz);
           const a = ev.target.closest('[data-ps]')?.dataset.ps;
           if (a === 'close') closeStop();
           else if (a === 'say') say(P.etapes[shown]);
