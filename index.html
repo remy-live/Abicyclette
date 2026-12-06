@@ -431,6 +431,14 @@
     .hp p { padding: 0 2px 12px; font-size: 14px; line-height: 1.5; color: #334155; font-weight: 500; }
     body.night-mode .hp summary { color: #e6edf3; } body.night-mode .hp p { color: #c9d1d9; }
     #hud-side:not(.more-open) [data-hudmore] { display: none !important; }
+    .mode-sw { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(100,116,139,.14); }
+    .mode-sw button { width: 38px; height: 38px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #475569; }
+    .mode-sw button svg { width: 21px; height: 21px; }
+    .mode-sw button[aria-pressed="true"] { background: #059669; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    body.walk-mode .mode-sw button[aria-pressed="true"] { background: #9a3412; }
+    body.night-mode .mode-sw button, body.noir-mode .mode-sw button { color: #cbd5e1; }
+    body.bw-mode .mode-sw button[aria-pressed="true"], body.noir-mode .mode-sw button[aria-pressed="true"] { background: #000; color: #fff; outline: 2px solid #fff; }
+    body.walk-mode #chip-pistes, body.walk-mode #profile-grid, body.walk-mode #btn-route-prefs { display: none !important; }
     #btn-stop-guidance.stop-armed { outline: 4px solid #fbbf24; outline-offset: 2px; white-space: nowrap; }
     .hm-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 11.5px; font-weight: 700; color: #475569; }
     body.night-mode .hm-item { color: #9aa6b2; } body.bw-mode .hm-item { color: #000; }
@@ -1131,6 +1139,10 @@
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
+        <div id="mode-switch" class="mode-sw shrink-0" role="group" aria-label="Se déplacer">
+          <button data-mode="velo" aria-label="À vélo" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-7h6l3 7M9.5 9l3 7h-7M14 6h2.5"/></svg></button>
+          <button data-mode="pied" aria-label="À pied" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 21l2.5-6.5L10 11.5l1.5-4.5 3 2.5 3 1M12.5 14.5L15 21M10 11.5L7.5 14l-2.5.5"/></svg></button>
+        </div>
         <span id="eco-badge" class="hidden shrink-0 px-2 py-1 rounded-lg bg-yellow-400 text-black text-[11px] font-extrabold border-2 border-black">ÉCO</span>
         <!-- Badge statut réseau / hors-ligne -->
         <button id="btn-open-offline-badge" title="Gérer le mode hors ligne" class="shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 transition">
@@ -1209,7 +1221,7 @@
           <input id="toggle-color-cycleways" type="checkbox" class="dp-switch" checked />
         </label>
         <label class="dp-row">
-          <span>Véloroutes &amp; EuroVelo</span>
+          <span data-pied="Sentiers balisés (GR, PR)">Véloroutes &amp; EuroVelo</span>
           <input id="toggle-bike-routes" type="checkbox" class="dp-switch" checked />
         </label>
       </section>
@@ -1239,7 +1251,7 @@
           <input id="toggle-announce-visits" type="checkbox" class="dp-switch" />
         </label>
         <label class="dp-row">
-          <span>Rouler ensemble : position en direct<small id="live-info">un lien : vos amis vous voient, et vous les voyez</small></span>
+          <span><span data-pied="Marcher ensemble : position en direct">Rouler ensemble : position en direct</span><small id="live-info">un lien : vos amis vous voient, et vous les voyez</small></span>
           <input id="toggle-live" type="checkbox" class="dp-switch" />
         </label>
         <label class="dp-row">
@@ -1349,6 +1361,7 @@
           <div class="hm-item"><button id="btn-take-trip" aria-label="Emporter ce trajet : le télécharger pour rouler sans réseau" class="w-11 h-11 rounded-full bg-slate-200/70 text-slate-800 text-sm font-extrabold flex items-center justify-center"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><span>Hors ligne</span></div>
         </div>
         <p id="home-weather" class="hidden text-[12px] font-semibold text-slate-600"></p>
+        <p id="home-sun" class="hidden text-[12.5px] font-bold"></p>
         <div class="flex gap-2">
           <button id="btn-go" class="flex-1 h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-extrabold">Démarrer</button>
           <button id="btn-home-clear" aria-label="Effacer le trajet" class="w-14 h-14 rounded-2xl bg-slate-200/70 text-slate-600 text-lg font-bold">✕</button>
@@ -1415,7 +1428,7 @@
           <span>Toujours en trajet touriste<small>chaque trajet passe par les plus beaux lieux à voir (sinon : bouton ✦ sous le trajet)</small></span>
           <input id="toggle-tourist" type="checkbox" class="dp-switch" />
         </label>
-        <div class="grid grid-cols-3 gap-1.5">
+        <div id="profile-grid" class="grid grid-cols-3 gap-1.5">
           <button data-profile="trekking" class="profile-btn seg on">Balade</button>
           <button data-profile="fastbike" class="profile-btn seg">Route</button>
           <button data-profile="mtb" class="profile-btn seg">VTT</button>
@@ -1632,6 +1645,7 @@
             <details class="hp"><summary>Sans réseau</summary><p>Avant de partir, touchez ⬇ sous le trajet : carte et trajet sont gardés dans le téléphone, le guidage marche hors ligne (sans recalcul).</p></details>
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
             <details class="hp"><summary>Parcours préparés</summary><p>Un lien du type <b>…/?parcours=chantilly</b> ouvre un circuit tout prêt : présentation, étapes avec photo et commentaire, guidage. « Visite virtuelle » le fait défiler sans bouger de chez soi.</p></details>
+            <details class="hp"><summary>À pied</summary><p>L’interrupteur en haut, à côté de la recherche : vélo ou randonneur. À pied : sentiers et relief sur la carte, GR et PR balisés (touchez-en un pour le suivre), durées à la marche, alerte (voix et vibration) si vous quittez le chemin, heure du coucher du soleil. Lieux, sorties et réglages restent les mêmes.</p></details>
             <details class="hp"><summary>Rouler ensemble</summary><p>Affichage → <b>Rouler ensemble</b> : envoyez le lien à vos amis. En l’ouvrant, ils vous voient ; s’ils touchent « Partager ma position aussi », chacun voit l’autre. Ça s’arrête seul après 4 h, ou avec « Arrêter ».</p></details>
             <details class="hp"><summary>Mon vélo</summary><p>À l’arrivée d’un guidage, l’appli note où vous avez garé votre vélo (et vous signale les parkings vélo proches). Pour le retrouver : <b>Rentrer → Mon vélo</b>.</p></details>
             <details class="hp"><summary>Suivre une véloroute</summary><p>Touchez un trait violet sur la carte : la fiche de la véloroute s’ouvre, puis <b>Suivre</b> et <b>Démarrer</b>. Une très longue véloroute se suit depuis le point touché, dans le sens de votre choix.</p></details>
@@ -2226,6 +2240,78 @@
       showWater: true,
       searchLayer: null,
     };
+    // -------------------------------------------------------------------------
+    // À VÉLO / À PIED : un seul interrupteur, tout le reste est commun
+    // -------------------------------------------------------------------------
+    const WALK_TOURS = [4, 8, 12], BIKE_TOURS = [15, 30, 45];
+    // À pied : 4 km/h, plus une heure par 300 m de montée
+    const walkTime = (distance, ascent) => Math.round(distance / (4000 / 3600) + (ascent || 0) * 12);
+    const Mode = {
+      walk: false,
+      init() {
+        this.walk = localStorage.getItem('abicyclette.mode') === 'pied';
+        document.querySelectorAll('#mode-switch [data-mode]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const w = b.dataset.mode === 'pied';
+            if (w === this.walk) return;
+            if (AppState.isGuiding) return showToast('Arrêtez le guidage pour changer de mode.', 'info');
+            this.set(w);
+            showToast(w ? 'À pied : sentiers, relief et chemins balisés.' : 'À vélo : pistes cyclables et véloroutes.', 'success', 2500);
+          })
+        );
+        this.apply(false);
+      },
+      set(walk, { save = true, recalc = true } = {}) {
+        if (walk === this.walk) return;
+        this.walk = walk;
+        if (save) try { localStorage.setItem('abicyclette.mode', walk ? 'pied' : 'velo'); } catch {}
+        this.apply(recalc);
+      },
+      apply(recalc) {
+        const w = this.walk;
+        document.body.classList.toggle('walk-mode', w);
+        document.querySelectorAll('#mode-switch [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'pied') === w)));
+        document.querySelectorAll('[data-pied]').forEach((el) => {
+          if (el.dataset.velo == null) el.dataset.velo = el.textContent;
+          el.textContent = w ? el.dataset.pied : el.dataset.velo;
+        });
+        // Balade : durées identiques, distances à la marche
+        const from = w ? BIKE_TOURS : WALK_TOURS, to = w ? WALK_TOURS : BIKE_TOURS;
+        document.querySelectorAll('.tour-len').forEach((b, k) => {
+          b.dataset.tour = to[k];
+          b.querySelector('span').textContent = `${to[k]} km`;
+        });
+        const k = from.indexOf(AppState.tourKm);
+        if (k >= 0) AppState.tourKm = to[k];
+        try {
+          renderShortcuts();
+          updateLeafletBikeRoutes();
+          if (AppState.glOn) Map3D.applyStyle();
+        } catch {}
+        if (recalc && AppState.origin && AppState.dest && !AppState.isGuiding) calculateBikeRoute({ keepView: true });
+      },
+    };
+    // Petite vibration (alerte « vous quittez le chemin ») : appli iPhone, sinon navigateur
+    function buzz() {
+      try {
+        const H = window.Capacitor?.Plugins?.Haptics;
+        if (H) return H.vibrate({ duration: 400 });
+        navigator.vibrate?.([300, 150, 300]);
+      } catch {}
+    }
+    // Coucher du soleil à l'arrivée du trajet : heure, et si l'on finira de nuit
+    function sunsetInfo(route) {
+      const p = AppState.dest || AppState.origin;
+      if (!p || !route) return null;
+      const now = new Date();
+      const ut = Extras.sunUT(now, p.lat, p.lon, false);
+      if (ut == null) return null;
+      const set = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + ut * 3600000);
+      const arrive = new Date(now.getTime() + (route.duration || 0) * 1000);
+      const hm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+      return { set, arrive, hm, dark: now >= set, late: now < set && arrive > set };
+    }
+
 
     // -------------------------------------------------------------------------
     // MODE DÉBOGAGE (?debug=1) : position simulée au clavier (flèches) ou aux boutons,
@@ -2937,7 +3023,7 @@
             <div class="text-xs text-slate-500 mb-3">À <strong>${formatDistance(p.distance)}</strong> à vol d'oiseau</div>
             <button onclick="routeToWaterPoint(${p.lat}, ${p.lon}, '${escapeJsString(p.name)}')" class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-              <span>Y aller à vélo</span>
+              <span>${Mode.walk ? 'Y aller à pied' : 'Y aller à vélo'}</span>
             </button>
           </div>`;
         marker.bindPopup(popupHtml);
@@ -3259,7 +3345,7 @@
       const altCount = opts.single ? 1 : 4; // BRouter donne jusqu'à 4 variantes ; certaines se ressemblent
 
       // « Pistes d'abord » : profil BRouter « safety » (évite le trafic), sauf en VTT
-      const wanted = AppState.family ? 'safety' : AppState.selectedProfile === 'mtb' ? 'mtb' : AppState.avoidRough ? 'fastbike' : AppState.preferCycleways ? 'safety' : AppState.selectedProfile;
+      const wanted = Mode.walk ? 'hiking-mountain' : AppState.family ? 'safety' : AppState.selectedProfile === 'mtb' ? 'mtb' : AppState.avoidRough ? 'fastbike' : AppState.preferCycleways ? 'safety' : AppState.selectedProfile;
       const tryProfile = async (profile) => {
         if (opts.behind) {
           // Recalcul en roulant : on préfère repartir vers l'avant (zone derrière soi interdite),
@@ -3277,12 +3363,13 @@
 
       try {
         let routes = await tryProfile(wanted);
-        if (!routes.length && wanted !== AppState.selectedProfile) routes = await tryProfile(AppState.selectedProfile);
+        if (!routes.length && Mode.walk) routes = await tryProfile('shortest');
+        else if (!routes.length && wanted !== AppState.selectedProfile) routes = await tryProfile(AppState.selectedProfile);
         if (!routes.length) throw new Error('BRouter : aucun trajet');
         routes = dedupeRoutes(routes);
         // Moins de 3 trajets vraiment différents : on complète avec un autre profil (route rapide, ou balade)
         if (!opts.single && routes.length < 3) {
-          const others = ['fastbike', 'trekking', 'safety'].filter((p) => p !== wanted && !(AppState.selectedProfile === 'mtb' && p === 'fastbike'));
+          const others = (Mode.walk ? ['shortest'] : ['fastbike', 'trekking', 'safety']).filter((p) => p !== wanted && !(AppState.selectedProfile === 'mtb' && p === 'fastbike'));
           for (const p of others) {
             if (routes.length >= 3) break;
             const extra = await Promise.allSettled([fetchBRouterRoute(points, p, 0), fetchBRouterRoute(points, p, 1)]);
@@ -3295,7 +3382,7 @@
           r.cumDist = r.cumDist || computeCumDist(r.coords);
           r.maxGrade = Math.round(findClimbs(r).reduce((m, c) => Math.max(m, c.grade), 0));
         });
-        if (AppState.family) {
+        if (AppState.family && !Mode.walk) {
           // Avec des enfants : on roule moins vite, et on choisit le trajet le plus doux
           routes.forEach((r) => (r.duration = Math.round(r.duration * 1.4)));
           const score = (r) => (r.cycleShare ?? 50) - 6 * Math.max(0, r.maxGrade - 3) - 0.6 * (r.roughShare ?? 0) - r.distance / 1000;
@@ -3370,22 +3457,24 @@
         }
       }
 
-      const duration = parseFloat(props['total-time']) || Math.round(distance / 4.8);
       const { ascent, descent } = computeElevationGainLoss(coords);
+      const asc = Math.round(parseFloat(props['filtered ascend']) || ascent);
+      const duration = Mode.walk ? walkTime(distance, asc) : parseFloat(props['total-time']) || Math.round(distance / 4.8);
       const steps = generateTurnByTurnStepsFromCoords(coords, props.messages);
 
       return {
         coords,
         distance,
         duration,
-        cycleShare: cycleShareFromMessages(props.messages),
-        roughShare: cycleShareFromMessages(props.messages, ROUGH_RE),
-        surf: surfaceSegments(props.messages),
-        ascent: Math.round(parseFloat(props['filtered ascend']) || ascent),
+        // À pied, la part de pistes cyclables et les portions de chemin ne veulent rien dire
+        cycleShare: Mode.walk ? null : cycleShareFromMessages(props.messages),
+        roughShare: Mode.walk ? null : cycleShareFromMessages(props.messages, ROUGH_RE),
+        surf: Mode.walk ? [] : surfaceSegments(props.messages),
+        ascent: asc,
         descent,
         steps,
         altIdx,
-        source: profile === 'safety' ? 'BRouter · pistes d’abord' : `BRouter (${profile})`,
+        source: Mode.walk ? 'BRouter · à pied' : profile === 'safety' ? 'BRouter · pistes d’abord' : `BRouter (${profile})`,
       };
     }
 
@@ -3462,7 +3551,7 @@
         out.push({
           coords,
           distance: route.distance,
-          duration: route.distance / 4.5, // OSRM « bike » public renvoie souvent des durées voiture
+          duration: Mode.walk ? walkTime(route.distance, 0) : route.distance / 4.5, // OSRM « bike » public renvoie souvent des durées voiture
           ascent,
           descent,
           steps,
@@ -3776,7 +3865,7 @@
             <div class="alt-name">${a.name || (i ? 'Autre' : 'Conseillé')}</div>
             <div class="text-lg leading-tight font-extrabold text-slate-900">${formatDuration(a.duration)}</div>
             <div class="text-[11px] font-semibold text-slate-500 truncate">${formatDistance(a.distance)}</div>
-            ${warn(a) ? `<div class="alt-rough">${warn(a)}</div>` : a.cycleShare != null ? `<div class="alt-cyc">${a.cycleShare} % pistes</div>` : ''}
+            ${warn(a) ? `<div class="alt-rough">${warn(a)}</div>` : a.cycleShare != null ? `<div class="alt-cyc">${a.cycleShare} % pistes</div>` : Mode.walk ? `<div class="alt-cyc">↗ ${a.ascent ?? 0} m</div>` : ''}
           </button>`
           )
           .join('');
@@ -4581,6 +4670,9 @@
       Live.start();
       Battery.check(AppState.currentRoute);
       Bike.onStart();
+      AppState.offWarned = false;
+      const sun = sunsetInfo(AppState.currentRoute);
+      if (sun?.late && !Debug.isVirtual()) setTimeout(() => speakFrench(`Attention : le soleil se couche à ${sun.hm(sun.set).replace(' h ', ' heures ')}, avant votre arrivée.`), 4000);
       tipOnce('overview', 'Astuce : touchez le bandeau du bas pour voir tout le trajet et vos étapes.', 6000);
       LockInfo.start();
       if (!AppState.tripStart || !AppState.wasGuiding) AppState.tripStart = AppState.userLocation ? { lat: AppState.userLocation.lat, lon: AppState.userLocation.lon } : AppState.origin && { lat: AppState.origin.lat, lon: AppState.origin.lon };
@@ -4818,6 +4910,14 @@
       AppState.firstFix = false;
       if (snap.dist > 55) AppState.offRouteCount++;
       else AppState.offRouteCount = 0;
+      // À pied : on prévient tout de suite (voix + vibration) quand on quitte le chemin, téléphone en poche
+      if (Mode.walk && !startFar) {
+        if (snap.dist > 35 && !AppState.offWarned) {
+          AppState.offWarned = true;
+          buzz();
+          speakFrench('Vous quittez le chemin.');
+        } else if (snap.dist < 20) AppState.offWarned = false;
+      }
       if ((startFar || (AppState.offRouteCount >= 3 && Date.now() - AppState.lastRerouteAt > 25000)) && !isOfflineMode()) {
         AppState.lastRerouteAt = Date.now();
         AppState.offRouteCount = 0;
@@ -4851,13 +4951,13 @@
       const nextStep = route.steps[idx];
       const stepDist = Math.max(0, route._stepsAlong[idx] - snap.along);
       AppState.dbg.stepDist = stepDist;
-      if (!route._parkAsked && AppState.dest && !Debug.isVirtual() && route.cumDist[route.cumDist.length - 1] - snap.along < 800 && haversineDistance(lat, lon, AppState.dest.lat, AppState.dest.lon) < 500) {
+      if (!route._parkAsked && AppState.dest && !Debug.isVirtual() && !Mode.walk && route.cumDist[route.cumDist.length - 1] - snap.along < 800 && haversineDistance(lat, lon, AppState.dest.lat, AppState.dest.lon) < 500) {
         route._parkAsked = true;
         Bike.parkings(AppState.dest);
       }
       const remDist = Math.max(0, route.cumDist[route.cumDist.length - 1] - snap.along);
       const speedKmh = speedMs ? Math.round(speedMs * 3.6) : 0;
-      const estSeconds = remDist / Math.max(3.5, speedMs || 4.8);
+      const estSeconds = Mode.walk ? (route.duration || 0) * (remDist / Math.max(1, route.cumDist[route.cumDist.length - 1])) : remDist / Math.max(3.5, speedMs || 4.8);
 
       // Mode éco : on redessine l'écran au plus toutes les 3 s (hors annonces proches)
       const now = Date.now();
@@ -4882,11 +4982,11 @@
       }
 
       // Annonces vocales, calées sur la vitesse : ~20 s avant puis ~5 s avant la manœuvre
-      const v = Math.max(3, speedMs || 4.5);
+      const v = Mode.walk ? Math.max(1, speedMs || 1.2) : Math.max(3, speedMs || 4.5);
       const tt = nextStep.turnType || 'straight';
       const isTurn = /left|right/.test(tt) && !/slight/.test(tt);
-      if (voiceQuiet()) {
-        // Discrète : une seule phrase courte par virage, rien pour « tout droit »
+      if (voiceQuiet() || Mode.walk) {
+        // Discrète (et toujours à pied) : une seule phrase courte par virage, rien pour « tout droit »
         const at = Math.min(150, Math.max(40, v * 10));
         if (isTurn && stepDist <= at && AppState.lastSpokenStepIndex !== idx) {
           AppState.lastSpokenStepIndex = idx;
@@ -5026,7 +5126,8 @@ ${trkpts}
       // Réponse : true (oui), false (non), null (lecture impossible : on cherchera quand même)
       const tiles = new Map(); // "z/x/y" -> Promise<contexte de dessin | null>
       function tileCtx(z, x, y) {
-        const key = `${z}/${x}/${y}`;
+        const kind = Mode.walk ? 'hiking' : 'cycling';
+        const key = `${kind}/${z}/${x}/${y}`;
         if (!tiles.has(key)) {
           tiles.set(key, new Promise((ok) => {
             const img = new Image();
@@ -5046,7 +5147,7 @@ ${trkpts}
                 ok(null);
               }
             };
-            img.src = `https://tile.waymarkedtrails.org/cycling/${key}.png`;
+            img.src = `https://tile.waymarkedtrails.org/${key}.png`;
           }));
           if (tiles.size > 60) tiles.delete(tiles.keys().next().value);
         }
@@ -5077,7 +5178,8 @@ ${trkpts}
       }
 
       // Deux sources, la plus directe d'abord : Waymarked Trails (qui dessine ces traits), sinon OpenStreetMap.
-      const WMT = 'https://cycling.waymarkedtrails.org/api/v1';
+      const wmt = () => `https://${Mode.walk ? 'hiking' : 'cycling'}.waymarkedtrails.org/api/v1`;
+      const VR = (cap) => (Mode.walk ? (cap ? 'Sentier balisé' : 'sentier balisé') : cap ? 'Véloroute' : 'véloroute');
       const GROUP = { INT: 'icn', NAT: 'ncn', REG: 'rcn', LOC: 'lcn' };
       async function timed(url, ms) {
         const c = new AbortController();
@@ -5110,11 +5212,11 @@ ${trkpts}
         try {
           const R = 6378137, k = rad / Math.cos((lat * Math.PI) / 180);
           const x = (lon * Math.PI * R) / 180, y = R * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-          const j = await (await timed(`${WMT}/list/by_area?bbox=${[x - k, y - k, x + k, y + k].map((v) => v.toFixed(0)).join(',')}&limit=12`, 7000)).json();
+          const j = await (await timed(`${wmt()}/list/by_area?bbox=${[x - k, y - k, x + k, y + k].map((v) => v.toFixed(0)).join(',')}&limit=12`, 7000)).json();
           const res = (Array.isArray(j) ? j : j.results || []).filter((r) => r && r.id && (r.type || 'relation') === 'relation');
           return res.map((r) => ({ id: r.id, tags: { name: r.name || r.intnames?.fr || '', ref: r.ref || '', network: GROUP[r.group] || '' } }));
         } catch {
-          return (await osm(`[out:json][timeout:10];relation["route"="bicycle"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`, 14000)).elements || [];
+          return (await osm(`[out:json][timeout:10];relation["route"~"${Mode.walk ? '^(hiking|foot)$' : '^bicycle$'}"](around:${rad},${lat.toFixed(5)},${lon.toFixed(5)});out tags;`, 14000)).elements || [];
         }
       }
       // Tracé : trois sources essayées l'une après l'autre ; en cas d'échec on dit laquelle a répondu quoi
@@ -5161,7 +5263,7 @@ ${trkpts}
       const det = new Map();
       function details(id) {
         if (!det.has(id)) {
-          const pr = timed(`${WMT}/details/relation/${id}`, 25000).then((r) => r.json());
+          const pr = timed(`${wmt()}/details/relation/${id}`, 25000).then((r) => r.json());
           pr.catch(() => det.delete(id));
           det.set(id, pr);
           if (det.size > 12) det.delete(det.keys().next().value);
@@ -5193,25 +5295,25 @@ ${trkpts}
         const my = ++seq;
         const hit = await painted(lat, lon, zoom);
         if (hit === false || my !== seq) return;
-        if (hit) showToast('Recherche de la véloroute…', 'info', 5000);
+        if (hit) showToast(`Recherche du ${Mode.walk ? 'sentier balisé' : 'tracé de la véloroute'}…`, 'info', 5000);
         const mpp = (156543 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom + 1);
         const rad = Math.round(Math.max(25, Math.min(1500, mpp * 16)));
         let els = [];
         try {
           els = await listAt(lat, lon, rad);
         } catch {
-          if (hit) showToast('Véloroute indisponible pour le moment (serveur occupé).', 'warning');
+          if (hit) showToast(`${VR(1)} indisponible pour le moment (serveur occupé).`, 'warning');
           return;
         }
         if (my !== seq) return;
         if (!els.length) {
-          if (hit) showToast('Pas de véloroute reconnue ici.', 'info', 2500);
+          if (hit) showToast(`Pas de ${VR()} reconnu${Mode.walk ? '' : 'e'} ici.`, 'info', 2500);
           return;
         }
-        const label = (e) => e.tags.name || (e.tags.ref ? `Véloroute ${e.tags.ref}` : 'Véloroute');
+        const label = (e) => e.tags.name || (e.tags.ref ? `${VR(1)} ${e.tags.ref}` : VR(1));
         if (els.length === 1) return open(els[0], lat, lon);
         Extras.showCard({
-          head: 'Véloroutes ici',
+          head: Mode.walk ? 'Sentiers balisés ici' : 'Véloroutes ici',
           title: 'Laquelle suivre ?',
           list: els.slice(0, 6).map((e) => ({ label: label(e) + (NET[e.tags.network] ? ` · ${NET[e.tags.network]}` : ''), run: () => open(e, lat, lon) })),
         });
@@ -5260,7 +5362,7 @@ ${trkpts}
 
       async function open(el, lat, lon) {
         const my = ++seq;
-        const name = el.tags.name || (el.tags.ref ? `Véloroute ${el.tags.ref}` : 'Véloroute');
+        const name = el.tags.name || (el.tags.ref ? `${VR(1)} ${el.tags.ref}` : VR(1));
         showToast(`${name}…`, 'info', 2500);
         let ways = [];
         const infoP = infoOf(el.id);
@@ -5272,7 +5374,7 @@ ${trkpts}
         const info = await infoP;
         if (my !== seq) return;
         const line = chain(ways, lat, lon);
-        if (line.length < 2) return showToast('Tracé de cette véloroute introuvable.', 'warning');
+        if (line.length < 2) return showToast(`Tracé de ce${Mode.walk ? '' : 'tte'} ${VR()} introuvable.`, 'warning');
         const cum = computeCumDist(line), total = cum[cum.length - 1];
         const a = line[0], z = line[line.length - 1];
         const loop = haversineDistance(a[0], a[1], z[0], z[1]) < 300;
@@ -5280,7 +5382,7 @@ ${trkpts}
           document.getElementById('ride-summary').classList.add('hidden');
           importGPXText(`<gpx><trk><name>${escapeHtml(name)}</name><trkseg>${coords.map((p) => `<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')}</trkseg></trk></gpx>`, name);
         };
-        const head = `Véloroute${NET[el.tags.network] ? ' ' + NET[el.tags.network] : ''}`;
+        const head = `${VR(1)}${NET[el.tags.network] ? ' ' + NET[el.tags.network] : ''}`;
         if (loop || total <= MAX)
           return Extras.showCard({ head, title: name, cells: [[formatDistance(total), loop ? 'boucle' : 'longueur']], notes: info.lines.filter((l) => !/^Longueur/.test(l)), url: info.url, actions: [{ label: 'Suivre', run: follow(line) }] });
         // Longue : à partir du point touché, dans un sens ou dans l'autre
@@ -5383,7 +5485,7 @@ ${trkpts}
           setAlternatives([{
             coords,
             distance,
-            duration: Math.round(distance / 4.8),
+            duration: Mode.walk ? walkTime(distance, 0) : Math.round(distance / 4.8),
             ascent,
             descent,
             steps,
@@ -5422,7 +5524,7 @@ ${trkpts}
         for (let i = 1; i < coords.length; i++) distance += haversineDistance(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
         const { ascent, descent } = computeElevationGainLoss(coords);
         setRouteOrigin(u.lat, u.lon, 'Ma position GPS');
-        setAlternatives([{ coords, distance, duration: Math.round(distance / 4.8), ascent, descent, steps: generateTurnByTurnStepsFromCoords(coords), source: 'Trace GPX importée', name: 'Trace', joined: true, trackName: r.trackName }], true);
+        setAlternatives([{ coords, distance, duration: Mode.walk ? walkTime(distance, ascent) : Math.round(distance / 4.8), ascent, descent, steps: generateTurnByTurnStepsFromCoords(coords), source: 'Trace GPX importée', name: 'Trace', joined: true, trackName: r.trackName }], true);
       } catch {
         showToast('Impossible de calculer l’accès : rejoignez la trace, le guidage suivra.', 'warning', 4000);
       }
@@ -5682,7 +5784,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '82 · 6 décembre 2026';
+    const APP_VERSION = '83 · 6 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6546,8 +6648,8 @@ ${trkpts}
       },
       {
         id: 'shelter', group: 'service', label: 'Abris', emoji: '🛖', color: '#78716c',
-        q: ['nwr["amenity"="shelter"]'],
-        match: (t) => t.amenity === 'shelter',
+        q: ['nwr["amenity"="shelter"]', 'nwr["tourism"~"^(alpine_hut|wilderness_hut)$"]'],
+        match: (t) => t.amenity === 'shelter' || /^(alpine_hut|wilderness_hut)$/.test(t.tourism || ''),
       },
       {
         id: 'playground', group: 'service', label: 'Aires de jeux', emoji: '🛝', color: '#e11d48',
@@ -8434,10 +8536,25 @@ ${trkpts}
         };
         let layers;
         if (base === 'vector') layers = vectorLayers(P, k, L);
-        else {
+        if (base === 'vector' && Mode.walk) {
+          // À pied : sentiers et chemins bien visibles, sans la mise en avant des pistes cyclables
+          layers = layers.filter((l) => !/^(cyc-ok|cyc-casing|cyc|cycfill-casing|cycfill|cyc-dash)$/.test(l.id));
+          const t = layers.find((l) => l.id === 'tr-track');
+          if (t) {
+            t.filter = ['match', ['get', 'class'], ['track', 'path'], true, false];
+            t.minzoom = 11;
+            t.paint = { 'line-color': DARK(theme) ? '#f0b37e' : theme === 'bw' ? '#000' : '#9a3412', 'line-width': W(k, 0.8, 1.8, 3.4), 'line-dasharray': [2, 1.2] };
+          }
+        }
+        if (base !== 'vector') {
           const R = RASTER[base] || RASTER.cyclosm;
           sources.raster = { type: 'raster', tiles: R.tiles, tileSize: 256, maxzoom: R.maxzoom, attribution: R.attribution };
           layers = [{ id: 'bg', type: 'background', paint: { 'background-color': P.bg } }, { id: 'raster', type: 'raster', source: 'raster', paint: rasterPaint(theme, AppState.contrast) }];
+        }
+        // À pied : le relief ombré, même en 2D
+        if (!threeD && Mode.walk && !off && !DARK(theme) && theme !== 'bw') {
+          sources['dem-shade'] = { ...dem };
+          layers.splice(1, 0, { id: 'hillshade', type: 'hillshade', source: 'dem-shade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#475569' } });
         }
         if (threeD) {
           sources.dem = dem;
@@ -8452,7 +8569,7 @@ ${trkpts}
         }
         // Itinéraires vélo balisés (EuroVelo, véloroutes) par-dessus le fond
         if (AppState.showBikeRoutes) {
-          sources.wmt = { type: 'raster', tiles: ['https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png'], tileSize: window.devicePixelRatio >= 2 ? 128 : 256, maxzoom: 18, attribution: 'Itinéraires © Waymarked Trails' };
+          sources.wmt = { type: 'raster', tiles: [`https://tile.waymarkedtrails.org/${Mode.walk ? 'hiking' : 'cycling'}/{z}/{x}/{y}.png`], tileSize: window.devicePixelRatio >= 2 ? 128 : 256, maxzoom: 18, attribution: 'Itinéraires © Waymarked Trails' };
           layers.push({ id: 'wmt', type: 'raster', source: 'wmt', paint: { 'raster-opacity': DARK(theme) ? 0.55 : 0.85 } });
         }
         layers.push(
@@ -8648,7 +8765,7 @@ ${trkpts}
           const t = d.svg.querySelector('text');
           const sign = extra < 0 ? '−' : '+';
           const km = Math.abs(extra) / 1000;
-          t.textContent = Math.abs(extra) < 50 ? '' : `${sign} ${km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)} km · ${sign} ${Math.max(1, Math.round(Math.abs(extra) / 4.2 / 60))} min`;
+          t.textContent = Math.abs(extra) < 50 ? '' : `${sign} ${km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)} km · ${sign} ${Math.max(1, Math.round(Math.abs(extra) / (Mode.walk ? 1.1 : 4.2) / 60))} min`;
           const left = x > r.width - 190;
           t.setAttribute('x', left ? x - 24 : x + 24);
           t.setAttribute('text-anchor', left ? 'end' : 'start');
@@ -8767,7 +8884,7 @@ ${trkpts}
         const fillCycle = async (force) => {
           const src = m.getSource('cycfill');
           const z = m.getZoom();
-          if (!src || z < 11.9 || z >= 14 || AppState.isGuiding) return;
+          if (!src || z < 11.9 || z >= 14 || AppState.isGuiding || Mode.walk) return;
           const bb = m.getBounds();
           const a = TileSource.tileXY(bb.getNorth(), bb.getWest(), 14), c = TileSource.tileXY(bb.getSouth(), bb.getEast(), 14);
           if ((c.x - a.x + 1) * (c.y - a.y + 1) > 150) return; // très grand écran : on n'insiste pas
@@ -9407,7 +9524,7 @@ ${trkpts}
         if (!r) return;
         if (r.pts.length < 2) return showToast('Cette sortie n’a pas de trace.', 'warning');
         const url = Share.rideLink(r, myName());
-        const text = `${r.name} — ${formatDistance(r.distance)} à vélo. Ouvre le lien pour le faire :`;
+        const text = `${r.name} — ${formatDistance(r.distance)} ${r.mode === 'pied' ? 'à pied' : 'à vélo'}. Ouvre le lien pour le faire :`;
         try {
           if (navigator.share) return await navigator.share({ title: r.name, text, url });
         } catch {
@@ -9628,7 +9745,7 @@ ${trkpts}
         autoNightTick();
         setInterval(autoNightTick, 300000);
       }
-      return { init, showFavs, addRecent, askFav, renderPages, takePending, showSummary, showGift, showCard, isNight, isPending: () => !!pending };
+      return { init, showFavs, addRecent, askFav, renderPages, takePending, showSummary, showGift, showCard, isNight, sunUT, isPending: () => !!pending };
     })();
 
     // « Rentrer » : vers Domicile s'il est enregistré, sinon vers le point de départ de la sortie
@@ -9682,7 +9799,7 @@ ${trkpts}
         if (!box) return;
         const cells = [
           [r ? formatDistance(r.distance) : P.distance ? formatDistance(P.distance) : '…', 'distance'],
-          [r ? formatDuration(r.duration) : '…', 'à vélo'],
+          [r ? formatDuration(r.duration) : '…', Mode.walk ? 'à pied' : 'à vélo'],
           [r ? `${r.ascent ?? 0} m` : '…', 'dénivelé'],
           [P.niveau || '–', 'niveau'],
         ];
@@ -10025,6 +10142,7 @@ ${trkpts}
             P.points = (P.etapes || []).filter((e) => e && isFinite(e.lat) && isFinite(e.lon));
             P.etapes = P.points.filter((e) => !e.passage);
             if (P.points.length < 2 || !P.etapes.length) throw new Error('fichier incomplet');
+            Mode.set(P.mode === 'pied', { save: false, recalc: false });
           } catch (e) {
             P = null;
             showToast(`Parcours « ${id} » introuvable ou incomplet.`, 'error', 5000);
@@ -10086,7 +10204,7 @@ ${trkpts}
       }
       function onStop() {
         const r = AppState.currentRoute, u = here();
-        if (!r || !u || !AppState.dest || Debug.isVirtual()) return;
+        if (!r || !u || !AppState.dest || Debug.isVirtual() || Mode.walk) return;
         if (AppState.lastSpokenThreshold === 'arrived' || haversineDistance(u.lat, u.lon, AppState.dest.lat, AppState.dest.lon) < 300) save(true);
         AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'park');
         refresh();
@@ -10348,7 +10466,7 @@ ${trkpts}
     const Back = (() => {
       const BIKE = 4.2; // m/s ≈ 15 km/h
       const MARGIN = 240; // attacher le vélo, trouver le quai
-      const bikeSec = (m) => (m * 1.3) / BIKE; // distance à vol d'oiseau → durée sur route
+      const bikeSec = (m) => (m * 1.3) / (Mode.walk ? 1.2 : BIKE); // distance à vol d'oiseau → durée sur route
       const el = () => document.getElementById('back-sheet');
       let token = 0;
       const ICO = {
@@ -10529,7 +10647,7 @@ ${trkpts}
                 return stationRow(s, lines);
               })
               .join('') +
-            (boards.some((b) => b.deps.some((d) => d.t < Date.now() + (bikeSec(b.s.d) + MARGIN) * 1000)) ? '<div class="bk-note">En gris : trop tôt pour y être à vélo.</div>' : '') +
+            (boards.some((b) => b.deps.some((d) => d.t < Date.now() + (bikeSec(b.s.d) + MARGIN) * 1000)) ? `<div class="bk-note">En gris : trop tôt pour y être ${Mode.walk ? 'à pied' : 'à vélo'}.</div>` : '') +
             links(u, home);
           bindStations(box);
         } catch (e) {
@@ -11094,7 +11212,7 @@ ${trkpts}
         }
         const url = link();
         try {
-          if (navigator.share) return await navigator.share({ title: 'Rouler ensemble', text: 'On roule ensemble : ouvre le lien pour voir où je suis, et partager ta position.', url });
+          if (navigator.share) return await navigator.share({ title: Mode.walk ? 'Marcher ensemble' : 'Rouler ensemble', text: (Mode.walk ? 'On marche ensemble' : 'On roule ensemble') + ' : ouvre le lien pour voir où je suis, et partager ta position.', url });
         } catch {
           return;
         }
@@ -11402,7 +11520,12 @@ ${trkpts}
     let leafletBikeRoutes = null;
     function updateLeafletBikeRoutes() {
       const lm = AppState.map;
-      if (!leafletBikeRoutes) leafletBikeRoutes = L.tileLayer('https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png', { maxZoom: 18, detectRetina: true, opacity: 0.85, attribution: 'Itinéraires © Waymarked Trails' });
+      const wmtKind = Mode.walk ? 'hiking' : 'cycling';
+      if (leafletBikeRoutes && leafletBikeRoutes._kind !== wmtKind) {
+        lm.removeLayer(leafletBikeRoutes);
+        leafletBikeRoutes = null;
+      }
+      if (!leafletBikeRoutes) (leafletBikeRoutes = L.tileLayer(`https://tile.waymarkedtrails.org/${wmtKind}/{z}/{x}/{y}.png`, { maxZoom: 18, detectRetina: true, opacity: 0.85, attribution: 'Itinéraires © Waymarked Trails' })), (leafletBikeRoutes._kind = wmtKind);
       const want = AppState.showBikeRoutes && !AppState.glOn && !isOfflineMode();
       if (want && !lm.hasLayer(leafletBikeRoutes)) leafletBikeRoutes.addTo(lm);
       if (!want && lm.hasLayer(leafletBikeRoutes)) lm.removeLayer(leafletBikeRoutes);
@@ -11843,6 +11966,11 @@ ${trkpts}
       if (!r) return;
       document.getElementById('home-dest').textContent = shortLabel(AppState.dest?.label);
       document.getElementById('home-dist').textContent = `${formatDistance(r.distance)} · ${formatDuration(r.duration)}`;
+      const sun = sunsetInfo(r), hs = document.getElementById('home-sun');
+      const sunTxt = !sun ? '' : sun.late ? `Coucher du soleil à ${sun.hm(sun.set)}, arrivée prévue à ${sun.hm(sun.arrive)} : vous finirez de nuit.` : !Mode.walk ? '' : sun.dark ? `Nuit tombée depuis ${sun.hm(sun.set)} : prenez une lampe.` : `Coucher du soleil à ${sun.hm(sun.set)}.`;
+      hs.textContent = sunTxt;
+      hs.classList.toggle('hidden', !sunTxt);
+      hs.style.color = sun && (sun.late || sun.dark) ? '#b45309' : '#64748b';
       updateTouristButton();
       const hp = document.getElementById('home-profile');
       hp.innerHTML = Profile.mini(r);
@@ -11905,8 +12033,10 @@ ${trkpts}
 
     function renderShortcuts() {
       const box = document.getElementById('home-shortcuts');
+      // À pied : sans les services vélo, avec abris et pique-nique
+      const list = Mode.walk ? [...new Set(['shelter', 'picnic', ...AppState.shortcuts])].filter((c) => !['repair', 'parking', 'charging'].includes(c)) : AppState.shortcuts;
       box.innerHTML =
-        AppState.shortcuts
+        list
           .filter((c) => POI_BY_ID[c])
           .map((c) => `<button data-sc="${c}" class="sc-tile ${AppState.poiCatFilter === c ? 'on' : ''}"><span class="sc-ico" style="--c:${POI_BY_ID[c].color}">${poiSvg(c, 26)}</span><span>${SHORT_LABEL[c] || POI_BY_ID[c].label}</span></button>`)
           .join('') +
@@ -12673,7 +12803,7 @@ ${trkpts}
 
       function start(auto = false) {
         if (rec) return;
-        rec = { id: newId(), startedAt: Date.now(), pts: [], dist: 0, auto };
+        rec = { id: newId(), startedAt: Date.now(), pts: [], dist: 0, auto, mode: Mode.walk ? 'pied' : undefined };
         if (!auto && 'geolocation' in navigator) {
           ownWatch = geoWatch((p) => updateUserGPSMarker(p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {});
           requestWakeLock();
@@ -12716,6 +12846,7 @@ ${trkpts}
           duration: r.pts[r.pts.length - 1][2],
           distance: Math.round(r.dist),
           pts: r.pts,
+          ...(r.mode ? { mode: r.mode } : {}),
           updatedAt: Date.now(),
         });
         save();
@@ -12906,6 +13037,7 @@ ${trkpts}
         const sc = JSON.parse(localStorage.getItem('abicyclette.shortcuts') || 'null');
         if (Array.isArray(sc)) AppState.shortcuts = sc;
       } catch {}
+      Mode.init();
       renderShortcuts();
       syncHomeChips();
       updateHome();

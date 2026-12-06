@@ -69,6 +69,9 @@
   details.q { margin-top: 14px; border: 1.5px dashed #d6d3d1; border-radius: 14px; padding: 10px 14px; }
   details.q summary { font-size: 14.5px; font-weight: 700; cursor: pointer; }
   .ans { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .ans input[type=radio] { width: 20px; height: 20px; accent-color: var(--pc); }
+  .seg2 { display: flex; gap: 4px; padding: 4px; background: #efede8; border-radius: 16px; }
+  .seg2 button { flex: 1; height: 42px; border-radius: 12px; font-size: 15px; font-weight: 800; color: var(--mut); }
+  .seg2 button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
   .swatches { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
   .swatches button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 2px #d6d3d1; }
   .swatches button.on { box-shadow: 0 0 0 3px var(--ink); }
@@ -118,6 +121,8 @@
 
     <div class="pane on" id="p-lieu">
       <p class="lead">Indiquez une ville ou un village : l’atelier propose les lieux connus des environs et trace la boucle tout seul. Vous gardez ce qui vous plaît.</p>
+      <label>Le circuit se fait</label>
+      <div class="seg2" id="seg-mode" role="group" aria-label="Le circuit se fait"><button data-m="velo" class="on">À vélo</button><button data-m="pied">À pied</button></div>
       <label for="q-ville">Ville ou village de départ</label>
       <div class="row"><input class="in" id="q-ville" placeholder="Chantilly, Senlis, Pierrefonds…" autocomplete="off"><button class="btn go" id="b-ville" style="flex:0 0 auto">Chercher</button></div>
       <div id="r-ville"></div>
@@ -186,7 +191,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const K_DRAFT = 'abicyclette.atelier.brouillon', K_PREVIEW = 'abicyclette.atelier.apercu';
   const COLORS = ['#0b7a55', '#1d4ed8', '#b45309', '#9d174d', '#1f2937'];
-  const blank = () => ({ id: '', titre: '', sousTitre: '', office: '', couleur: '#0b7a55', niveau: 'Facile', public: '', intro: '', boucle: true, fin: {}, etapes: [] });
+  const blank = () => ({ mode: 'velo', id: '', titre: '', sousTitre: '', office: '', couleur: '#0b7a55', niveau: 'Facile', public: '', intro: '', boucle: true, fin: {}, etapes: [] });
   let C = blank(), sel = -1, sugg = [], center = null, route = null, routeSeq = 0, manualOrder = false, markers = [], ghostMarkers = [];
 
   // ---------- Carte ----------
@@ -258,7 +263,7 @@
       sugg.forEach((p) => { p.on = !had && p.photo && k < n ? (k++, true) : C.etapes.some((e) => e.wikiId === p.wikiId); });
       if (!had) {
         C.etapes = sugg.filter((p) => p.on).map(fromSugg);
-        if (!C.titre) C.titre = `Balade à ${t.nom}`;
+        if (!C.titre) C.titre = `${C.mode === 'pied' ? 'Randonnée' : 'Balade'} à ${t.nom}`;
         if (!C.sousTitre) C.sousTitre = `Boucle autour de ${t.nom}`;
         manualOrder = false; order();
       }
@@ -396,10 +401,14 @@
     renderStats('Calcul du tracé…');
     const pts = E.concat(C.boucle ? [E[0]] : []).map((e) => `${e.lon.toFixed(6)},${e.lat.toFixed(6)}`).join('|');
     try {
-      const j = await getJson(`https://brouter.de/brouter?lonlats=${pts}&profile=trekking&alternativeidx=0&format=geojson`, 25000);
+      const walk = C.mode === 'pied';
+      const get = (profile) => getJson(`https://brouter.de/brouter?lonlats=${pts}&profile=${profile}&alternativeidx=0&format=geojson`, 25000);
+      const j = walk ? await get('hiking-mountain').catch(() => get('shortest')) : await get('trekking');
       if (my !== routeSeq) return;
       const f = j.features[0], pr = f.properties;
-      route = { coords: f.geometry.coordinates.map((c) => [+c[1].toFixed(5), +c[0].toFixed(5)]), distance: +pr['track-length'] || 0, ascent: Math.round(+pr['filtered ascend'] || 0), duration: +pr['total-time'] || 0 };
+      const distance = +pr['track-length'] || 0, ascent = Math.round(+pr['filtered ascend'] || 0);
+      // À pied : 4 km/h, plus une heure par 300 m de montée
+      route = { coords: f.geometry.coordinates.map((c) => [+c[1].toFixed(5), +c[0].toFixed(5)]), distance, ascent, duration: walk ? distance / (4000 / 3600) + ascent * 12 : +pr['total-time'] || 0 };
       drawRoute(); renderStats(); renderCheck();
     } catch { if (my !== routeSeq) return; route = null; drawRoute(); renderStats('', true); }
   }
@@ -416,6 +425,7 @@
     document.querySelectorAll('[data-k]').forEach((i) => (i.value = C[i.dataset.k] || ''));
     document.querySelectorAll('[data-f]').forEach((i) => (i.value = (C.fin || {})[i.dataset.f] || ''));
     $('c-boucle').checked = C.boucle !== false;
+    document.querySelectorAll('#seg-mode [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === (C.mode || 'velo')));
     $('swatches').innerHTML = COLORS.map((c) => `<button data-c="${c}" style="background:${c}" class="${c === C.couleur ? 'on' : ''}" aria-label="Couleur ${c}"></button>`).join('') + `<input type="color" value="${esc(C.couleur)}" aria-label="Autre couleur">`;
     document.documentElement.style.setProperty('--pc', C.couleur);
   }
@@ -424,6 +434,7 @@
     save(); renderCheck(); });
   $('swatches').addEventListener('click', (ev) => { const c = ev.target.closest('[data-c]')?.dataset.c; if (c) setColor(c); });
   function setColor(c) { C.couleur = c; renderTexts(); drawRoute(); save(); }
+  $('seg-mode').addEventListener('click', (e) => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m || m === C.mode) return; C.mode = m; renderTexts(); reroute(); });
   $('c-boucle').addEventListener('change', (e) => { C.boucle = e.target.checked; reroute(); });
   const slug = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const ident = () => slug($('i-id').value) || slug(C.titre) || 'circuit';
@@ -454,6 +465,7 @@
     if (out.etapes.some((e) => e.source === 'wikipedia')) out.mention = 'Certains textes sont adaptés de Wikipédia (licence CC BY-SA).';
     if (route) { const step = Math.ceil(route.coords.length / 1500); out.trace = route.coords.filter((_, i) => i % step === 0 || i === route.coords.length - 1); out.distance = Math.round(route.distance); }
     if (out.fin && !Object.values(out.fin).some(Boolean)) delete out.fin;
+    if (out.mode !== 'pied') delete out.mode;
     return out;
   }
   function save() { try { localStorage.setItem(K_DRAFT, JSON.stringify({ C, center, manualOrder })); } catch { /* photos trop lourdes pour le brouillon : on continue */ } }
