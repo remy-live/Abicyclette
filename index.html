@@ -1084,8 +1084,9 @@
       <button id="btn-hud-display" data-hudmore aria-label="Affichage : style de carte, contraste, 2D ou 3D" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
       <button id="btn-hud-home" aria-label="Rentrer" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></button>
       <button id="btn-hud-photo" aria-label="Prendre une photo" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="btn-hud-blocked" data-hudmore aria-label="Signaler un passage bloqué et recalculer" class="glass-panel h-14 px-4 rounded-2xl flex items-center justify-center gap-2 text-slate-800 text-sm font-extrabold"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7 12h10"/></svg>Bloqué</button>
       <button id="btn-hud-onroute" data-hudmore aria-label="Chercher sur mon trajet" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <button id="btn-hud-more" aria-label="Plus : boussole, affichage, chercher sur le trajet" aria-expanded="false" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 text-2xl font-extrabold leading-none">⋯</button>
+      <button id="btn-hud-more" aria-label="Plus : boussole, affichage, passage bloqué, chercher sur le trajet" aria-expanded="false" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 text-2xl font-extrabold leading-none">⋯</button>
       <button id="btn-hud-pause" class="hidden h-14 px-4 rounded-2xl bg-amber-500 text-white text-sm font-extrabold items-center gap-2 shadow-lg">⏸ Pause</button>
       <button id="btn-hud-recenter" aria-label="Recentrer sur ma position" class="hidden h-14 px-4 rounded-2xl bg-sky-600 text-white text-sm font-extrabold items-center gap-2 shadow-lg"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Recentrer</button>
       <button id="btn-hud-visits" aria-label="Annoncer les lieux à voir" aria-pressed="false" class="hidden glass-panel w-14 h-14 rounded-2xl items-center justify-center text-slate-400">
@@ -2183,6 +2184,7 @@
       // Guidage avancé
       guidanceStepIdx: 1,
       offRouteCount: 0,
+      nogos: [], // passages signalés bloqués pendant ce trajet : { lat, lon, r }
       lastRerouteAt: 0,
       lastGuidanceRenderAt: 0,
       lastHeading: null,
@@ -3259,6 +3261,14 @@
       // « Pistes d'abord » : profil BRouter « safety » (évite le trafic), sauf en VTT
       const wanted = AppState.family ? 'safety' : AppState.selectedProfile === 'mtb' ? 'mtb' : AppState.avoidRough ? 'fastbike' : AppState.preferCycleways ? 'safety' : AppState.selectedProfile;
       const tryProfile = async (profile) => {
+        if (opts.behind) {
+          // Recalcul en roulant : on préfère repartir vers l'avant (zone derrière soi interdite),
+          // sauf si cela rallonge de plus de 2 km : là, le demi-tour reste le bon choix
+          const [fwd, any] = await Promise.allSettled([fetchBRouterRoute(points, profile, 0, [opts.behind]), fetchBRouterRoute(points, profile, 0)]);
+          const f = fwd.status === 'fulfilled' ? fwd.value : null, n = any.status === 'fulfilled' ? any.value : null;
+          if (f && n) Debug.log(`vers l'avant ${Math.round(f.distance)} m, demi-tour ${Math.round(n.distance)} m`);
+          return f && (!n || f.distance <= n.distance + 2000) ? [f] : n ? [n] : [];
+        }
         const settled = await Promise.allSettled(
           Array.from({ length: altCount }, (_, idx) => fetchBRouterRoute(points, profile, idx))
         );
@@ -3334,9 +3344,11 @@
       return kept;
     }
 
-    async function fetchBRouterRoute(points, profile, altIdx = 0) {
+    async function fetchBRouterRoute(points, profile, altIdx = 0, extraNogos = []) {
       const lonlats = points.map((p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join('|');
-      const url = `https://brouter.de/brouter?lonlats=${lonlats}&profile=${profile}&alternativeidx=${altIdx}&format=geojson`;
+      // Zones à éviter : passages signalés bloqués, et (en recalcul) la route juste derrière soi
+      const nogos = AppState.nogos.concat(extraNogos).map((n) => `${n.lon.toFixed(6)},${n.lat.toFixed(6)},${Math.round(n.r)}`).join('|');
+      const url = `https://brouter.de/brouter?lonlats=${lonlats}&profile=${profile}&alternativeidx=${altIdx}&format=geojson${nogos ? `&nogos=${nogos}` : ''}`;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 16000);
       const res = await fetch(url, { signal: controller.signal });
@@ -4011,6 +4023,32 @@
     // Une étape « passer devant » est calculée sur la route, mais affichée sur le lieu lui-même
     const viaPos = (v) => (v.poiLat != null && !v.visit ? { lat: v.poiLat, lon: v.poiLon } : v);
     // Point du tracé à une distance donnée depuis le départ
+    // Point à « dist » mètres dans la direction « bearing » (degrés)
+    function movePoint(lat, lon, bearing, dist) {
+      const b = (bearing * Math.PI) / 180;
+      return [lat + (dist * Math.cos(b)) / 111320, lon + (dist * Math.sin(b)) / (111320 * Math.cos((lat * Math.PI) / 180))];
+    }
+    // « Bloqué » : le passage devant est fermé (travaux, barrière, inondation…) → on l'évite jusqu'à la fin du trajet
+    function reportBlocked() {
+      const u = AppState.lastFix || AppState.userPos, route = AppState.currentRoute;
+      if (!AppState.isGuiding || !u || !route) return;
+      if (isOfflineMode()) return showToast('Hors ligne : impossible de recalculer.', 'warning');
+      const lat = u.lat ?? u.coords?.latitude, lon = u.lon ?? u.coords?.longitude;
+      if (lat == null) return;
+      const snap = snapToRoute(lat, lon, route);
+      route.cumDist = route.cumDist || computeCumDist(route.coords);
+      const p = pointAlong(route, Math.min(snap.along + 100, route.cumDist[route.cumDist.length - 1]));
+      AppState.nogos.push({ lat: p[0], lon: p[1], r: 70 });
+      AppState.lastRerouteAt = Date.now();
+      AppState.offRouteCount = 0;
+      Debug.log(`bloqué : zone évitée à 100 m (${AppState.nogos.length})`);
+      speakFrench(voiceQuiet() ? 'Recalcul.' : 'Passage bloqué. Je cherche un autre chemin.');
+      showToast('Passage bloqué : recherche d’un autre chemin…', 'warning', 3500);
+      AppState.vias = AppState.vias.filter((v) => snapToRoute(v.lat, v.lon, route).along > snap.along);
+      renderVias();
+      setRouteOrigin(lat, lon, 'Ma position GPS');
+      calculateBikeRoute({ single: true, keepView: true });
+    }
     function pointAlong(route, along) {
       const cd = route.cumDist;
       let i = 1;
@@ -4518,6 +4556,7 @@
       AppState.paused = false;
       AppState.lastGuidedLoad = null;
       AppState.firstFix = true;
+      AppState.nogos = [];
       AppState.lastFix = null;
       // Si le GPS ne donne plus de nouvelle position (arrêté, ordinateur…), on relit la dernière toutes les 4 s
       clearInterval(AppState.fixTicker);
@@ -4557,6 +4596,7 @@
 
     function stopLiveGuidance() {
       AppState.isGuiding = false;
+      AppState.nogos = [];
       clearInterval(AppState.fixTicker);
       if (AppState.paused) togglePause();
       showPauseButton(false);
@@ -4788,7 +4828,10 @@
         AppState.vias = AppState.vias.filter((v) => snapToRoute(v.lat, v.lon, route).along > snap.along);
         renderVias();
         setRouteOrigin(lat, lon, 'Ma position GPS');
-        calculateBikeRoute({ single: true, keepView: true });
+        // En roulant : on interdit la route juste derrière soi, pour ne pas se voir proposer un demi-tour
+        const hd = AppState.lastHeading;
+        const behind = !startFar && hd != null && (speedMs || 0) > 1.5 ? (() => { const p = movePoint(lat, lon, (hd + 180) % 360, 60); return { lat: p[0], lon: p[1], r: 40 }; })() : null;
+        calculateBikeRoute({ single: true, keepView: true, behind });
         return;
       }
 
@@ -5639,7 +5682,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '81 · 6 décembre 2026';
+    const APP_VERSION = '82 · 6 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -12456,6 +12499,7 @@ ${trkpts}
         })
       );
       document.getElementById('btn-hud-onroute').addEventListener('click', openRouteSearch);
+      document.getElementById('btn-hud-blocked').addEventListener('click', reportBlocked);
       document.getElementById('btn-hud-display').addEventListener('click', () => document.getElementById('btn-display').click());
     }
 
