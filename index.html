@@ -438,6 +438,7 @@
     body.walk-mode .mode-sw button[aria-pressed="true"] { background: #9a3412; }
     body.night-mode .mode-sw button, body.noir-mode .mode-sw button { color: #cbd5e1; }
     body.bw-mode .mode-sw button[aria-pressed="true"], body.noir-mode .mode-sw button[aria-pressed="true"] { background: #000; color: #fff; outline: 2px solid #fff; }
+    body:not(.walk-mode) .walk-only { display: none !important; }
     body.walk-mode #chip-pistes, body.walk-mode #profile-grid, body.walk-mode #btn-route-prefs { display: none !important; }
     #btn-stop-guidance.stop-armed { outline: 4px solid #fbbf24; outline-offset: 2px; white-space: nowrap; }
     .hm-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 11.5px; font-weight: 700; color: #475569; }
@@ -1012,6 +1013,16 @@
     .pc-office { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: rgba(255,255,255,.92); color: #1c1917; padding: 6px 12px; border-radius: 99px; }
     .pc-hero h1 { font-family: 'Fraunces', Georgia, serif; font-size: 34px; font-weight: 700; line-height: 1.05; margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
     .pc-hero p { margin: 6px 0 0; font-size: 16px; font-weight: 600; opacity: .95; }
+    .pc-lang { position: absolute; top: 68px; right: 14px; z-index: 3; display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.92); }
+    .pc-lang button { height: 34px; padding: 0 12px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #57534e; }
+    .pc-lang button[aria-pressed="true"] { background: var(--pc); color: #fff; }
+    .pc-badges { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 0; }
+    .pc-badges span { font-size: 13.5px; font-weight: 800; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--pc) 12%, #fff); color: var(--pc); }
+    .pc-locked .pc-thumb { background: repeating-linear-gradient(45deg, #e7e5e4 0 8px, #f5f5f4 8px 16px) !important; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #a8a29e; }
+    .pc-locked b { color: #78716c; }
+    .pc-coin { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: #f59e0b; color: #fde68a; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+    .ps-next:disabled { opacity: .4; }
+    .pv-medal { width: 64px; height: 64px; flex: 0 0 auto; }
     .pc-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 16px 16px 4px; }
     .pc-chips div { background: #fff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 10px 6px; text-align: center; }
     .pc-chips b { display: block; font-family: 'Fraunces', Georgia, serif; font-size: 19px; font-weight: 700; color: var(--pc); line-height: 1.1; }
@@ -1434,6 +1445,10 @@
           <button data-profile="mtb" class="profile-btn seg">VTT</button>
         </div>
 
+        <label class="dp-row walk-only rounded-2xl bg-white border border-slate-200" style="padding:10px 14px">
+          <span>Poussette ou fauteuil<small>trajet sans marches, sur des chemins roulants autant que possible</small></span>
+          <input id="toggle-accessible" type="checkbox" class="dp-switch" />
+        </label>
         <button id="btn-route-prefs" class="w-full text-[13px] font-bold text-slate-500 underline -mt-2">Famille, pistes cyclables, chemins : préférences ›</button>
         <button id="btn-calculate-route" class="pp-main bg-emerald-600 hover:bg-emerald-700 text-white"><span>Calculer l'itinéraire</span></button>
 
@@ -1645,7 +1660,7 @@
             <details class="hp"><summary>Sans réseau</summary><p>Avant de partir, touchez ⬇ sous le trajet : carte et trajet sont gardés dans le téléphone, le guidage marche hors ligne (sans recalcul).</p></details>
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
             <details class="hp"><summary>Parcours préparés</summary><p>Un lien du type <b>…/?parcours=chantilly</b> ouvre un circuit tout prêt : présentation, étapes avec photo et commentaire, guidage. « Visite virtuelle » le fait défiler sans bouger de chez soi.</p></details>
-            <details class="hp"><summary>À pied</summary><p>L’interrupteur en haut, à côté de la recherche : vélo ou randonneur. À pied : sentiers et relief sur la carte, GR et PR balisés (touchez-en un pour le suivre), durées à la marche, alerte (voix et vibration) si vous quittez le chemin, heure du coucher du soleil. Lieux, sorties et réglages restent les mêmes.</p></details>
+            <details class="hp"><summary>À pied</summary><p>L’interrupteur en haut, à côté de la recherche : vélo ou randonneur. À pied : sentiers et relief sur la carte, GR et PR balisés (touchez-en un pour le suivre), durées à la marche, alerte (voix et vibration) si vous quittez le chemin, heure du coucher du soleil. Au départ d’une rando, la voiture est notée (Rentrer → Ma voiture) et l’appli propose de prévenir un proche ; à l’arrivée, de dire que tout va bien. Option « Poussette ou fauteuil » dans la page Itinéraire. Les sorties à pied sont comptées à part.</p></details>
             <details class="hp"><summary>Rouler ensemble</summary><p>Affichage → <b>Rouler ensemble</b> : envoyez le lien à vos amis. En l’ouvrant, ils vous voient ; s’ils touchent « Partager ma position aussi », chacun voit l’autre. Ça s’arrête seul après 4 h, ou avec « Arrêter ».</p></details>
             <details class="hp"><summary>Mon vélo</summary><p>À l’arrivée d’un guidage, l’appli note où vous avez garé votre vélo (et vous signale les parkings vélo proches). Pour le retrouver : <b>Rentrer → Mon vélo</b>.</p></details>
             <details class="hp"><summary>Suivre une véloroute</summary><p>Touchez un trait violet sur la carte : la fiche de la véloroute s’ouvre, puis <b>Suivre</b> et <b>Démarrer</b>. Une très longue véloroute se suit depuis le point touché, dans le sens de votre choix.</p></details>
@@ -2198,7 +2213,8 @@
       // Guidage avancé
       guidanceStepIdx: 1,
       offRouteCount: 0,
-      nogos: [], // passages signalés bloqués pendant ce trajet : { lat, lon, r }
+      nogos: [],
+      accessible: false, // à pied : poussette ou fauteuil (évite les marches) // passages signalés bloqués pendant ce trajet : { lat, lon, r }
       lastRerouteAt: 0,
       lastGuidanceRenderAt: 0,
       lastHeading: null,
@@ -2245,6 +2261,8 @@
     // -------------------------------------------------------------------------
     const WALK_TOURS = [4, 8, 12], BIKE_TOURS = [15, 30, 45];
     // À pied : 4 km/h, plus une heure par 300 m de montée
+    // Une sortie appartient au mode où elle a été faite (les anciennes : à vélo)
+    const sameMode = (r) => (r.mode === 'pied') === Mode.walk;
     const walkTime = (distance, ascent) => Math.round(distance / (4000 / 3600) + (ascent || 0) * 12);
     const Mode = {
       walk: false,
@@ -2285,6 +2303,8 @@
         if (k >= 0) AppState.tourKm = to[k];
         try {
           renderShortcuts();
+          Rides.render();
+          Bike.refresh();
           updateLeafletBikeRoutes();
           if (AppState.glOn) Map3D.applyStyle();
         } catch {}
@@ -3345,7 +3365,7 @@
       const altCount = opts.single ? 1 : 4; // BRouter donne jusqu'à 4 variantes ; certaines se ressemblent
 
       // « Pistes d'abord » : profil BRouter « safety » (évite le trafic), sauf en VTT
-      const wanted = Mode.walk ? 'hiking-mountain' : AppState.family ? 'safety' : AppState.selectedProfile === 'mtb' ? 'mtb' : AppState.avoidRough ? 'fastbike' : AppState.preferCycleways ? 'safety' : AppState.selectedProfile;
+      const wanted = Mode.walk ? (AppState.accessible ? 'trekking' : 'hiking-mountain') : AppState.family ? 'safety' : AppState.selectedProfile === 'mtb' ? 'mtb' : AppState.avoidRough ? 'fastbike' : AppState.preferCycleways ? 'safety' : AppState.selectedProfile;
       const tryProfile = async (profile) => {
         if (opts.behind) {
           // Recalcul en roulant : on préfère repartir vers l'avant (zone derrière soi interdite),
@@ -3470,6 +3490,7 @@
         cycleShare: Mode.walk ? null : cycleShareFromMessages(props.messages),
         roughShare: Mode.walk ? null : cycleShareFromMessages(props.messages, ROUGH_RE),
         surf: Mode.walk ? [] : surfaceSegments(props.messages),
+        stairs: Mode.walk ? stairsCount(props.messages) : 0,
         ascent: asc,
         descent,
         steps,
@@ -3502,6 +3523,19 @@
     // Part du trajet sur piste / voie cyclable (colonne WayTags des messages BRouter)
     // Chemins non revêtus : terre, gravier, herbe… ou piste agricole sans revêtement indiqué
     const ROUGH_RE = /surface=(unpaved|gravel|fine_gravel|dirt|earth|ground|grass|sand|mud|pebblestone|compacted|woodchips)|highway=track(?!.*surface=(asphalt|paved|concrete|paving_stones))/;
+    // Passages avec marches (escaliers) le long du trajet
+    function stairsCount(messages) {
+      if (!Array.isArray(messages) || messages.length < 2) return 0;
+      const iT = messages[0].indexOf('WayTags');
+      if (iT < 0) return 0;
+      let n = 0, prev = false;
+      for (let i = 1; i < messages.length; i++) {
+        const st = /highway=steps/.test(messages[i][iT] || '');
+        if (st && !prev) n++;
+        prev = st;
+      }
+      return n;
+    }
     function cycleShareFromMessages(messages, re0) {
       if (!Array.isArray(messages) || messages.length < 2) return null;
       const head = messages[0];
@@ -3856,7 +3890,7 @@
 
     // compact (carte) : durée, distance, pistes ; un seul avertissement, le plus gênant. Détail complet dans la page Itinéraire.
     function altCardsHtml(alts, compact) {
-      const warn = (a) => (a.roughShare >= 15 ? `${a.roughShare} % chemin` : a.maxGrade >= 8 ? `côte à ${a.maxGrade} %` : '');
+      const warn = (a) => (a.stairs ? `${a.stairs} passage${a.stairs > 1 ? 's' : ''} à marches` : a.roughShare >= 15 ? `${a.roughShare} % chemin` : a.maxGrade >= 8 ? `côte à ${a.maxGrade} %` : '');
       if (compact)
         return alts
           .map(
@@ -4459,13 +4493,13 @@
     // -------------------------------------------------------------------------
     // kind 'info' : annonce secondaire (eau, lieu à voir…) — tue en voix discrète
     const voiceQuiet = () => localStorage.getItem('abicyclette.voiceMode') === 'quiet';
-    function speakFrench(text, kind) {
+    function speakFrench(text, kind, lang) {
       if (!AppState.voiceEnabled || !('speechSynthesis' in window)) return;
       if (kind === 'info' && voiceQuiet()) return;
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'fr-FR';
+        utterance.lang = lang || 'fr-FR';
         utterance.rate = 1.03;
         window.speechSynthesis.speak(utterance);
       } catch (e) {
@@ -4671,6 +4705,7 @@
       Battery.check(AppState.currentRoute);
       Bike.onStart();
       AppState.offWarned = false;
+      Safe.onStart(AppState.currentRoute);
       const sun = sunsetInfo(AppState.currentRoute);
       if (sun?.late && !Debug.isVirtual()) setTimeout(() => speakFrench(`Attention : le soleil se couche à ${sun.hm(sun.set).replace(' h ', ' heures ')}, avant votre arrivée.`), 4000);
       tipOnce('overview', 'Astuce : touchez le bandeau du bas pour voir tout le trajet et vos étapes.', 6000);
@@ -4710,6 +4745,7 @@
       Live.stop();
       Battery.reset();
       Bike.onStop();
+      Safe.onStop();
       Parcours.onStop();
       LockInfo.stop();
       if (doneRide) Extras.showSummary(doneRide);
@@ -4937,6 +4973,7 @@
 
       try {
         stopAnnounceTick(route, snap);
+        Safe.tick();
       } catch {}
 
       if (AppState.offRouteCount >= 3 && isOfflineMode() && Date.now() - AppState.lastRerouteAt > 60000) {
@@ -5784,7 +5821,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '83 · 6 décembre 2026';
+    const APP_VERSION = '84 · 6 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6733,6 +6770,7 @@ ${trkpts}
       water: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
       star: '<path d="M12 3l2.7 5.8 6.3.6-4.8 4.2 1.4 6.2L12 16.7 6.4 19.8l1.4-6.2L3 9.4l6.3-.6z"/>',
       bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5M9 8h3l4 8M14 5h3"/>',
+      car: '<path d="M3 16v-4l2.5-5h13l2.5 5v4z"/><path d="M3 12h18"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>',
     };
     // Icône « pure » pour Leaflet : trait de couleur + liseré (couleurs selon le style, via CSS)
     function pureIconHtml(paths, color, size = 30) {
@@ -8673,6 +8711,7 @@ ${trkpts}
         const jobs = POI_CATEGORIES.map(async (c) => (iconImages['ico-' + c.id] = await drawIcon(POI_ICONS[c.id], c.color)));
         jobs.push((async () => (iconImages['ico-water'] = await drawIcon(PURE_EXTRA.water, '#0284c7')))());
         jobs.push((async () => (iconImages['ico-mybike'] = await drawIcon(PURE_EXTRA.bike, '#e11d48')))());
+        jobs.push((async () => (iconImages['ico-mycar'] = await drawIcon(PURE_EXTRA.car, '#e11d48')))());
         Object.entries(PLACE_CATS).forEach(([id, pc]) => jobs.push((async () => (iconImages['ico-place-' + id] = await drawIcon(PURE_EXTRA.star, pc.color)))()));
         await Promise.all(jobs);
         iconKey = key;
@@ -9465,7 +9504,7 @@ ${trkpts}
         if ((c.notes || []).length || c.url) {
           const d = document.createElement('div');
           d.style.cssText = 'grid-column:1/-1;font-size:14px;line-height:1.45;color:#334155';
-          d.innerHTML = (c.notes || []).map((l) => `<p style="margin:2px 0">${escapeHtml(l)}</p>`).join('') + (c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener" style="color:#0369a1;font-weight:700">Site de la véloroute ↗</a>` : '');
+          d.innerHTML = (c.notes || []).map((l) => `<p style="margin:2px 0">${escapeHtml(l)}</p>`).join('') + (c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener" style="color:#0369a1;font-weight:700">${Mode.walk ? 'Site du sentier' : 'Site de la véloroute'} ↗</a>` : '');
           grid.appendChild(d);
         }
         (c.list || []).forEach((it) => {
@@ -9605,7 +9644,7 @@ ${trkpts}
         const now = new Date();
         const of = (d) => {
           const a = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), b = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-          return Rides.all().filter((r) => !r.deleted && r.startedAt >= a && r.startedAt < b);
+          return Rides.all().filter((r) => !r.deleted && sameMode(r) && r.startedAt >= a && r.startedAt < b);
         };
         let d = now, rides = of(now);
         if (now.getDate() <= 7 || !rides.length) {
@@ -9616,9 +9655,9 @@ ${trkpts}
         const km = rides.reduce((a, r) => a + r.distance, 0) / 1000;
         const sec = rides.reduce((a, r) => a + r.duration, 0);
         const month = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-        const blob = await card(month.charAt(0).toUpperCase() + month.slice(1), 'Mon mois à vélo',
-          [[`${Math.round(km)} km`, 'parcourus'], [String(rides.length), rides.length > 1 ? 'sorties' : 'sortie'], [formatDuration(sec), 'en selle']], rides.map((r) => r.pts).filter((p) => p.length > 1));
-        giveFile(new File([blob], 'a-bicyclette-mois.jpg', { type: 'image/jpeg' }), `${month} : ${Math.round(km)} km à vélo en ${plur(rides.length, 'sortie', 'sorties')}.`);
+        const blob = await card(month.charAt(0).toUpperCase() + month.slice(1), Mode.walk ? 'Mon mois à pied' : 'Mon mois à vélo',
+          [[`${Math.round(km)} km`, 'parcourus'], [String(rides.length), Mode.walk ? (rides.length > 1 ? 'randos' : 'rando') : rides.length > 1 ? 'sorties' : 'sortie'], [formatDuration(sec), Mode.walk ? 'de marche' : 'en selle']], rides.map((r) => r.pts).filter((p) => p.length > 1));
+        giveFile(new File([blob], 'a-bicyclette-mois.jpg', { type: 'image/jpeg' }), `${month} : ${Math.round(km)} km ${Mode.walk ? 'à pied' : 'à vélo'} en ${plur(rides.length, Mode.walk ? 'rando' : 'sortie', Mode.walk ? 'randos' : 'sorties')}.`);
       }
       // Sauvegarde dans un fichier (à ranger dans son cloud) ; jamais les jetons
       const secret = (k) => /token|\.key$/.test(k);
@@ -9792,53 +9831,88 @@ ${trkpts}
       }
       const bg = (node, e) => e && photo(e).then((ph) => ph && node.isConnected && (node.style.backgroundImage = cssUrl(ph.img)));
       const cover = () => P.etapes[Math.min(P.couverture ?? 3, P.etapes.length - 1)];
+      // Anglais : textes traduits dans le fichier (P.en, e.en) ; l'interface du circuit suit
+      let lang = 'fr';
+      const EN = {
+        'étapes': 'stops', 'Démarrer': 'Start', 'Visite virtuelle': 'Virtual tour', 'Étape': 'Stop', 'Le saviez-vous ?': 'Did you know?',
+        'À vous de jouer': 'Your turn', 'Écouter': 'Listen', 'Fermer': 'Close', 'Suivante ›': 'Next ›', 'Terminer': 'Finish',
+        'Bravo, bonne réponse !': 'Well done, that’s right!', 'Raté : la bonne réponse est en vert.': 'Not quite: the right answer is in green.',
+        'Revoir le circuit': 'See the tour again', 'En savoir plus': 'Find out more', 'Bravo, vous êtes arrivé !': 'Well done, you made it!',
+        'distance': 'distance', 'à pied': 'on foot', 'à vélo': 'by bike', 'dénivelé': 'climb', 'niveau': 'level', 'Facile': 'Easy', 'Moyen': 'Medium', 'Sportif': 'Hard',
+        'Sans faute !': 'Perfect score!', 'Bien joué !': 'Well played!', 'Le jeu reste à faire': 'The game is still to play',
+        'Chasse au trésor': 'Treasure hunt', 'À découvrir': 'To be discovered', 'Répondez à la question de l’étape précédente pour la découvrir.': 'Answer the question at the previous stop to reveal it.',
+        'Essaie encore !': 'Try again!', 'Trésor trouvé !': 'Treasure found!', 'pièces d’or': 'gold coins', 'Étape suivante débloquée': 'Next stop unlocked',
+        'Accessible poussette': 'Pushchair friendly', 'Voir la carte': 'See the map',
+      };
+      const t = (fr) => (lang === 'en' && EN[fr]) || fr;
+      const tx = (o, k) => (lang === 'en' && o?.en?.[k]) || o?.[k] || '';
+      const txFin = (k) => (lang === 'en' && P.en?.fin?.[k]) || P.fin?.[k] || '';
+      const txQuiz = (e) => (lang === 'en' && e.en?.quiz?.question ? { ...e.quiz, ...e.en.quiz } : e.quiz);
+      const hasEn = () => !!(P?.en && (P.en.titre || P.en.intro));
+      const voiceLang = () => (lang === 'en' ? 'en-GB' : undefined);
+      // Chasse au trésor : une étape se découvre en répondant juste à la question de la précédente
+      const hunt = () => P?.jeu === 'tresor';
+      let unlocked = 1;
+      const locked = (i) => hunt() && i >= unlocked;
+      const coins = {};
 
       function chips() {
         const r = AppState.currentRoute;
         const box = el('pc-chips');
         if (!box) return;
         const cells = [
-          [r ? formatDistance(r.distance) : P.distance ? formatDistance(P.distance) : '…', 'distance'],
-          [r ? formatDuration(r.duration) : '…', Mode.walk ? 'à pied' : 'à vélo'],
-          [r ? `${r.ascent ?? 0} m` : '…', 'dénivelé'],
-          [P.niveau || '–', 'niveau'],
+          [r ? formatDistance(r.distance) : P.distance ? formatDistance(P.distance) : '…', t('distance')],
+          [r ? formatDuration(r.duration) : '…', t(Mode.walk ? 'à pied' : 'à vélo')],
+          [r ? `${r.ascent ?? 0} m` : '…', t('dénivelé')],
+          [t(P.niveau || '–'), t('niveau')],
         ];
-        box.innerHTML = cells.map(([v, l]) => `<div><b>${escapeHtml(v)}</b><span>${l}</span></div>`).join('');
+        box.innerHTML = cells.map(([v, l]) => `<div><b>${escapeHtml(v)}</b><span>${escapeHtml(l)}</span></div>`).join('');
       }
       function intro() {
         const box = el('pc-intro');
         const top = box.scrollTop;
         box.innerHTML = `<div class="pc-card" style="--pc:${col()}">
-          <button class="pc-x" data-pc="map" aria-label="Voir la carte">✕</button>
-          <div class="pc-hero" id="pc-hero"><span class="pc-office">${escapeHtml(P.office || 'Parcours')}</span><div><h1>${escapeHtml(P.titre)}</h1><p>${escapeHtml(P.sousTitre || '')}</p></div></div>
+          <button class="pc-x" data-pc="map" aria-label="${t('Voir la carte')}">✕</button>
+          ${hasEn() ? `<div class="pc-lang" role="group" aria-label="Langue / Language"><button data-lang="fr" aria-pressed="${lang === 'fr'}">FR</button><button data-lang="en" aria-pressed="${lang === 'en'}">EN</button></div>` : ''}
+          <div class="pc-hero" id="pc-hero"><span class="pc-office">${escapeHtml(P.office || 'Parcours')}</span><div><h1>${escapeHtml(tx(P, 'titre'))}</h1><p>${escapeHtml(tx(P, 'sousTitre'))}</p></div></div>
           <div class="pc-chips" id="pc-chips"></div>
-          <div class="pc-text">${escapeHtml(P.intro || '')}${P.public ? `<br><b>${escapeHtml(P.public)}</b>` : ''}</div>
-          <div class="pc-h2">${P.etapes.length} étapes</div>
-          <div class="pc-steps">${P.etapes.map((e, i) => `<button class="pc-step" data-step="${i}"><span class="pc-thumb"><span class="pc-num">${i + 1}</span></span><span><b>${escapeHtml(e.nom)}</b><small>${escapeHtml(e.texte || '')}</small></span></button>`).join('')}</div>
+          ${hunt() || P.accessible ? `<div class="pc-badges">${hunt() ? `<span>🗝 ${t('Chasse au trésor')}</span>` : ''}${P.accessible ? `<span>♿ ${t('Accessible poussette')}</span>` : ''}</div>` : ''}
+          <div class="pc-text">${escapeHtml(tx(P, 'intro'))}${P.public ? `<br><b>${escapeHtml(tx(P, 'public'))}</b>` : ''}</div>
+          <div class="pc-h2">${P.etapes.length} ${t('étapes')}</div>
+          <div class="pc-steps">${P.etapes.map((e, i) => locked(i)
+            ? `<button class="pc-step pc-locked" data-step="${i}"><span class="pc-thumb"><span class="pc-num">${i + 1}</span>?</span><span><b>${t('À découvrir')}</b><small>${t('Répondez à la question de l’étape précédente pour la découvrir.')}</small></span></button>`
+            : `<button class="pc-step" data-step="${i}"><span class="pc-thumb"><span class="pc-num">${i + 1}</span>${coins[i] ? '<span class="pc-coin">●</span>' : ''}</span><span><b>${escapeHtml(tx(e, 'nom'))}</b><small>${escapeHtml(tx(e, 'texte'))}</small></span></button>`).join('')}</div>
           <div class="pc-mention">${escapeHtml(P.mention || '')}</div>
-          <div class="pc-bar"><button class="pc-go" data-pc="go">Démarrer</button><button class="pc-alt" data-pc="virtual">Visite virtuelle</button></div>
+          <div class="pc-bar"><button class="pc-go" data-pc="go">${t('Démarrer')}</button><button class="pc-alt" data-pc="virtual">${t('Visite virtuelle')}</button></div>
         </div>`;
         box.classList.remove('hidden');
         box.scrollTop = top;
         chips();
         bg(el('pc-hero'), cover());
-        box.querySelectorAll('.pc-step').forEach((b, i) => bg(b.querySelector('.pc-thumb'), P.etapes[i]));
+        box.querySelectorAll('.pc-step').forEach((b, i) => !locked(i) && bg(b.querySelector('.pc-thumb'), P.etapes[i]));
       }
       function openStop(i, auto) {
         const e = P.etapes[i];
         if (!e) return;
+        // Chasse au trésor : arrivé sur place, l'étape se découvre quand même
+        if (locked(i)) {
+          if (!auto) return showToast(t('Répondez à la question de l’étape précédente pour la découvrir.'), 'info', 3500);
+          unlocked = i + 1;
+        }
+        if (hunt() && !quizOk(e)) unlocked = Math.max(unlocked, i + 2);
+        const nextLocked = locked(i + 1);
         shown = i;
         clearTimeout(closeTimer);
         const box = el('pc-stop');
         box.style.setProperty('--pc', col());
         const last = i === P.etapes.length - 1;
-        box.innerHTML = `<div class="ps-img" id="ps-img"><span class="ps-tag">Étape ${i + 1} / ${P.etapes.length}</span></div>
-          <div class="ps-body"><h2>${escapeHtml(e.nom)}</h2>${e.lieu ? `<div class="ps-lieu">${escapeHtml(e.lieu)}</div>` : ''}
-          <p class="ps-txt">${escapeHtml(e.texte || '')}</p>
-          ${e.remarque ? `<div class="ps-note"><b>Le saviez-vous ?</b>${escapeHtml(e.remarque)}</div>` : ''}
-          ${e.pratique ? `<div class="ps-prat">${escapeHtml(e.pratique)}</div>` : ''}
+        box.innerHTML = `<div class="ps-img" id="ps-img"><span class="ps-tag">${t('Étape')} ${i + 1} / ${P.etapes.length}</span></div>
+          <div class="ps-body"><h2>${escapeHtml(tx(e, 'nom'))}</h2>${e.lieu ? `<div class="ps-lieu">${escapeHtml(e.lieu)}</div>` : ''}
+          <p class="ps-txt">${escapeHtml(tx(e, 'texte'))}</p>
+          ${tx(e, 'remarque') ? `<div class="ps-note"><b>${t('Le saviez-vous ?')}</b>${escapeHtml(tx(e, 'remarque'))}</div>` : ''}
+          ${tx(e, 'pratique') ? `<div class="ps-prat">${escapeHtml(tx(e, 'pratique'))}</div>` : ''}
           ${quizHtml(e, i)}
-          <div class="ps-acts"><button data-ps="say">Écouter</button><button data-ps="close">Fermer</button><button class="ps-next" data-ps="next">${last ? 'Terminer' : 'Suivante ›'}</button></div></div>`;
+          <div class="ps-acts"><button data-ps="say">${t('Écouter')}</button><button data-ps="close">${t('Fermer')}</button><button class="ps-next" data-ps="next" ${!last && nextLocked ? 'disabled' : ''}>${last ? t('Terminer') : t('Suivante ›')}</button></div></div>`;
         box.classList.remove('hidden');
         box.scrollTop = 0;
         photo(e).then((ph) => {
@@ -9852,15 +9926,39 @@ ${trkpts}
       // Petit jeu : une question par étape (facultative), le score s'affiche à la fin
       const answers = {};
       const quizOk = (e) => e.quiz && e.quiz.question && Array.isArray(e.quiz.reponses) && e.quiz.reponses.filter(Boolean).length >= 2;
+      const tries = {};
       function quizHtml(e, i) {
         if (!quizOk(e)) return '';
+        const Q = txQuiz(e);
+        if (hunt()) {
+          // Trésor : on retente jusqu'à la bonne réponse ; juste du premier coup = une pièce d'or
+          const won = answers[i] === +e.quiz.bonne, wrong = tries[i] || [];
+          return `<div class="ps-quiz"><b>${t('À vous de jouer')}</b><p>${escapeHtml(Q.question)}</p>${Q.reponses
+            .map((r, k) => (r ? `<button data-quiz="${k}" ${won || wrong.includes(k) ? 'disabled' : ''} class="${won && k === +e.quiz.bonne ? 'ok' : wrong.includes(k) ? 'ko' : ''}">${escapeHtml(r)}</button>` : ''))
+            .join('')}${won ? `<span>${coins[i] ? '● ' : ''}${t('Bravo, bonne réponse !')}${i < P.etapes.length - 1 ? ' ' + t('Étape suivante débloquée') + ' : ' + escapeHtml(tx(P.etapes[i + 1], 'nom')) : ''}</span>` : wrong.length ? `<span>${t('Essaie encore !')}</span>` : ''}</div>`;
+        }
         const done = answers[i] != null;
-        return `<div class="ps-quiz"><b>À vous de jouer</b><p>${escapeHtml(e.quiz.question)}</p>${e.quiz.reponses
+        return `<div class="ps-quiz"><b>${t('À vous de jouer')}</b><p>${escapeHtml(Q.question)}</p>${Q.reponses
           .map((r, k) => (r ? `<button data-quiz="${k}" ${done ? 'disabled' : ''} class="${done && k === +e.quiz.bonne ? 'ok' : done && k === answers[i] ? 'ko' : ''}">${escapeHtml(r)}</button>` : ''))
-          .join('')}${done ? `<span>${answers[i] === +e.quiz.bonne ? 'Bravo, bonne réponse !' : 'Raté : la bonne réponse est en vert.'}</span>` : ''}</div>`;
+          .join('')}${done ? `<span>${answers[i] === +e.quiz.bonne ? t('Bravo, bonne réponse !') : t('Raté : la bonne réponse est en vert.')}</span>` : ''}</div>`;
       }
       function answer(k) {
         if (shown < 0 || answers[shown] != null) return;
+        if (hunt()) {
+          const e = P.etapes[shown];
+          if (k !== +e.quiz.bonne) {
+            (tries[shown] = tries[shown] || []).push(k);
+            buzz();
+          } else {
+            answers[shown] = k;
+            if (!tries[shown]) coins[shown] = true;
+            unlocked = Math.max(unlocked, shown + 2);
+          }
+          const box = el('pc-stop'), top = box.scrollTop;
+          openStop(shown, true);
+          box.scrollTop = top;
+          return;
+        }
         answers[shown] = k;
         clearTimeout(closeTimer);
         const box = el('pc-stop'), top = box.scrollTop;
@@ -9872,12 +9970,17 @@ ${trkpts}
         const box = el('pc-cover');
         const F = P.fin || {};
         const qs = P.etapes.map((e, i) => (quizOk(e) ? i : -1)).filter((i) => i >= 0);
-        const good = qs.filter((i) => answers[i] === +P.etapes[i].quiz.bonne).length;
+        const good = qs.filter((i) => (hunt() ? coins[i] : answers[i] === +P.etapes[i].quiz.bonne)).length;
+        const en = lang === 'en';
+        const scoreTxt = hunt()
+          ? en ? `${good} gold coin${good > 1 ? 's' : ''} out of ${qs.length}.` : `${good} pièce${good > 1 ? 's' : ''} d’or sur ${qs.length}.`
+          : en ? `${good} right answer${good > 1 ? 's' : ''} out of ${qs.length}.` : `${good} bonne${good > 1 ? 's' : ''} réponse${good > 1 ? 's' : ''} sur ${qs.length} question${qs.length > 1 ? 's' : ''}.`;
+        const medal = `<svg class="pv-medal" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 4h10l6 18H26zM44 4H34l-6 18h10z" fill="#1d4ed8"/><circle cx="32" cy="40" r="20" fill="#f59e0b" stroke="#fde68a" stroke-width="4"/><path d="M32 28l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 46.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#fff8e1"/></svg>`;
         box.style.setProperty('--pc', col());
         box.classList.remove('hidden');
-        box.innerHTML = `<div class="pv-in"><span class="pv-tag">${escapeHtml(P.office || 'Parcours')}</span><h1>${escapeHtml(F.titre || 'Bravo, vous êtes arrivé !')}</h1><p>${escapeHtml(F.texte || `Vous avez terminé « ${P.titre} ». Merci de votre visite, et à bientôt.`)}</p>
-          ${qs.length ? `<div class="pv-card"><div class="pv-score">${good}<small>/${qs.length}</small></div><div><b>${good === qs.length ? 'Sans faute !' : good ? 'Bien joué !' : 'Le jeu reste à faire'}</b><span>${good} bonne${good > 1 ? 's' : ''} réponse${good > 1 ? 's' : ''} sur ${qs.length} question${qs.length > 1 ? 's' : ''}.</span></div></div>` : ''}
-          <div class="pv-acts">${/^https:\/\//.test(F.lien || '') ? `<a class="pv-go" href="${escapeHtml(F.lien)}" target="_blank" rel="noopener">${escapeHtml(F.bouton || 'En savoir plus')}</a>` : ''}<button data-pv2="back">Revoir le circuit</button></div></div>`;
+        box.innerHTML = `<div class="pv-in"><span class="pv-tag">${escapeHtml(P.office || 'Parcours')}</span><h1>${escapeHtml(txFin('titre') || (hunt() ? t('Trésor trouvé !') : t('Bravo, vous êtes arrivé !')))}</h1><p>${escapeHtml(txFin('texte') || (en ? `You have completed “${tx(P, 'titre')}”. Thank you for your visit.` : `Vous avez terminé « ${P.titre} ». Merci de votre visite, et à bientôt.`))}</p>
+          ${qs.length ? `<div class="pv-card">${hunt() ? medal : ''}<div class="pv-score">${good}<small>/${qs.length}</small></div><div><b>${good === qs.length ? t('Sans faute !') : good ? t('Bien joué !') : t('Le jeu reste à faire')}</b><span>${scoreTxt}</span></div></div>` : ''}
+          <div class="pv-acts">${/^https:\/\//.test(F.lien || '') ? `<a class="pv-go" href="${escapeHtml(F.lien)}" target="_blank" rel="noopener">${escapeHtml(txFin('bouton') || t('En savoir plus'))}</a>` : ''}<button data-pv2="back">${t('Revoir le circuit')}</button></div></div>`;
         photo(cover()).then((ph) => ph && (box.style.backgroundImage = `linear-gradient(180deg, rgba(20,18,16,.72), rgba(20,18,16,.9)), ${cssUrl(ph.img)}`));
       }
       function closeStop() {
@@ -9886,7 +9989,7 @@ ${trkpts}
         el('pc-stop').classList.add('hidden');
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       }
-      const say = (e) => speakFrench(`${e.nom}. ${e.texte || ''} ${e.remarque || ''}`);
+      const say = (e) => speakFrench(`${tx(e, 'nom')}. ${tx(e, 'texte')} ${tx(e, 'remarque')}`, undefined, voiceLang());
       // Pendant le guidage : on arrive à une étape, sa fiche s'ouvre (et se lit, comme un audioguide)
       function arrive(v) {
         const e = P.etapes[v.pc];
@@ -9900,7 +10003,7 @@ ${trkpts}
         } else if (Debug.isVirtual()) {
           Debug.hold(7000);
           closeTimer = setTimeout(closeStop, 6500);
-        } else if (localStorage.getItem('abicyclette.voiceMode') === 'quiet') speakFrench(`${e.nom}, vous y êtes.`);
+        } else if (localStorage.getItem('abicyclette.voiceMode') === 'quiet') speakFrench(lang === 'en' ? `${tx(e, 'nom')}: you are here.` : `${e.nom}, vous y êtes.`, undefined, voiceLang());
         else say(e);
       }
       // Le trajet : départ, points dans l'ordre, retour au départ si c'est une boucle
@@ -9914,7 +10017,7 @@ ${trkpts}
         const vias = () =>
           E.slice(1, P.boucle ? E.length : -1).map((e) => {
             const k = P.etapes.indexOf(e);
-            return k < 0 ? { lat: e.lat, lon: e.lon, label: 'Point de passage' } : { lat: e.lat, lon: e.lon, label: e.nom, cat: 'heritage', pc: k, pcId: P.id };
+            return k < 0 ? { lat: e.lat, lon: e.lon, label: 'Point de passage' } : { lat: e.lat, lon: e.lon, label: hunt() && k > 0 ? `${t('Étape')} ${k + 1}` : tx(e, 'nom'), cat: 'heritage', pc: k, pcId: P.id };
           });
         AppState.vias = vias();
         renderVias();
@@ -10087,6 +10190,13 @@ ${trkpts}
 
       function wire() {
         el('pc-intro').addEventListener('click', (ev) => {
+          const lg = ev.target.closest('[data-lang]')?.dataset.lang;
+          if (lg) {
+            lang = lg;
+            document.documentElement.lang = lang;
+            AppState.vias.forEach((v) => has(v) && !(hunt() && v.pc > 0) && (v.label = tx(P.etapes[v.pc], 'nom')));
+            return intro();
+          }
           const st = ev.target.closest('[data-step]');
           if (st) return openStop(+st.dataset.step);
           const a = ev.target.closest('[data-pc]')?.dataset.pc;
@@ -10095,7 +10205,7 @@ ${trkpts}
           else if (a === 'virtual') {
             // La position simulée se met en place au chargement de la page
             if (Debug.on) startVirtual();
-            else location.href = `${location.pathname}?parcours=${P.id}&debug=1&auto=1`;
+            else location.href = `${location.pathname}?parcours=${P.id}&debug=1&auto=1${lang === 'en' ? '&lang=en' : ''}`;
           }
         });
         el('pc-cover').addEventListener('click', (ev) => {
@@ -10143,6 +10253,10 @@ ${trkpts}
             P.etapes = P.points.filter((e) => !e.passage);
             if (P.points.length < 2 || !P.etapes.length) throw new Error('fichier incomplet');
             Mode.set(P.mode === 'pied', { save: false, recalc: false });
+            if (P.accessible) AppState.accessible = true;
+            const ql = q().get('lang');
+            lang = hasEn() && (ql === 'en' || (!ql && /^en/i.test(navigator.language || ''))) ? 'en' : 'fr';
+            document.documentElement.lang = lang;
           } catch (e) {
             P = null;
             showToast(`Parcours « ${id} » introuvable ou incomplet.`, 'error', 5000);
@@ -10165,6 +10279,80 @@ ${trkpts}
     window.Parcours = Parcours;
 
     // Place du vélo : où je l'ai garé (noté à l'arrivée), et les parkings vélo près de l'arrivée
+
+    // -------------------------------------------------------------------------
+    // PRÉVENIR UN PROCHE (rando) : heure de retour prévue + suivi en direct,
+    // rappel si l'on est en retard, « tout va bien » à l'arrivée
+    // -------------------------------------------------------------------------
+    const Safe = (() => {
+      let sent = false, eta = 0, lateWarned = false;
+      const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+      async function shareText(text, url) {
+        try {
+          if (navigator.share) return await navigator.share({ text, url });
+        } catch {
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url ? `${text}\n${url}` : text);
+          showToast('Message copié : collez-le dans un SMS.', 'success', 3500);
+        } catch {
+          prompt('Message à envoyer :', url ? `${text} ${url}` : text);
+        }
+      }
+      function send() {
+        Live.activate(false);
+        const t = document.getElementById('toggle-live');
+        if (t) t.checked = true;
+        sent = true;
+        shareText(`Je pars en rando. Retour prévu vers ${hm(eta)}. Tu peux me suivre en direct ici. Si tu n'as pas de nouvelles vers ${hm(eta + 3600000)}, appelle-moi.`, Live.link());
+      }
+      // Au départ d'une rando guidée
+      function onStart(route) {
+        sent = false;
+        lateWarned = false;
+        eta = Date.now() + (route?.duration || 0) * 1000;
+        if (!Mode.walk || Debug.isVirtual() || !route) return;
+        setTimeout(() => {
+          if (!AppState.isGuiding) return;
+          Extras.showCard({
+            head: 'Avant de partir', title: 'Prévenir un proche ?',
+            notes: [`Envoyez à quelqu’un votre heure de retour prévue (vers ${hm(eta)}) et un lien pour vous suivre en direct.`, 'À l’arrivée, l’appli vous proposera de dire que tout va bien.'],
+            actions: [{ label: 'Prévenir', run: send }, { label: 'Non merci', run: () => {} }],
+          });
+        }, 5000);
+      }
+      // Pendant la rando : en retard de 30 min sur l'heure annoncée
+      function tick() {
+        if (!sent || lateWarned || !eta || Date.now() < eta + 30 * 60000) return;
+        lateWarned = true;
+        speakFrench('Vous êtes en retard sur l’heure prévue. Pensez à prévenir votre proche.');
+        Extras.showCard({
+          head: 'En retard', title: 'Prévenir de votre retard ?',
+          notes: [`Retour annoncé vers ${hm(eta)}.`],
+          actions: [{ label: 'Envoyer un message', run: () => shareText(`Je suis en retard sur ma rando, tout va bien. Je rentre bientôt. Suivi en direct :`, Live.link()) }, { label: 'Plus tard', run: () => {} }],
+        });
+      }
+      // À l'arrêt du guidage
+      function onStop() {
+        if (!sent) return;
+        sent = false;
+        // On attend que le bilan de la sortie soit refermé
+        let tries = 0;
+        const wait = setInterval(() => {
+          if (!document.getElementById('ride-summary').classList.contains('hidden') && ++tries < 180) return;
+          clearInterval(wait);
+          Extras.showCard({
+            head: 'Rando terminée', title: 'Dire que tout va bien ?',
+            notes: ['Votre proche attend peut-être de vos nouvelles.'],
+            actions: [{ label: 'Tout va bien', run: () => shareText('Rando terminée : je suis rentré·e, tout va bien !') }, { label: 'Non merci', run: () => {} }],
+          });
+        }, 1000);
+      }
+      return { onStart, tick, onStop, send };
+    })();
+    window.Safe = Safe;
+
     const Bike = (() => {
       const K = 'abicyclette.bike';
       const get = () => {
@@ -10175,10 +10363,36 @@ ${trkpts}
         }
       };
       const here = () => AppState.userLocation || AppState.lastFix || null;
+      // À pied : la voiture, notée au départ de la rando
+      const KC = 'abicyclette.car';
+      const getCar = () => {
+        try {
+          return JSON.parse(localStorage.getItem(KC) || 'null');
+        } catch {
+          return null;
+        }
+      };
+      function saveCar(silent) {
+        const u = here();
+        if (!u) return showToast('Position inconnue : impossible de noter la place de la voiture.', 'warning');
+        localStorage.setItem(KC, JSON.stringify({ lat: +u.lat.toFixed(6), lon: +u.lon.toFixed(6), at: Date.now() }));
+        refresh();
+        showToast(silent ? 'Voiture notée au départ. Pour revenir : Rentrer → Ma voiture.' : 'Place de la voiture notée. Pour la retrouver : Rentrer → Ma voiture.', 'success', 4500);
+      }
+      function clearCar() {
+        localStorage.removeItem(KC);
+        AppState.map.closePopup?.();
+        refresh();
+      }
       function refresh() {
-        const b = get();
-        AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'bike');
-        if (b)
+        const b = get(), c = getCar();
+        AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'bike' && p.kind !== 'car');
+        if (c && Mode.walk)
+          AppState.extraPts.push({
+            kind: 'car', lat: c.lat, lon: c.lon, icon: 'ico-mycar', name: 'Ma voiture',
+            html: `<div class="p-3"><div class="text-xs font-bold mb-1">Ma voiture</div><div class="text-[11px] text-slate-500 mb-2">garée ${new Date(c.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div><button onclick="Bike.clearCar()" class="w-full py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">J’ai repris ma voiture</button></div>`,
+          });
+        if (b && !Mode.walk)
           AppState.extraPts.push({
             kind: 'bike', lat: b.lat, lon: b.lon, icon: 'ico-mybike', name: 'Mon vélo',
             html: `<div class="p-3"><div class="text-xs font-bold mb-1">Mon vélo</div><div class="text-[11px] text-slate-500 mb-2">garé ${new Date(b.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div><button onclick="Bike.clear()" class="w-full py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">J’ai repris mon vélo</button></div>`,
@@ -10200,11 +10414,24 @@ ${trkpts}
       // On repart à côté du vélo : on l'a repris. On arrive : on note sa place.
       function onStart() {
         const b = get(), u = here();
+        if (Mode.walk) {
+          // Départ de rando : on note la voiture, sauf si une place récente existe déjà (rando en cours)
+          if (!u || Debug.isVirtual()) return;
+          const c = getCar();
+          if (!c || Date.now() - c.at > 12 * 3600000) saveCar(true);
+          return;
+        }
         if (b && u && haversineDistance(b.lat, b.lon, u.lat, u.lon) < 150) clear();
       }
       function onStop() {
         const r = AppState.currentRoute, u = here();
-        if (!r || !u || !AppState.dest || Debug.isVirtual() || Mode.walk) return;
+        if (Mode.walk) {
+          // Retour à la voiture : on l'oublie
+          const c = getCar();
+          if (c && u && haversineDistance(c.lat, c.lon, u.lat, u.lon) < 150 && Date.now() - c.at > 15 * 60000) clearCar();
+          return;
+        }
+        if (!r || !u || !AppState.dest || Debug.isVirtual()) return;
         if (AppState.lastSpokenThreshold === 'arrived' || haversineDistance(u.lat, u.lon, AppState.dest.lat, AppState.dest.lon) < 300) save(true);
         AppState.extraPts = (AppState.extraPts || []).filter((p) => p.kind !== 'park');
         refresh();
@@ -10232,7 +10459,7 @@ ${trkpts}
           if (!voiceQuiet()) speakFrench(txt, 'info');
         } catch {}
       }
-      return { get, save, clear, refresh, onStart, onStop, parkings };
+      return { get, save, clear, refresh, onStart, onStop, parkings, getCar, saveCar, clearCar };
     })();
     window.Bike = Bike;
 
@@ -10474,6 +10701,7 @@ ${trkpts}
         flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
         train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4"/>',
         bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5M9 8h3l4 8M14 5h3"/>',
+        car: '<path d="M3 16v-4l2.5-5h13l2.5 5v4z"/><path d="M3 12h18"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>',
       };
       const svg = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
       const here = () => AppState.userLocation || { lat: AppState.map.getCenter().lat, lon: AppState.map.getCenter().lng };
@@ -10512,10 +10740,16 @@ ${trkpts}
         const rows = ch.map((c, i) => {
           const d = haversineDistance(u.lat, u.lon, c.lat, c.lon);
           if (d < 150) return '';
-          return `<button class="bk-row" data-bk="${i}"><span class="bk-ico">${svg(c.label === 'Domicile' ? ICO.home : ICO.flag)}</span><span class="bk-txt"><b>${escapeHtml(c.label)}</b><small>à vélo · environ ${formatDistance(d * 1.3)} · ${formatDuration(bikeSec(d))}</small></span><i>›</i></button>`;
+          return `<button class="bk-row" data-bk="${i}"><span class="bk-ico">${svg(c.label === 'Domicile' ? ICO.home : ICO.flag)}</span><span class="bk-txt"><b>${escapeHtml(c.label)}</b><small>${Mode.walk ? 'à pied' : 'à vélo'} · environ ${formatDistance(d * 1.3)} · ${formatDuration(bikeSec(d))}</small></span><i>›</i></button>`;
         });
-        const bike = Bike.get();
-        rows.push(
+        const bike = Bike.get(), car = Bike.getCar();
+        if (Mode.walk)
+          rows.push(
+            car
+              ? `<button class="bk-row" data-bkcar><span class="bk-ico">${svg(ICO.car)}</span><span class="bk-txt"><b>Ma voiture</b><small>garée à ${formatDistance(haversineDistance(u.lat, u.lon, car.lat, car.lon))} · y retourner</small></span><i>›</i></button>`
+              : `<button class="bk-row" data-bkcarpark><span class="bk-ico">${svg(ICO.car)}</span><span class="bk-txt"><b>Noter où est garée ma voiture</b><small>pour y revenir à la fin de la rando</small></span><i>›</i></button>`
+          );
+        else rows.push(
           bike
             ? `<button class="bk-row" data-bkbike><span class="bk-ico">${svg(ICO.bike)}</span><span class="bk-txt"><b>Mon vélo</b><small>garé à ${formatDistance(haversineDistance(u.lat, u.lon, bike.lat, bike.lon))} · y retourner</small></span><i>›</i></button>`
             : `<button class="bk-row" data-bkpark><span class="bk-ico">${svg(ICO.bike)}</span><span class="bk-txt"><b>Noter où est garé mon vélo</b><small>pour le retrouver plus tard</small></span><i>›</i></button>`
@@ -10534,6 +10768,14 @@ ${trkpts}
         el().querySelector('[data-bkbike]')?.addEventListener('click', () => {
           const b = Bike.get();
           go({ lat: b.lat, lon: b.lon, label: 'Mon vélo' });
+        });
+        el().querySelector('[data-bkcar]')?.addEventListener('click', () => {
+          const c = Bike.getCar();
+          go({ lat: c.lat, lon: c.lon, label: 'Ma voiture' });
+        });
+        el().querySelector('[data-bkcarpark]')?.addEventListener('click', () => {
+          close();
+          Bike.saveCar();
         });
         el().querySelector('[data-bkpark]')?.addEventListener('click', () => {
           close();
@@ -10848,7 +11090,8 @@ ${trkpts}
     // STATISTIQUES DES SORTIES
     // -------------------------------------------------------------------------
     const Stats = (() => {
-      const K_GOAL = 'abicyclette.goalKm';
+      const kGoal = () => 'abicyclette.goalKm' + (Mode.walk ? '.pied' : '');
+      const defGoal = () => (Mode.walk ? 40 : 200);
       let allLayer = null;
       const monday = (d) => {
         const x = new Date(d);
@@ -10857,7 +11100,7 @@ ${trkpts}
         return x.getTime();
       };
       function render() {
-        const rides = Rides.all().filter((r) => !r.deleted);
+        const rides = Rides.all().filter((r) => !r.deleted && sameMode(r));
         const now = new Date();
         const wk = monday(now);
         const mo = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -10869,8 +11112,8 @@ ${trkpts}
           [km(sum(wk)), 'cette semaine', cnt(wk)],
           [km(sum(mo)), 'ce mois', cnt(mo)],
           [km(sum(yr)), `en ${now.getFullYear()}`, cnt(yr)],
-        ].map(([v, l, n]) => `<div class="st-cell"><b>${v}</b><span style="display:block">${l}</span><span style="display:block;font-weight:600">${n} sortie${n > 1 ? 's' : ''}</span></div>`).join('');
-        const goal = +localStorage.getItem(K_GOAL) || 200;
+        ].map(([v, l, n]) => `<div class="st-cell"><b>${v}</b><span style="display:block">${l}</span><span style="display:block;font-weight:600">${n} ${Mode.walk ? 'rando' : 'sortie'}${n > 1 ? 's' : ''}</span></div>`).join('');
+        const goal = +localStorage.getItem(kGoal()) || defGoal();
         const m = sum(mo);
         document.getElementById('stats-goal-label').textContent = `Objectif du mois : ${km(m)} / ${goal} km`;
         document.getElementById('stats-goal-bar').style.width = `${Math.min(100, (100 * m) / goal)}%`;
@@ -10884,7 +11127,7 @@ ${trkpts}
         document.getElementById('btn-all-tracks').classList.toggle('hidden', !rides.some((r) => r.pts?.length > 1));
       }
       function showAll() {
-        const rides = Rides.all().filter((r) => !r.deleted && r.pts?.length > 1);
+        const rides = Rides.all().filter((r) => !r.deleted && sameMode(r) && r.pts?.length > 1);
         if (!rides.length) return;
         if (allLayer) {
           AppState.map.removeLayer(allLayer);
@@ -10906,9 +11149,9 @@ ${trkpts}
       function init() {
         document.getElementById('btn-all-tracks').addEventListener('click', showAll);
         document.getElementById('btn-stats-goal').addEventListener('click', () => {
-          const v = parseInt(prompt('Objectif de kilomètres par mois :', localStorage.getItem(K_GOAL) || '200'), 10);
+          const v = parseInt(prompt('Objectif de kilomètres par mois :', localStorage.getItem(kGoal()) || String(defGoal())), 10);
           if (v > 0) {
-            localStorage.setItem(K_GOAL, String(v));
+            localStorage.setItem(kGoal(), String(v));
             render();
           }
         });
@@ -11353,7 +11596,7 @@ ${trkpts}
         } else if (isOn() && Date.now() < until()) start();
         setInterval(renderPill, 30000);
       }
-      return { init, start, stop };
+      return { init, start, stop, activate, link, isOn };
     })();
 
     // -------------------------------------------------------------------------
@@ -12799,7 +13042,7 @@ ${trkpts}
           showToast('Mémoire pleine : exportez ou supprimez d’anciennes sorties.', 'warning');
         }
       }
-      const visible = () => list.filter((r) => !r.deleted);
+      const visible = () => list.filter((r) => !r.deleted && sameMode(r));
 
       function start(auto = false) {
         if (rec) return;
@@ -12869,10 +13112,10 @@ ${trkpts}
         const rides = visible();
         const totalKm = rides.reduce((a, r) => a + r.distance, 0) / 1000;
         document.getElementById('rides-summary').textContent = rides.length
-          ? `${plur(rides.length, 'sortie', 'sorties')} · ${totalKm.toFixed(0)} km au total`
-          : 'Enregistrées pendant le guidage, ou à la demande';
+          ? `${plur(rides.length, Mode.walk ? 'rando' : 'sortie', Mode.walk ? 'randos' : 'sorties')} · ${totalKm.toFixed(0)} km ${Mode.walk ? 'à pied' : 'à vélo'}`
+          : Mode.walk ? 'Vos randos, enregistrées pendant le guidage' : 'Enregistrées pendant le guidage, ou à la demande';
         if (!rides.length) {
-          el.innerHTML = '<div class="text-xs text-slate-500 text-center py-4 bg-white/50 rounded-xl">Aucune sortie pour l’instant.</div>';
+          el.innerHTML = `<div class="text-xs text-slate-500 text-center py-4 bg-white/50 rounded-xl">${Mode.walk ? 'Aucune rando' : 'Aucune sortie'} pour l’instant.</div>`;
           return;
         }
         el.innerHTML = rides
@@ -13037,6 +13280,13 @@ ${trkpts}
         const sc = JSON.parse(localStorage.getItem('abicyclette.shortcuts') || 'null');
         if (Array.isArray(sc)) AppState.shortcuts = sc;
       } catch {}
+      AppState.accessible = localStorage.getItem('abicyclette.accessible') === '1';
+      document.getElementById('toggle-accessible').checked = AppState.accessible;
+      document.getElementById('toggle-accessible').addEventListener('change', (e) => {
+        AppState.accessible = e.target.checked;
+        try { localStorage.setItem('abicyclette.accessible', e.target.checked ? '1' : '0'); } catch {}
+        if (AppState.origin && AppState.dest && Mode.walk) calculateBikeRoute({ keepView: true });
+      });
       Mode.init();
       renderShortcuts();
       syncHomeChips();

@@ -29,6 +29,20 @@
           "Chenonceau"
         ],
         "bonne": 1
+      },
+      "en": {
+        "nom": "Saint-Nicolas Abbey Church",
+        "texte": "Perched on its spur above the Oise, the former church of a Cluniac priory founded in 1081 looks like a cathedral. Built roughly between 1140 and 1210, it bears witness to the very beginnings of Gothic art.",
+        "remarque": "Saint-Leu stone, quarried nearby, was used to build Versailles.",
+        "pratique": "Opening days: ask at the tourist office.",
+        "quiz": {
+          "question": "Which palace was built with Saint-Leu stone?",
+          "reponses": [
+            "Chambord",
+            "Versailles",
+            "Chenonceau"
+          ]
+        }
       }
     },
     {
@@ -50,6 +64,20 @@
           "À éclairer le château"
         ],
         "bonne": 1
+      },
+      "en": {
+        "nom": "Pavillon de Manse",
+        "texte": "From 1678, behind this modest façade, a machine pumped water up to the ponds and fountains of the Grand Condé’s gardens. It is also known as the “Princes’ mill”.",
+        "remarque": "Two eras side by side: the 17th-century fountain machine and the Duke of Aumale’s 19th-century hydraulic works.",
+        "pratique": "Guided tours with a demonstration of the machines.",
+        "quiz": {
+          "question": "What was the machine in the pavilion used for?",
+          "reponses": [
+            "Grinding wheat",
+            "Feeding the garden fountains",
+            "Lighting the château"
+          ]
+        }
       }
     },
     {
@@ -62,7 +90,13 @@
       ],
       "texte": "Ancienne faisanderie des princes de Condé, ce jardin clos est labellisé « Jardin remarquable ». Potager, basse-cour et petits animaux : la halte idéale avec des enfants.",
       "remarque": "On l’appelle aussi « parc de la Faisanderie » : on y élevait les faisans des chasses princières.",
-      "pratique": "La visite se fait à pied : comptez une bonne heure."
+      "pratique": "La visite se fait à pied : comptez une bonne heure.",
+      "en": {
+        "nom": "The Princes’ Kitchen Garden",
+        "texte": "Once the pheasantry of the Princes of Condé, this walled garden is listed as a “Remarkable Garden”. Vegetables, a farmyard and small animals: the perfect stop with children.",
+        "remarque": "It is also called the “Pheasantry park”: pheasants were raised here for the princes’ hunts.",
+        "pratique": "The visit is on foot: allow a good hour."
+      }
     },
     {
       "nom": "Château de Chantilly",
@@ -74,7 +108,13 @@
       ],
       "texte": "Entouré d’eau, le château abrite le musée Condé : l’une des plus riches collections de peintures anciennes de France après le Louvre, léguée par le duc d’Aumale à l’Institut de France.",
       "remarque": "Le duc a posé ses conditions : l’accrochage ne doit jamais changer et aucune œuvre ne peut être prêtée. On voit le musée tel qu’il l’a laissé.",
-      "pratique": "Prévoir deux à trois heures pour le château et le parc."
+      "pratique": "Prévoir deux à trois heures pour le château et le parc.",
+      "en": {
+        "nom": "Château de Chantilly",
+        "texte": "Surrounded by water, the château houses the Condé Museum: one of the richest collections of old master paintings in France after the Louvre, bequeathed by the Duke of Aumale to the Institut de France.",
+        "remarque": "The Duke set his conditions: the hanging must never change and no work may be lent. You see the museum exactly as he left it.",
+        "pratique": "Allow two to three hours for the château and the park."
+      }
     },
     {
       "nom": "Grandes Écuries",
@@ -97,6 +137,20 @@
           "En faucon"
         ],
         "bonne": 0
+      },
+      "en": {
+        "nom": "The Great Stables",
+        "texte": "A palace for horses: built from 1719 to 1735 by the architect Jean Aubert for the Prince of Condé, they now house the Horse Museum and its equestrian shows.",
+        "remarque": "Legend has it that the prince, convinced he would be reborn as a horse, wanted stables worthy of his rank.",
+        "pratique": "Shows and dressage demonstrations depending on the season.",
+        "quiz": {
+          "question": "According to legend, what did the prince think he would be reborn as?",
+          "reponses": [
+            "A horse",
+            "A stag",
+            "A falcon"
+          ]
+        }
       }
     },
     {
@@ -118,11 +172,35 @@
           "1900"
         ],
         "bonne": 1
+      },
+      "en": {
+        "nom": "Chantilly Racecourse",
+        "texte": "Horses have raced on the great lawn since 1834. Every June, the Prix du Jockey Club and the Prix de Diane make Chantilly the capital of horse racing.",
+        "remarque": "Turn around: with the Great Stables as a backdrop, it is one of the most beautiful racing settings in the world.",
+        "pratique": "On race days the lawn is very busy: ride at walking pace.",
+        "quiz": {
+          "question": "Since what year have horses raced on the Chantilly lawn?",
+          "reponses": [
+            "1789",
+            "1834",
+            "1900"
+          ]
+        }
       }
     }
   ],
   "fin": {
     "titre": "Bravo, la boucle est bouclée !",
     "texte": "Vous voilà de retour à Saint-Leu-d’Esserent. Merci de votre visite : d’autres balades vous attendent à l’office de tourisme."
+  },
+  "en": {
+    "titre": "From the abbey to the château",
+    "sousTitre": "Saint-Leu-d’Esserent · Chantilly loop",
+    "intro": "A loop between the Oise valley and the horse capital of France: start from the hilltop at Saint-Leu-d’Esserent, ride to Chantilly with its waters, gardens and château, then come back across the great lawn of the racecourse.",
+    "public": "Families, ages 10 and up",
+    "fin": {
+      "titre": "Well done, you’ve come full circle!",
+      "texte": "You are back in Saint-Leu-d’Esserent. Thank you for your visit: more rides are waiting for you at the tourist office."
+    }
   }
 }

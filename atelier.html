@@ -72,6 +72,10 @@
   .seg2 { display: flex; gap: 4px; padding: 4px; background: #efede8; border-radius: 16px; }
   .seg2 button { flex: 1; height: 42px; border-radius: 12px; font-size: 15px; font-weight: 800; color: var(--mut); }
   .seg2 button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .enf { border-top: 1px solid var(--line); padding: 8px 0; }
+  .enf small { display: block; font-size: 12.5px; color: var(--mut); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .enf .in { min-height: 40px; font-size: 15px; }
+  .enh { font-family: 'Fraunces', Georgia, serif; font-size: 16px; font-weight: 700; margin: 14px 0 2px; }
   .swatches { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
   .swatches button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: 0 0 0 2px #d6d3d1; }
   .swatches button.on { box-shadow: 0 0 0 3px var(--ink); }
@@ -123,6 +127,7 @@
       <p class="lead">Indiquez une ville ou un village : l’atelier propose les lieux connus des environs et trace la boucle tout seul. Vous gardez ce qui vous plaît.</p>
       <label>Le circuit se fait</label>
       <div class="seg2" id="seg-mode" role="group" aria-label="Le circuit se fait"><button data-m="velo" class="on">À vélo</button><button data-m="pied">À pied</button></div>
+      <label class="check" id="row-access" hidden><input type="checkbox" id="c-access"> Accessible poussette et fauteuil (évite les marches)</label>
       <label for="q-ville">Ville ou village de départ</label>
       <div class="row"><input class="in" id="q-ville" placeholder="Chantilly, Senlis, Pierrefonds…" autocomplete="off"><button class="btn go" id="b-ville" style="flex:0 0 auto">Chercher</button></div>
       <div id="r-ville"></div>
@@ -152,11 +157,16 @@
       <div class="row"><div><label for="i-niveau">Niveau</label><select class="in" id="i-niveau" data-k="niveau"><option>Facile</option><option>Moyen</option><option>Sportif</option></select></div>
       <div><label for="i-public">Public</label><input class="in" id="i-public" data-k="public" placeholder="Famille, dès 10 ans"></div></div>
       <label for="i-intro">Présentation (2 ou 3 phrases)</label><textarea class="in" id="i-intro" data-k="intro" placeholder="Ce qui donne envie de partir…"></textarea>
+      <label class="check"><input type="checkbox" id="c-tresor"> Chasse au trésor : il faut trouver la bonne réponse pour découvrir l’étape suivante</label>
       <div class="h2"><span>Écran de fin</span></div>
       <label for="i-ftitre">Titre</label><input class="in" id="i-ftitre" data-f="titre" placeholder="Bravo, la boucle est bouclée !">
       <label for="i-ftexte">Message</label><textarea class="in" id="i-ftexte" data-f="texte" placeholder="Merci de votre visite. D’autres balades vous attendent à l’office."></textarea>
       <div class="row"><div><label for="i-flien">Lien (site de l’office)</label><input class="in" id="i-flien" data-f="lien" placeholder="https://…" inputmode="url"></div>
       <div><label for="i-fbouton">Texte du bouton</label><input class="in" id="i-fbouton" data-f="bouton" placeholder="En savoir plus"></div></div>
+      <div class="h2"><span>Version anglaise</span><span id="en-state"></span></div>
+      <p class="lead" style="margin:0 0 10px">Pour les visiteurs étrangers : l’appli s’affiche en anglais sur leurs téléphones (avec un bouton FR / EN). Traduction automatique, à relire.</p>
+      <button class="btn" id="b-translate">Traduire en anglais</button>
+      <div id="en-fields"></div>
     </div>
 
     <div class="pane" id="p-publier">
@@ -165,6 +175,7 @@
       <div class="h2"><span>Le fichier du circuit</span></div>
       <label for="i-id">Nom du circuit dans le lien (sans espace ni accent)</label><input class="in" id="i-id" placeholder="chantilly">
       <div class="pub"><div class="qr" id="qr"></div><div style="min-width:0"><b>Lien et QR code du circuit</b><code id="lien"></code><button class="btn sm" id="b-qr">Télécharger le QR code</button></div></div>
+      <button class="btn" id="b-print" style="margin-top:12px;width:100%">Fiche à imprimer (A5) : carte, étapes, QR code</button>
       <ol class="how"><li><b>Exporter</b> : un fichier <code id="nomf" style="display:inline;padding:1px 6px">circuit.json</code> est téléchargé.</li><li>Déposez-le dans le dossier <b>parcours/</b> du site.</li><li>Le lien et le QR code ci-dessus fonctionnent aussitôt.</li></ol>
     </div>
 
@@ -196,7 +207,7 @@
 
   // ---------- Carte ----------
   const RASTER = { version: 8, sources: { r: { type: 'raster', tiles: ['a', 'b', 'c'].map((s) => `https://${s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png`), tileSize: 256, attribution: '© OpenStreetMap · CyclOSM' } }, layers: [{ id: 'r', type: 'raster', source: 'r' }] };
-  const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [2.47, 49.2], zoom: 11, attributionControl: { compact: true } });
+  const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [2.47, 49.2], zoom: 11, attributionControl: { compact: true }, preserveDrawingBuffer: true });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   let styleOk = false;
   map.on('error', (e) => { if (!styleOk && /style/i.test(String(e?.error?.message || ''))) map.setStyle(RASTER); });
@@ -403,7 +414,7 @@
     try {
       const walk = C.mode === 'pied';
       const get = (profile) => getJson(`https://brouter.de/brouter?lonlats=${pts}&profile=${profile}&alternativeidx=0&format=geojson`, 25000);
-      const j = walk ? await get('hiking-mountain').catch(() => get('shortest')) : await get('trekking');
+      const j = walk && !C.accessible ? await get('hiking-mountain').catch(() => get('shortest')) : await get('trekking');
       if (my !== routeSeq) return;
       const f = j.features[0], pr = f.properties;
       const distance = +pr['track-length'] || 0, ascent = Math.round(+pr['filtered ascend'] || 0);
@@ -426,6 +437,9 @@
     document.querySelectorAll('[data-f]').forEach((i) => (i.value = (C.fin || {})[i.dataset.f] || ''));
     $('c-boucle').checked = C.boucle !== false;
     document.querySelectorAll('#seg-mode [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === (C.mode || 'velo')));
+    $('row-access').hidden = C.mode !== 'pied';
+    $('c-access').checked = !!C.accessible;
+    $('c-tresor').checked = C.jeu === 'tresor';
     $('swatches').innerHTML = COLORS.map((c) => `<button data-c="${c}" style="background:${c}" class="${c === C.couleur ? 'on' : ''}" aria-label="Couleur ${c}"></button>`).join('') + `<input type="color" value="${esc(C.couleur)}" aria-label="Autre couleur">`;
     document.documentElement.style.setProperty('--pc', C.couleur);
   }
@@ -435,6 +449,8 @@
   $('swatches').addEventListener('click', (ev) => { const c = ev.target.closest('[data-c]')?.dataset.c; if (c) setColor(c); });
   function setColor(c) { C.couleur = c; renderTexts(); drawRoute(); save(); }
   $('seg-mode').addEventListener('click', (e) => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m || m === C.mode) return; C.mode = m; renderTexts(); reroute(); });
+  $('c-access').addEventListener('change', (e) => { C.accessible = e.target.checked; reroute(); });
+  $('c-tresor').addEventListener('change', (e) => { C.jeu = e.target.checked ? 'tresor' : ''; save(); renderCheck(); });
   $('c-boucle').addEventListener('change', (e) => { C.boucle = e.target.checked; reroute(); });
   const slug = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const ident = () => slug($('i-id').value) || slug(C.titre) || 'circuit';
@@ -450,6 +466,9 @@
     add(!noText, noText ? `${noText} étape${noText > 1 ? 's' : ''} sans texte` : 'Toutes les étapes ont un texte');
     if (wiki) add(false, `${wiki} texte${wiki > 1 ? 's' : ''} repris de Wikipédia : à réécrire à votre façon (ou à créditer).`);
     add(!noPhoto, noPhoto ? `${noPhoto} étape${noPhoto > 1 ? 's' : ''} sans photo (l’appli en cherchera une)` : 'Toutes les étapes ont une photo');
+    const nq = E.filter((e) => e.quiz && e.quiz.question && e.quiz.reponses.filter(Boolean).length >= 2).length;
+    if (C.jeu === 'tresor') add(nq >= 2, nq >= 2 ? `Chasse au trésor : ${nq} questions` : 'Chasse au trésor : ajoutez une question à au moins deux étapes.');
+    if (C.en?.titre) add(true, 'Version anglaise');
     $('l-check').innerHTML = items.join('');
     const url = lienPublic(); $('lien').textContent = url; $('nomf').textContent = `${ident()}.json`; $('i-id').placeholder = slug(C.titre) || 'circuit';
     try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch {}
@@ -458,6 +477,124 @@
   $('i-id').addEventListener('input', renderCheck);
   $('b-qr').addEventListener('click', () => { const svg = $('qr').innerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"'); download(new Blob([svg], { type: 'image/svg+xml' }), `qr-${ident()}.svg`); });
 
+
+  // ---------- Version anglaise : traduction automatique (MyMemory, gratuit), puis relecture ----------
+  async function tr(text) {
+    if (!text || !text.trim()) return '';
+    // Le service traduit au plus 500 caractères à la fois : on coupe aux fins de phrase
+    const parts = [], words = text.split(/(?<=[.!?…])\s+/);
+    let cur = '';
+    words.forEach((w) => { if ((cur + ' ' + w).length > 450 && cur) (parts.push(cur), (cur = w)); else cur = cur ? cur + ' ' + w : w; });
+    if (cur) parts.push(cur);
+    const out = [];
+    for (const part of parts) {
+      const j = await getJson(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(part)}&langpair=fr|en`, 15000);
+      const t = j?.responseData?.translatedText;
+      if (!t || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error(t || 'vide');
+      out.push(t);
+    }
+    return out.join(' ');
+  }
+  // Les textes à traduire : [libellé, texte français, lecture de l'anglais, écriture de l'anglais]
+  function enFields() {
+    C.en = C.en || {}; C.en.fin = C.en.fin || {};
+    const F = [];
+    const top = (k, label, long) => F.push({ label, long, fr: () => C[k], get: () => C.en[k] || '', set: (v) => (C.en[k] = v) });
+    top('titre', 'Titre'); top('sousTitre', 'Sous-titre'); top('intro', 'Présentation', true); top('public', 'Public');
+    ['titre', 'texte', 'bouton'].forEach((k) => F.push({ label: { titre: 'Fin : titre', texte: 'Fin : message', bouton: 'Fin : bouton' }[k], long: k === 'texte', fr: () => (C.fin || {})[k], get: () => C.en.fin[k] || '', set: (v) => (C.en.fin[k] = v) }));
+    C.etapes.forEach((e, n) => {
+      if (e.passage) return;
+      e.en = e.en || {};
+      F.push({ head: e.nom || `Étape ${n + 1}` });
+      [['nom', 'Nom'], ['texte', 'Texte', true], ['remarque', 'Le saviez-vous ?', true], ['pratique', 'Info pratique']].forEach(([k, label, long]) => F.push({ label, long, fr: () => e[k], get: () => e.en[k] || '', set: (v) => (e.en[k] = v) }));
+      if (e.quiz?.question) {
+        F.push({ label: 'Question', fr: () => e.quiz.question, get: () => e.en.quiz?.question || '', set: (v) => ((e.en.quiz = e.en.quiz || { reponses: [] }).question = v) });
+        e.quiz.reponses.forEach((r, k) => r && F.push({ label: `Réponse ${k + 1}`, fr: () => e.quiz.reponses[k], get: () => e.en.quiz?.reponses?.[k] || '', set: (v) => ((e.en.quiz = e.en.quiz || { reponses: [] }).reponses[k] = v) }));
+      }
+    });
+    return F.filter((f) => f.head || f.fr());
+  }
+  let enList = [];
+  function renderEn() {
+    enList = enFields();
+    const any = enList.some((f) => !f.head && f.get());
+    $('en-state').textContent = any ? 'prête' : '';
+    $('en-fields').innerHTML = any ? enList.map((f, i) => f.head ? `<div class="enh">${esc(f.head)}</div>` : `<div class="enf"><small>${esc(f.label)} · ${esc(f.fr())}</small>${f.long ? `<textarea class="in" data-en="${i}">${esc(f.get())}</textarea>` : `<input class="in" data-en="${i}" value="${esc(f.get())}">`}</div>`).join('') : '';
+  }
+  $('en-fields').addEventListener('input', (e) => { const f = enList[+e.target.dataset.en]; if (f) (f.set(e.target.value), save()); });
+  $('b-translate').addEventListener('click', async () => {
+    const F = enFields().filter((f) => !f.head);
+    if (F.some((f) => f.get()) && !confirm('Retraduire tout ? Vos corrections en anglais seront remplacées.')) return;
+    const b = $('b-translate'); b.disabled = true;
+    let n = 0, fail = 0;
+    for (const f of F) {
+      b.textContent = `Traduction ${++n}/${F.length}…`;
+      try { f.set(await tr(f.fr())); } catch { fail++; }
+    }
+    b.disabled = false; b.textContent = 'Traduire en anglais';
+    save(); renderEn(); renderCheck();
+    toast(fail ? `${fail} texte${fail > 1 ? 's' : ''} non traduit${fail > 1 ? 's' : ''} (service saturé) : réessayez plus tard ou écrivez-les.` : 'Traduction faite : relisez-la ci-dessous.');
+  });
+
+  // ---------- Fiche à imprimer (A5) ----------
+  async function snapshot() {
+    const bb = new maplibregl.LngLatBounds(); C.etapes.forEach((e) => bb.extend([e.lon, e.lat])); (route?.coords || []).forEach((c) => bb.extend([c[1], c[0]]));
+    map.fitBounds(bb, { padding: 60, maxZoom: 15, duration: 0 });
+    await new Promise((ok) => { setTimeout(() => { map.once('idle', ok); map.triggerRepaint(); }, 50); setTimeout(ok, 5000); });
+    const src = map.getCanvas(), r = window.devicePixelRatio || 1;
+    const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d');
+    try { g.drawImage(src, 0, 0); } catch {}
+    let n = 0;
+    C.etapes.forEach((e) => {
+      if (e.passage) return;
+      const p = map.project([e.lon, e.lat]); n++;
+      g.beginPath(); g.arc(p.x * r, p.y * r, 15 * r, 0, Math.PI * 2); g.fillStyle = C.couleur; g.fill(); g.lineWidth = 3 * r; g.strokeStyle = '#fff'; g.stroke();
+      g.fillStyle = '#fff'; g.font = `800 ${15 * r}px 'Source Sans 3', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), p.x * r, p.y * r + r);
+    });
+    // On recadre sur le circuit, au format de la fiche (deux fois plus large que haut)
+    const pts = C.etapes.map((e) => map.project([e.lon, e.lat])).concat((route?.coords || []).filter((_, i) => i % 5 === 0).map((c) => map.project([c[1], c[0]])));
+    let x0 = Math.min(...pts.map((q) => q.x)) * r - 40 * r, x1 = Math.max(...pts.map((q) => q.x)) * r + 40 * r;
+    let y0 = Math.min(...pts.map((q) => q.y)) * r - 40 * r, y1 = Math.max(...pts.map((q) => q.y)) * r + 40 * r;
+    const want = 2;
+    if ((x1 - x0) / (y1 - y0) < want) { const w = (y1 - y0) * want, c = (x0 + x1) / 2; x0 = c - w / 2; x1 = c + w / 2; }
+    else { const hh = (x1 - x0) / want, c = (y0 + y1) / 2; y0 = c - hh / 2; y1 = c + hh / 2; }
+    const out = document.createElement('canvas'); out.width = Math.round(x1 - x0); out.height = Math.round(y1 - y0);
+    const o = out.getContext('2d'); o.fillStyle = '#f2efe6'; o.fillRect(0, 0, out.width, out.height);
+    o.drawImage(cv, -x0, -y0);
+    try { return out.toDataURL('image/jpeg', 0.85); } catch { return ''; }
+  }
+  $('b-print').addEventListener('click', async () => {
+    if (!canShow()) return;
+    const w = window.open('', '_blank');
+    if (!w) return toast('Autorisez les fenêtres pour imprimer la fiche.');
+    w.document.write('<p style="font-family:sans-serif;padding:20px">Préparation de la fiche…</p>');
+    const img = await snapshot();
+    let qr = '';
+    try { const q = qrcode(0, 'M'); q.addData(lienPublic()); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch {}
+    const E = C.etapes.filter((e) => !e.passage);
+    const first = (t) => (t || '').split(/(?<=[.!?])\s/)[0];
+    const stats = route ? `${km(route.distance)} · ${hm(route.duration)} · ${route.ascent} m de dénivelé · ${C.niveau || 'Facile'}${C.mode === 'pied' ? ' · à pied' : ' · à vélo'}` : '';
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(C.titre || 'Circuit')} — fiche</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Source+Sans+3:wght@400;700;800&display=swap" rel="stylesheet">
+<style>@page{size:A5;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:'Source Sans 3',sans-serif;color:#1c1917;font-size:11pt}
+.band{background:${C.couleur};color:#fff;padding:5mm 6mm;border-radius:4mm}.band small{font-size:8pt;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
+h1{font-family:Fraunces,Georgia,serif;font-size:20pt;line-height:1.05;margin:1mm 0}.band p{margin:0;font-size:10pt}
+.stats{font-weight:800;font-size:10pt;margin:3mm 0 2mm;color:${C.couleur}}.map{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:3mm;display:block}
+ol{padding:0;margin:3mm 0;list-style:none}li{display:flex;gap:3mm;margin:0 0 2.2mm;break-inside:avoid}li i{flex:0 0 6mm;height:6mm;border-radius:50%;background:${C.couleur};color:#fff;font-style:normal;font-weight:800;font-size:9pt;display:flex;align-items:center;justify-content:center}
+li b{font-family:Fraunces,Georgia,serif;font-size:11pt}li span{display:block;font-size:9.5pt;color:#44403c;line-height:1.3}
+.foot{display:flex;gap:4mm;align-items:center;border-top:1px solid #e7e5e4;padding-top:3mm;break-inside:avoid}.foot svg{width:26mm;height:26mm;flex:0 0 auto}.foot p{margin:0;font-size:10pt}.foot b{font-size:12pt}
+.tag{display:inline-block;font-size:9pt;font-weight:800;border:1.5px solid ${C.couleur};color:${C.couleur};border-radius:99px;padding:.5mm 2.5mm;margin-right:1.5mm}</style></head><body>
+<div class="band"><small>${esc(C.office || 'Circuit')}</small><h1>${esc(C.titre || '')}</h1><p>${esc(C.sousTitre || '')}</p></div>
+<div class="stats">${esc(stats)}</div>${C.jeu === 'tresor' ? '<span class="tag">Chasse au trésor</span>' : ''}${C.accessible ? '<span class="tag">Accessible poussette</span>' : ''}${C.en?.titre ? '<span class="tag">English inside</span>' : ''}
+${img ? `<img class="map" src="${img}" alt="">` : ''}
+<ol>${E.map((e, i) => `<li><i>${i + 1}</i><div><b>${esc(e.nom)}</b><span>${esc(first(e.texte))}</span></div></li>`).join('')}</ol>
+<div class="foot">${qr}<div><b>Scannez pour partir</b><p>Guidage, audioguide et photos sur votre téléphone, sans rien installer.</p><p style="font-size:8pt;color:#78716c;word-break:break-all">${esc(lienPublic())}</p></div></div>
+<script>window.onload=()=>setTimeout(()=>window.print(),600)<\/script></body></html>`);
+    w.document.close();
+  });
+
   // ---------- Fichier : brouillon, aperçu, export ----------
   function payload() {
     const out = JSON.parse(JSON.stringify(C)); out.id = ident();
@@ -465,7 +602,11 @@
     if (out.etapes.some((e) => e.source === 'wikipedia')) out.mention = 'Certains textes sont adaptés de Wikipédia (licence CC BY-SA).';
     if (route) { const step = Math.ceil(route.coords.length / 1500); out.trace = route.coords.filter((_, i) => i % step === 0 || i === route.coords.length - 1); out.distance = Math.round(route.distance); }
     if (out.fin && !Object.values(out.fin).some(Boolean)) delete out.fin;
-    if (out.mode !== 'pied') delete out.mode;
+    if (out.mode !== 'pied') delete out.mode, delete out.accessible;
+    if (!out.accessible) delete out.accessible;
+    if (out.jeu !== 'tresor') delete out.jeu;
+    if (out.en && !Object.values(out.en).some((v) => v && (typeof v === 'string' || Object.values(v).some(Boolean)))) delete out.en;
+    out.etapes.forEach((e) => { if (e.en && !Object.values(e.en).some((v) => v && (typeof v === 'string' || v.question))) delete e.en; });
     return out;
   }
   function save() { try { localStorage.setItem(K_DRAFT, JSON.stringify({ C, center, manualOrder })); } catch { /* photos trop lourdes pour le brouillon : on continue */ } }
@@ -502,7 +643,7 @@
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); });
   let toastT = null;
   function toast(t) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), 3500); }
-  function renderAll() { renderSugg(); renderStops(); renderTexts(); renderCheck(); renderStats(); save(); }
+  function renderAll() { renderSugg(); renderStops(); renderTexts(); renderEn(); renderCheck(); renderStats(); save(); }
   $('b-ville').addEventListener('click', findTown);
   $('q-ville').addEventListener('keydown', (e) => e.key === 'Enter' && findTown());
   $('s-rayon').addEventListener('change', () => center && chooseTown(center));
