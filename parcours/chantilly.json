@@ -1,0 +1,68 @@
+{
+  "id": "chantilly",
+  "titre": "De l’abbatiale au château",
+  "sousTitre": "Boucle Saint-Leu-d’Esserent · Chantilly",
+  "office": "Démonstration · Office de tourisme",
+  "couleur": "#0b7a55",
+  "niveau": "Facile",
+  "public": "Famille, à partir de 10 ans",
+  "intro": "Une boucle entre la vallée de l’Oise et la ville du cheval : on part du promontoire de Saint-Leu-d’Esserent, on rejoint Chantilly, ses eaux, ses jardins et son château, puis on revient par la grande pelouse de l’hippodrome.",
+  "mention": "Maquette de démonstration : textes à valider et photos à remplacer par celles de l’office.",
+  "boucle": true,
+  "etapes": [
+    {
+      "nom": "Abbatiale Saint-Nicolas",
+      "lieu": "Saint-Leu-d’Esserent",
+      "lat": 49.218067, "lon": 2.421895,
+      "wiki": ["Église prieurale de Saint-Leu-d'Esserent"],
+      "texte": "Posée sur son éperon au-dessus de l’Oise, l’ancienne église du prieuré clunisien fondé en 1081 a des allures de cathédrale. Bâtie entre 1140 et 1210 environ, elle témoigne des tout débuts de l’art gothique.",
+      "remarque": "La pierre de Saint-Leu, extraite dans les carrières voisines, a servi à bâtir Versailles.",
+      "pratique": "Jours de visite : se renseigner à l’office de tourisme."
+    },
+    {
+      "nom": "Pavillon de Manse",
+      "lieu": "Chantilly",
+      "lat": 49.19538, "lon": 2.46702,
+      "wiki": ["Pavillon de Manse"],
+      "texte": "Derrière cette façade discrète tournait, dès 1678, la machine qui montait l’eau vers les bassins et les jets d’eau des jardins du Grand Condé. On l’appelle aussi le « moulin des Princes ».",
+      "remarque": "Deux époques s’y côtoient : la machine des Grandes Eaux du XVIIᵉ siècle et la machinerie hydraulique du duc d’Aumale, au XIXᵉ.",
+      "pratique": "Visites guidées avec démonstration des machines."
+    },
+    {
+      "nom": "Potager des Princes",
+      "lieu": "Chantilly",
+      "lat": 49.1961, "lon": 2.4758,
+      "wiki": ["Potager des Princes"],
+      "texte": "Ancienne faisanderie des princes de Condé, ce jardin clos est labellisé « Jardin remarquable ». Potager, basse-cour et petits animaux : la halte idéale avec des enfants.",
+      "remarque": "On l’appelle aussi « parc de la Faisanderie » : on y élevait les faisans des chasses princières.",
+      "pratique": "La visite se fait à pied : comptez une bonne heure."
+    },
+    {
+      "nom": "Château de Chantilly",
+      "lieu": "Chantilly",
+      "lat": 49.1939, "lon": 2.4858,
+      "wiki": ["Château de Chantilly"],
+      "texte": "Entouré d’eau, le château abrite le musée Condé : l’une des plus riches collections de peintures anciennes de France après le Louvre, léguée par le duc d’Aumale à l’Institut de France.",
+      "remarque": "Le duc a posé ses conditions : l’accrochage ne doit jamais changer et aucune œuvre ne peut être prêtée. On voit le musée tel qu’il l’a laissé.",
+      "pratique": "Prévoir deux à trois heures pour le château et le parc."
+    },
+    {
+      "nom": "Grandes Écuries",
+      "lieu": "Chantilly",
+      "lat": 49.1933, "lon": 2.4800,
+      "wiki": ["Grandes Écuries (Chantilly)", "Grandes Écuries", "Musée du Cheval (Chantilly)"],
+      "texte": "Un palais pour chevaux : bâties de 1719 à 1735 par l’architecte Jean Aubert pour le prince de Condé, elles abritent aujourd’hui le musée du Cheval et ses spectacles équestres.",
+      "remarque": "La légende veut que le prince, persuadé de se réincarner en cheval, ait voulu des écuries dignes de son rang.",
+      "pratique": "Spectacles et démonstrations de dressage selon la saison."
+    },
+    {
+      "nom": "Hippodrome de Chantilly",
+      "lieu": "Chantilly",
+      "lat": 49.1912, "lon": 2.4752,
+      "wiki": ["Hippodrome de Chantilly"],
+      "texte": "Sur la grande pelouse, on court depuis 1834. Chaque mois de juin, le Prix du Jockey Club et le Prix de Diane font de Chantilly la capitale du cheval.",
+      "remarque": "Retournez-vous : avec les Grandes Écuries en toile de fond, c’est l’un des plus beaux décors de course au monde.",
+      "pratique": "Les jours de course, la pelouse est très fréquentée : roulez au pas."
+    }
+  ]
+}
