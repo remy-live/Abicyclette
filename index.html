@@ -961,7 +961,41 @@
        PARCOURS (offices de tourisme) : page d'accueil du circuit et fiche d'étape
        ===================================================================== */
     #pc-intro { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,42,.55); display: flex; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-    #pc-intro.hidden, #pc-stop.hidden, #pc-virtual.hidden { display: none; }
+    #pc-intro.hidden, #pc-stop.hidden, #pc-virtual.hidden, #pc-demo.hidden, #pc-cover.hidden { display: none; }
+    /* Démonstration pour les offices : bulle d'explication, écrans de début et de fin */
+    #pc-demo { --pc: #0b7a55; position: fixed; z-index: 82; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0 auto; width: calc(100% - 24px); max-width: 440px; padding: 14px 18px 16px; border-radius: 24px; background: #1c1917; color: #fbfaf6; box-shadow: 0 16px 48px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); font-family: 'Source Sans 3', 'Inter', system-ui, sans-serif; animation: pill-in .25s ease; }
+    @media (min-width: 900px) { #pc-demo { left: auto; right: 28px; bottom: 28px; margin: 0; } }
+    .pd-top { display: flex; justify-content: space-between; align-items: center; }
+    .pd-top button { font-size: 13px; font-weight: 700; color: #a8a29e; padding: 6px 0 6px 12px; }
+    .pd-dots { display: flex; gap: 6px; }
+    .pd-dots i { width: 8px; height: 8px; border-radius: 50%; background: #44403c; }
+    .pd-dots i.on { width: 26px; border-radius: 99px; background: color-mix(in srgb, var(--pc) 55%, #fff); }
+    #pc-demo h3 { font-family: 'Fraunces', Georgia, serif; font-size: 23px; font-weight: 700; line-height: 1.15; margin: 8px 0 4px; }
+    #pc-demo p { font-size: 15.5px; line-height: 1.45; color: #e7e5e4; margin: 0; }
+    .pd-colors { display: flex; gap: 10px; margin-top: 12px; }
+    .pd-colors button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #1c1917; box-shadow: 0 0 0 2px #57534e; }
+    .pd-colors button.on { box-shadow: 0 0 0 3px #fbfaf6; }
+    .pd-nav { display: flex; gap: 8px; margin-top: 14px; }
+    .pd-nav button { flex: 1; height: 48px; border-radius: 16px; font-size: 15px; font-weight: 800; background: #292524; color: #fbfaf6; }
+    .pd-nav button:disabled { opacity: .35; }
+    .pd-nav .pd-next { flex: 1.6; background: #fbfaf6; color: #1c1917; }
+    #pc-cover { --pc: #0b7a55; position: fixed; inset: 0; z-index: 90; background: #1c1917 center/cover no-repeat; color: #fbfaf6; display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); font-family: 'Source Sans 3', 'Inter', system-ui, sans-serif; }
+    .pv-in { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; margin: auto; }
+    .pv-tag { align-self: flex-start; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #1c1917; background: #fbfaf6; padding: 6px 12px; border-radius: 99px; }
+    #pc-cover h1 { font-family: 'Fraunces', Georgia, serif; font-size: clamp(34px, 7vw, 56px); font-weight: 700; line-height: 1.04; margin: 0; }
+    #pc-cover p { font-size: 18px; line-height: 1.45; color: #e7e5e4; margin: 0; max-width: 30em; }
+    #pc-cover small { font-size: 13px; color: #a8a29e; }
+    .pv-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+    .pv-acts button { height: 56px; padding: 0 24px; border-radius: 18px; font-size: 16px; font-weight: 800; border: 2px solid rgba(251,250,246,.55); color: #fbfaf6; }
+    .pv-acts .pv-go { background: #fbfaf6; border-color: #fbfaf6; color: #1c1917; }
+    .pv-card { display: flex; gap: 16px; align-items: center; background: #fbfaf6; color: #1c1917; border-radius: 22px; padding: 16px; }
+    .pv-qr { flex: 0 0 132px; width: 132px; height: 132px; }
+    .pv-qr svg { width: 100%; height: 100%; display: block; }
+    .pv-card b { display: block; font-family: 'Fraunces', Georgia, serif; font-size: 20px; line-height: 1.15; }
+    .pv-card span { display: block; font-size: 14.5px; line-height: 1.4; color: #57534e; margin-top: 4px; }
+    .pv-contact { display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+    .pv-contact b { font-family: 'Fraunces', Georgia, serif; font-size: 22px; }
+    .pv-contact a { color: #fbfaf6; text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; padding: 4px 0; }
     .pc-card { --pc: #0b7a55; width: 100%; max-width: 480px; min-height: 100%; height: max-content; background: #fbfaf6; color: #1c1917; display: flex; flex-direction: column; font-family: 'Source Sans 3', 'Inter', system-ui, sans-serif; }
     .pc-hero { position: relative; height: 44vh; min-height: 260px; max-height: 420px; background: var(--pc) center/cover no-repeat; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: calc(16px + env(safe-area-inset-top)) 20px 20px; }
     .pc-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,.72) 100%); }
@@ -1736,6 +1770,8 @@
   <div id="pc-intro" class="hidden"></div>
   <div id="pc-stop" class="hidden"></div>
   <div id="pc-virtual" class="hidden"></div>
+  <div id="pc-demo" class="hidden" aria-live="polite"></div>
+  <div id="pc-cover" class="hidden"></div>
 
   <!-- Photos : prise directe, rangées dans le téléphone, épinglées sur la carte -->
   <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
@@ -2182,7 +2218,10 @@
     // MODE DÉBOGAGE (?debug=1) : position simulée au clavier (flèches) ou aux boutons,
     // et un panneau qui montre ce que pense le guidage (écart au tracé, recalculs…)
     // -------------------------------------------------------------------------
-    const DEBUG = /[?&]debug=(1|true|oui)\b/i.test(location.search);
+    // La démonstration pour les offices (?presentation=1) et la visite virtuelle (&auto=1) utilisent aussi la position simulée
+    const PRESENT = /[?&]presentation=(1|true|oui)\b/i.test(location.search);
+    const DEBUG = PRESENT || /[?&]debug=(1|true|oui)\b/i.test(location.search);
+    const DEBUG_QUIET = PRESENT || /[?&]auto=1\b/.test(location.search); // sans panneau, ni demande de position
     const Debug = (() => {
       if (!DEBUG || !navigator.geolocation) return { log() {}, on: false, virtual() {}, play() {}, speed() {}, hold() {}, isVirtual: () => false, isPlaying: () => false };
       const geo = navigator.geolocation;
@@ -2205,13 +2244,13 @@
       }
       function ready(cb) {
         if (S.lat != null) return cb();
-        const c = AppState.map3d?.getCenter?.();
         const fall = () => {
           const m = AppState.map3d?.getCenter?.() || { lat: 49.2205, lng: 2.4325 };
           S.lat = m.lat;
           S.lon = m.lng;
           cb();
         };
+        if (DEBUG_QUIET) return fall();
         try {
           realGet((p) => ((S.lat = p.coords.latitude), (S.lon = p.coords.longitude), cb()), fall, { timeout: 4000 });
         } catch {
@@ -2268,14 +2307,19 @@
         emit();
       }
       // Visite virtuelle d'un parcours : on se place au départ et on roule tout seul
-      function virtual(mult) {
+      function virtual(mult, from = 0) {
         const r = AppState.currentRoute;
         if (!r) return;
+        r.cumDist = r.cumDist || computeCumDist(r.coords);
         S.virtual = true;
         S.mult = mult || 8;
-        S.routeRef = null;
-        S.lat = r.coords[0][0];
-        S.lon = r.coords[0][1];
+        // « from » : on peut partir en cours de route (démonstration : peu avant la première étape)
+        const p0 = pointAlong(r, Math.max(0, from));
+        S.routeRef = r;
+        S.along = Math.max(0, from);
+        r._lastAlong = S.along;
+        S.lat = p0[0];
+        S.lon = p0[1];
         S.speed = 0;
         if (panel) panel.style.display = 'none';
         emit();
@@ -2319,6 +2363,7 @@
           <div data-rows></div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${bt('left', '↶', 'Tourner à gauche (←)')}${bt('up', '↑', 'Avancer de 10 m (↑, Maj : 50 m)')}${bt('right', '↷', 'Tourner à droite (→)')}${bt('down', '↓', 'Reculer (↓)')}${bt('auto', '▶', 'Lecture le long du trajet (Espace)')}${bt('start', 'D', 'Aller au départ du trajet (D)')}${bt('center', '⌖', 'Se placer au centre de la carte (C)')}</div>
           <div style="margin-top:6px;opacity:.6">Flèches : avancer / tourner · Maj : ×5 · Espace : lecture · D : départ · C : centre</div>`;
+        if (DEBUG_QUIET) panel.style.display = 'none';
         document.body.appendChild(panel);
         panel.addEventListener('click', (e) => {
           const k = e.target.closest('[data-k]')?.dataset.k;
@@ -2350,7 +2395,7 @@
       document.addEventListener(
         'keydown',
         (e) => {
-          if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+          if (S.virtual || PRESENT || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
           const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'auto', d: 'start', D: 'start', c: 'center', C: 'center' }[e.key];
           if (!k) return;
           e.preventDefault();
@@ -5583,7 +5628,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '78 · 6 décembre 2026';
+    const APP_VERSION = '79 · 6 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -9530,7 +9575,9 @@ ${trkpts}
       let P = null, ready = null, shown = -1, closeTimer = null;
       const el = (id) => document.getElementById(id);
       const q = () => new URLSearchParams(location.search);
-      const has = (v) => !!P && v && v.pcId === P.id && P.etapes[v.pc];
+      const has = (v) => !!P && v && v.pcId === P.id && v.pc != null && !!P.etapes[v.pc];
+      const col = () => (/^#[0-9a-f]{6}$/i.test(P?.couleur || '') ? P.couleur : '#0b7a55');
+      const cssUrl = (u) => `url("${String(u).replace(/["\\\n]/g, '')}")`;
       const photos = new Map();
       // Photo d'une étape : celle du fichier, sinon l'image de l'article Wikipédia (photos libres, créditées)
       function photo(e) {
@@ -9561,14 +9608,15 @@ ${trkpts}
         photos.set(e, job);
         return job;
       }
-      const bg = (node, e) => photo(e).then((ph) => ph && node.isConnected && (node.style.backgroundImage = `url("${ph.img.replace(/"/g, '%22')}")`));
+      const bg = (node, e) => e && photo(e).then((ph) => ph && node.isConnected && (node.style.backgroundImage = cssUrl(ph.img)));
+      const cover = () => P.etapes[Math.min(P.couverture ?? 3, P.etapes.length - 1)];
 
       function chips() {
         const r = AppState.currentRoute;
         const box = el('pc-chips');
         if (!box) return;
         const cells = [
-          [r ? formatDistance(r.distance) : '…', 'distance'],
+          [r ? formatDistance(r.distance) : P.distance ? formatDistance(P.distance) : '…', 'distance'],
           [r ? formatDuration(r.duration) : '…', 'à vélo'],
           [r ? `${r.ascent ?? 0} m` : '…', 'dénivelé'],
           [P.niveau || '–', 'niveau'],
@@ -9577,7 +9625,8 @@ ${trkpts}
       }
       function intro() {
         const box = el('pc-intro');
-        box.innerHTML = `<div class="pc-card" style="--pc:${escapeHtml(P.couleur || '#0b7a55')}">
+        const top = box.scrollTop;
+        box.innerHTML = `<div class="pc-card" style="--pc:${col()}">
           <button class="pc-x" data-pc="map" aria-label="Voir la carte">✕</button>
           <div class="pc-hero" id="pc-hero"><span class="pc-office">${escapeHtml(P.office || 'Parcours')}</span><div><h1>${escapeHtml(P.titre)}</h1><p>${escapeHtml(P.sousTitre || '')}</p></div></div>
           <div class="pc-chips" id="pc-chips"></div>
@@ -9588,8 +9637,9 @@ ${trkpts}
           <div class="pc-bar"><button class="pc-go" data-pc="go">Démarrer</button><button class="pc-alt" data-pc="virtual">Visite virtuelle</button></div>
         </div>`;
         box.classList.remove('hidden');
+        box.scrollTop = top;
         chips();
-        bg(el('pc-hero'), P.etapes[P.couverture ?? Math.min(3, P.etapes.length - 1)]);
+        bg(el('pc-hero'), cover());
         box.querySelectorAll('.pc-step').forEach((b, i) => bg(b.querySelector('.pc-thumb'), P.etapes[i]));
       }
       function openStop(i, auto) {
@@ -9598,7 +9648,7 @@ ${trkpts}
         shown = i;
         clearTimeout(closeTimer);
         const box = el('pc-stop');
-        box.style.setProperty('--pc', P.couleur || '#0b7a55');
+        box.style.setProperty('--pc', col());
         const last = i === P.etapes.length - 1;
         box.innerHTML = `<div class="ps-img" id="ps-img"><span class="ps-tag">Étape ${i + 1} / ${P.etapes.length}</span></div>
           <div class="ps-body"><h2>${escapeHtml(e.nom)}</h2>${e.lieu ? `<div class="ps-lieu">${escapeHtml(e.lieu)}</div>` : ''}
@@ -9611,8 +9661,8 @@ ${trkpts}
         photo(e).then((ph) => {
           const im = el('ps-img');
           if (!ph || shown !== i || !im) return;
-          im.style.backgroundImage = `url("${ph.img.replace(/"/g, '%22')}")`;
-          if (ph.credit) im.insertAdjacentHTML('beforeend', ph.link ? `<a class="ps-credit" href="${escapeHtml(ph.link)}" target="_blank" rel="noopener">${escapeHtml(ph.credit)}</a>` : `<span class="ps-credit">${escapeHtml(ph.credit)}</span>`);
+          im.style.backgroundImage = cssUrl(ph.img);
+          if (ph.credit) im.insertAdjacentHTML('beforeend', /^https:\/\//.test(ph.link) ? `<a class="ps-credit" href="${escapeHtml(ph.link)}" target="_blank" rel="noopener">${escapeHtml(ph.credit)}</a>` : `<span class="ps-credit">${escapeHtml(ph.credit)}</span>`);
         });
         if (!auto && !AppState.isGuiding) flyToActive(e.lat, e.lon, 16);
       }
@@ -9627,23 +9677,42 @@ ${trkpts}
       function arrive(v) {
         const e = P.etapes[v.pc];
         openStop(v.pc, true);
-        if (Debug.isVirtual()) {
+        if (Demo.on) {
+          // Démonstration : on laisse le temps d'entendre le début de l'audioguide
+          Debug.hold(12000);
+          closeTimer = setTimeout(closeStop, 11500);
+          say(e);
+          if (Demo.i === 3) Demo.show(4, true);
+        } else if (Debug.isVirtual()) {
           Debug.hold(7000);
           closeTimer = setTimeout(closeStop, 6500);
         } else if (localStorage.getItem('abicyclette.voiceMode') === 'quiet') speakFrench(`${e.nom}, vous y êtes.`);
         else say(e);
       }
-      // Le trajet : départ, étapes dans l'ordre, retour au départ si c'est une boucle
+      // Le trajet : départ, points dans l'ordre, retour au départ si c'est une boucle
       async function build() {
-        const E = P.etapes, first = E[0], end = P.boucle ? first : E[E.length - 1];
-        setRouteOrigin(first.lat, first.lon, first.nom);
-        AppState.dest = { lat: end.lat, lon: end.lon, label: P.boucle ? P.titre : end.nom }; // sans l'ajouter aux destinations récentes
+        const E = P.points, first = E[0], end = P.boucle ? first : E[E.length - 1];
+        setRouteOrigin(first.lat, first.lon, first.nom || 'Départ');
+        AppState.dest = { lat: end.lat, lon: end.lon, label: P.boucle ? P.titre : end.nom || 'Arrivée' }; // sans l'ajouter aux destinations récentes
         el('input-dest').value = AppState.dest.label;
         if (AppState.destMarker) AppState.map.removeLayer(AppState.destMarker);
         AppState.destMarker = L.marker([end.lat, end.lon], { icon: createPinIcon('#f43f5e', 'A') }).addTo(AppState.map);
-        AppState.vias = E.slice(1, P.boucle ? E.length : -1).map((e, k) => ({ lat: e.lat, lon: e.lon, label: e.nom, cat: 'heritage', pc: k + 1, pcId: P.id }));
+        const vias = () =>
+          E.slice(1, P.boucle ? E.length : -1).map((e) => {
+            const k = P.etapes.indexOf(e);
+            return k < 0 ? { lat: e.lat, lon: e.lon, label: 'Point de passage' } : { lat: e.lat, lon: e.lon, label: e.nom, cat: 'heritage', pc: k, pcId: P.id };
+          });
+        AppState.vias = vias();
         renderVias();
-        await calculateBikeRoute({ single: true });
+        try {
+          await calculateBikeRoute({ single: true });
+        } catch {}
+        // Serveur d'itinéraires muet : on suit le tracé enregistré dans le fichier
+        if (!AppState.currentRoute && Array.isArray(P.trace) && P.trace.length > 1) {
+          importGPXText(`<gpx><trk><name>${escapeHtml(P.titre)}</name><trkseg>${P.trace.map((c) => `<trkpt lat="${+c[0]}" lon="${+c[1]}"/>`).join('')}</trkseg></trk></gpx>`, P.titre);
+          AppState.vias = vias();
+          renderVias();
+        }
         chips();
         return AppState.currentRoute;
       }
@@ -9661,6 +9730,7 @@ ${trkpts}
       }
       function pill() {
         const box = el('pc-virtual');
+        if (Demo.on) return box.classList.add('hidden');
         box.classList.remove('hidden');
         box.innerHTML = `Visite virtuelle<button data-pv="play" aria-label="Pause ou lecture">${Debug.isPlaying() ? '❚❚' : '▶'}</button><button data-pv="speed">×${pill.m}</button><button data-pv="quit">Quitter</button>`;
       }
@@ -9669,12 +9739,17 @@ ${trkpts}
         hideIntro();
         const r = await ready;
         if (!r) return showToast('Trajet indisponible pour le moment.', 'warning');
-        Debug.virtual(pill.m);
+        if (AppState.isGuiding) return Debug.play(true);
+        // Démonstration : on part 500 m avant la première étape, pour ne pas faire attendre
+        const v1 = Demo.on && AppState.vias.find((v) => has(v));
+        Debug.virtual(pill.m, v1 ? snapToRoute(v1.lat, v1.lon, r).along - 500 : 0);
         setTimeout(() => {
           startLiveGuidance();
-          openStop(0, true);
-          Debug.hold(6000);
-          closeTimer = setTimeout(closeStop, 5500);
+          if (!Demo.on) {
+            openStop(0, true);
+            Debug.hold(6000);
+            closeTimer = setTimeout(closeStop, 5500);
+          }
           pill();
         }, 400);
       }
@@ -9684,10 +9759,123 @@ ${trkpts}
         if (Debug.isVirtual()) {
           Debug.play(false);
           el('pc-virtual').classList.add('hidden');
+          if (Demo.on) return Demo.end();
           intro();
           showToast('Visite virtuelle terminée.', 'success', 3000);
         }
       }
+
+      // --- QR code (petite bibliothèque chargée seulement quand on en a besoin) ---
+      let qrLib = null;
+      function qrSvg(text) {
+        qrLib = qrLib || new Promise((ok, no) => {
+          const sc = document.createElement('script');
+          sc.src = 'lib/qrcode.js';
+          sc.onload = ok;
+          sc.onerror = no;
+          document.head.appendChild(sc);
+        });
+        return qrLib.then(() => {
+          const c = window.qrcode(0, 'M');
+          c.addData(text);
+          c.make();
+          return c.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+        });
+      }
+
+      // --- Démonstration pour les offices de tourisme (?parcours=nom&presentation=1) ---
+      const CONTACT = { nom: 'Rémy Devoddère', mail: 'devoddere.remy@gmail.com', tel: '06 85 02 61 11' };
+      const COLORS = ['#0b7a55', '#1d4ed8', '#b45309', '#9d174d', '#1f2937'];
+      const Demo = {
+        on: false,
+        i: -1,
+        steps: [
+          { t: 'Un QR code, et c’est parti', d: 'Sur un panneau, un dépliant ou à l’accueil : vos visiteurs scannent et arrivent ici. Rien à installer, aucun compte à créer.', run: () => (closeStop(), Debug.play(false), intro(), (el('pc-intro').scrollTop = 0)) },
+          { t: 'À vos couleurs', d: 'Votre nom, votre couleur, votre ton. Essayez-en une :', colors: true, run: () => (closeStop(), intro(), (el('pc-intro').scrollTop = 0)) },
+          { t: 'Vos textes, vos photos', d: 'Chaque étape a sa fiche : une photo, une histoire, un « Le saviez-vous ? » et une info pratique. Vous écrivez, la mise en page est faite.', run: () => (Debug.play(false), intro(), openStop(P.etapes.indexOf(cover()), true)) },
+          { t: 'Un vrai guidage à vélo', d: 'Itinéraire par les pistes et les petites routes, annonces vocales, recalcul si l’on s’écarte. Ici en accéléré.', run: () => (closeStop(), startVirtual()) },
+          { t: 'Un audioguide à chaque étape', d: 'À l’arrivée, la fiche s’ouvre et se lit toute seule : le visiteur garde les mains sur le guidon.', run: () => startVirtual() },
+          { t: 'Sur tous les téléphones', d: 'iPhone et Android, sans passer par un magasin d’applications. Une fois ouvert, le circuit fonctionne même sans réseau.', run: () => startVirtual() },
+        ],
+        show(i, quiet) {
+          if (i < 0) return;
+          if (i >= this.steps.length) return this.end();
+          this.i = i;
+          const st = this.steps[i];
+          const box = el('pc-demo');
+          box.style.setProperty('--pc', col());
+          box.classList.remove('hidden');
+          box.innerHTML = `<div class="pd-top"><span class="pd-dots">${this.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button data-pd="end" aria-label="Terminer la démonstration">Terminer</button></div>
+            <h3>${st.t}</h3><p>${st.d}</p>
+            ${st.colors ? `<div class="pd-colors">${COLORS.map((c) => `<button data-color="${c}" style="background:${c}" aria-label="Couleur ${c}" class="${c === col() ? 'on' : ''}"></button>`).join('')}</div>` : ''}
+            <div class="pd-nav"><button data-pd="prev" ${i ? '' : 'disabled'}>‹ Retour</button><button class="pd-next" data-pd="next">${i === this.steps.length - 1 ? 'Conclure' : 'Suivant ›'}</button></div>`;
+          if (!quiet) st.run();
+        },
+        cover(end) {
+          const box = el('pc-cover');
+          const link = `${PUBLIC_URL}?parcours=${P.id}`;
+          box.style.setProperty('--pc', col());
+          box.classList.remove('hidden');
+          el('pc-demo').classList.add('hidden');
+          box.innerHTML = end
+            ? `<div class="pv-in"><span class="pv-tag">À bicyclette</span><h1>Et sur votre territoire ?</h1><p>Un tracé, quelques textes et des photos : c’est tout ce qu’il faut pour créer votre circuit.</p>
+                <div class="pv-card"><div class="pv-qr" id="pv-qr"></div><div><b>Essayez sur votre téléphone</b><span>Scannez ce code : le circuit de démonstration s’ouvre, sans rien installer.</span></div></div>
+                <div class="pv-contact"><b>${CONTACT.nom}</b><a href="mailto:${CONTACT.mail}">${CONTACT.mail}</a><a href="tel:${CONTACT.tel.replace(/ /g, '')}">${CONTACT.tel}</a></div>
+                <div class="pv-acts"><button class="pv-go" data-pv2="open">Ouvrir le circuit</button><button data-pv2="again">Revoir la démonstration</button></div></div>`
+            : `<div class="pv-in"><span class="pv-tag">Démonstration · offices de tourisme</span><h1>Vos circuits à vélo, dans la poche de vos visiteurs.</h1><p>Deux minutes pour voir ce que verront vos visiteurs, sur un circuit d’exemple.</p>
+                <div class="pv-acts"><button class="pv-go" data-pv2="start">Commencer</button></div><small>À bicyclette · ${CONTACT.nom}</small></div>`;
+          photo(cover()).then((ph) => ph && (box.style.backgroundImage = `linear-gradient(180deg, rgba(20,18,16,.72), rgba(20,18,16,.9)), ${cssUrl(ph.img)}`));
+          if (end) qrSvg(link).then((svg) => el('pv-qr') && (el('pv-qr').innerHTML = svg)).catch(() => {});
+        },
+        end() {
+          closeStop();
+          Debug.play(false);
+          if (AppState.isGuiding) {
+            this.on = false; // pour que l'arrêt du guidage ne relance pas cet écran
+            stopLiveGuidance();
+            this.on = true;
+          }
+          hideIntro();
+          this.cover(true);
+        },
+        start() {
+          this.on = true;
+          wireDemo();
+          this.cover(false);
+        },
+      };
+      let demoWired = false;
+      function wireDemo() {
+        if (demoWired) return;
+        demoWired = true;
+        el('pc-demo').addEventListener('click', (ev) => {
+          const c = ev.target.closest('[data-color]')?.dataset.color;
+          if (c) {
+            P.couleur = c;
+            intro();
+            return Demo.show(Demo.i, true);
+          }
+          const a = ev.target.closest('[data-pd]')?.dataset.pd;
+          if (a === 'next') Demo.show(Demo.i + 1);
+          else if (a === 'prev') Demo.show(Demo.i - 1);
+          else if (a === 'end') Demo.end();
+        });
+        el('pc-cover').addEventListener('click', (ev) => {
+          const a = ev.target.closest('[data-pv2]')?.dataset.pv2;
+          if (!a) return;
+          if (a === 'open') return (location.href = `${location.pathname}?parcours=${P.id}`);
+          if (a === 'again') return location.reload();
+          el('pc-cover').classList.add('hidden');
+          Demo.show(0);
+        });
+        document.addEventListener('keydown', (ev) => {
+          if (!Demo.on || Demo.i < 0 || !el('pc-cover').classList.contains('hidden')) return;
+          if (ev.key === 'ArrowRight') Demo.show(Demo.i + 1);
+          else if (ev.key === 'ArrowLeft') Demo.show(Demo.i - 1);
+          else if (ev.key === 'Escape') Demo.end();
+        });
+      }
+
       function wire() {
         el('pc-intro').addEventListener('click', (ev) => {
           const st = ev.target.closest('[data-step]');
@@ -9719,30 +9907,36 @@ ${trkpts}
       function init() {
         const id = q().get('parcours');
         if (!id || !/^[a-z0-9-]{1,40}$/.test(id)) return false;
-        const auto = q().get('auto') === '1';
+        const auto = q().get('auto') === '1', present = PRESENT && Debug.on;
         wire();
         loadSkinFonts('carnet');
         ready = (async () => {
           try {
-            const r = await fetch(`parcours/${id}.json`);
-            if (!r.ok) throw new Error('introuvable');
-            P = await r.json();
+            if (id === 'apercu') P = JSON.parse(localStorage.getItem('abicyclette.atelier.apercu') || 'null'); // aperçu depuis l'atelier
+            else {
+              const r = await fetch(`parcours/${id}.json`);
+              if (!r.ok) throw new Error('introuvable');
+              P = await r.json();
+            }
             P.id = id;
-            if (!Array.isArray(P.etapes) || P.etapes.length < 2) throw new Error('fichier incomplet');
+            P.points = (P.etapes || []).filter((e) => e && isFinite(e.lat) && isFinite(e.lon));
+            P.etapes = P.points.filter((e) => !e.passage);
+            if (P.points.length < 2 || !P.etapes.length) throw new Error('fichier incomplet');
           } catch (e) {
             P = null;
-            showToast(`Parcours « ${id} » introuvable.`, 'error', 5000);
+            showToast(`Parcours « ${id} » introuvable ou incomplet.`, 'error', 5000);
             return null;
           }
           document.title = `${P.titre} — À bicyclette`;
-          if (!auto) intro();
+          if (present) Demo.start();
+          else if (!auto) intro();
           try {
             return await build();
           } catch {
             return null;
           }
         })();
-        if (auto) ready.then((r) => (r && Debug.on ? startVirtual() : P && intro()));
+        if (auto && !present) ready.then((r) => (r && Debug.on ? startVirtual() : P && intro()));
         return true;
       }
       return { init, has, openStop, arrive, onStop };
