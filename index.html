@@ -431,6 +431,7 @@
     .hp p { padding: 0 2px 12px; font-size: 14px; line-height: 1.5; color: #334155; font-weight: 500; }
     body.night-mode .hp summary { color: #e6edf3; } body.night-mode .hp p { color: #c9d1d9; }
     #hud-side:not(.more-open) [data-hudmore] { display: none !important; }
+    #btn-stop-guidance.stop-armed { outline: 4px solid #fbbf24; outline-offset: 2px; white-space: nowrap; }
     .hm-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 11.5px; font-weight: 700; color: #475569; }
     body.night-mode .hm-item { color: #9aa6b2; } body.bw-mode .hm-item { color: #000; }
     .mn-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
@@ -1082,9 +1083,9 @@
       <button id="btn-hud-north" data-hudmore aria-label="Sens de la marche ou nord en haut" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg id="icon-north" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 4.5l3 7.5h-6z" fill="#e11d48" stroke="#e11d48"/><path d="M12 19.5l-3-7.5h6z"/></svg></button>
       <button id="btn-hud-display" data-hudmore aria-label="Affichage : style de carte, contraste, 2D ou 3D" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
       <button id="btn-hud-home" aria-label="Rentrer" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></button>
-      <button id="btn-hud-photo" data-hudmore aria-label="Prendre une photo" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="btn-hud-photo" aria-label="Prendre une photo" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button id="btn-hud-onroute" data-hudmore aria-label="Chercher sur mon trajet" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <button id="btn-hud-more" aria-label="Plus : boussole, affichage, photo, chercher sur le trajet" aria-expanded="false" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 text-2xl font-extrabold leading-none">⋯</button>
+      <button id="btn-hud-more" aria-label="Plus : boussole, affichage, chercher sur le trajet" aria-expanded="false" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 text-2xl font-extrabold leading-none">⋯</button>
       <button id="btn-hud-pause" class="hidden h-14 px-4 rounded-2xl bg-amber-500 text-white text-sm font-extrabold items-center gap-2 shadow-lg">⏸ Pause</button>
       <button id="btn-hud-recenter" aria-label="Recentrer sur ma position" class="hidden h-14 px-4 rounded-2xl bg-sky-600 text-white text-sm font-extrabold items-center gap-2 shadow-lg"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Recentrer</button>
       <button id="btn-hud-visits" aria-label="Annoncer les lieux à voir" aria-pressed="false" class="hidden glass-panel w-14 h-14 rounded-2xl items-center justify-center text-slate-400">
@@ -5638,7 +5639,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '80 · 6 décembre 2026';
+    const APP_VERSION = '81 · 6 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6084,7 +6085,18 @@ ${trkpts}
 
       // Guidage GPS & Voix
       document.getElementById('btn-start-guidance').addEventListener('click', startLiveGuidance);
-      document.getElementById('btn-stop-guidance').addEventListener('click', stopLiveGuidance);
+      // Stop en deux appuis : le premier demande confirmation (4 s), pour ne pas tout arrêter par erreur
+      {
+        const sb = document.getElementById('btn-stop-guidance');
+        let armed = null;
+        const disarm = () => { clearTimeout(armed); armed = null; sb.textContent = 'Stop'; sb.classList.remove('stop-armed'); };
+        sb.addEventListener('click', () => {
+          if (armed) { disarm(); return stopLiveGuidance(); }
+          sb.textContent = 'Arrêter ?';
+          sb.classList.add('stop-armed');
+          armed = setTimeout(disarm, 4000);
+        });
+      }
       document.getElementById('dp-voice').addEventListener('change', (e) => {
         if (AppState.voiceEnabled !== e.target.checked) document.getElementById('btn-toggle-voice').click();
       });
