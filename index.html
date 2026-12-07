@@ -1154,9 +1154,8 @@
           <button data-mode="velo" aria-label="À vélo" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-7h6l3 7M9.5 9l3 7h-7M14 6h2.5"/></svg></button>
           <button data-mode="pied" aria-label="À pied" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 21l2.5-6.5L10 11.5l1.5-4.5 3 2.5 3 1M12.5 14.5L15 21M10 11.5L7.5 14l-2.5.5"/></svg></button>
         </div>
-        <span id="eco-badge" class="hidden shrink-0 px-2 py-1 rounded-lg bg-yellow-400 text-black text-[11px] font-extrabold border-2 border-black">ÉCO</span>
         <!-- Badge statut réseau / hors-ligne -->
-        <button id="btn-open-offline-badge" title="Gérer le mode hors ligne" class="shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 transition">
+        <button id="btn-open-offline-badge" title="Gérer le mode hors ligne" class="hidden shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 transition">
           <span id="network-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span id="network-label" class="sr-only">En ligne</span>
         </button>
@@ -5753,13 +5752,16 @@ ${trkpts}
       if (offline) {
         dot.className = 'w-2 h-2 rounded-full bg-amber-500';
         label.textContent = 'Hors ligne';
-        badgeBtn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-800 transition';
+        // Seulement quand le réseau manque : une pastille « Hors ligne » qui ouvre les cartes hors ligne
+        badgeBtn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-800 transition';
+        label.className = '';
         modalStatus.textContent = AppState.forceOffline ? 'Hors ligne (forcé)' : 'Hors ligne';
         modalStatus.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
         label.textContent = 'En ligne';
-        badgeBtn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 transition';
+        badgeBtn.className = 'hidden';
+        label.className = 'sr-only';
         modalStatus.textContent = 'Connecté';
         modalStatus.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
       }
@@ -5821,7 +5823,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '84 · 6 décembre 2026';
+    const APP_VERSION = '85 · 7 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -11828,9 +11830,6 @@ ${trkpts}
       document.body.classList.toggle('noir-mode', theme === 'noir');
       document.body.classList.toggle('night-mode', theme === 'night' || theme === 'bord');
       document.querySelectorAll('.theme-btn, .theme-dot').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
-      const badge = document.getElementById('eco-badge');
-      badge.classList.toggle('hidden', !ECO.includes(theme));
-      badge.textContent = { sun: 'SOLEIL', bw: 'N&B', noir: 'NOIR', night: 'NUIT' }[theme] || '';
       document.querySelector('meta[name="theme-color"]').setAttribute('content', { normal: '#059669', grand: '#0f172a', carnet: '#3b2f26', bord: '#0b0f14', foret: '#1f3a2b', littoral: '#0b2545', bulles: '#8b5cf6', suisse: '#111111' }[theme] || '#000000');
       try {
         localStorage.setItem(LS_THEME, theme);
