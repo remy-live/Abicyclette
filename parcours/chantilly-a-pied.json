@@ -1,0 +1,172 @@
+{
+  "titre": "Le trésor des princes",
+  "sousTitre": "Chasse au trésor à pied dans Chantilly",
+  "office": "Démonstration · Office de tourisme",
+  "couleur": "#9d174d",
+  "niveau": "Facile",
+  "public": "Famille, dès 7 ans",
+  "mode": "pied",
+  "jeu": "tresor",
+  "boucle": true,
+  "couverture": 1,
+  "intro": "Quatre lieux, quatre énigmes : des Grandes Écuries au pavillon de Manse, chaque bonne réponse dévoile l’étape suivante. Saurez-vous gagner toutes les pièces d’or ?",
+  "mention": "Maquette de démonstration : textes à valider et photos à remplacer par celles de l’office.",
+  "fin": {
+    "titre": "Trésor trouvé !",
+    "texte": "Bravo aux explorateurs. D’autres balades vous attendent à l’office de tourisme."
+  },
+  "en": {
+    "titre": "The princes’ treasure",
+    "sousTitre": "A treasure hunt on foot in Chantilly",
+    "intro": "Four places, four riddles: from the Great Stables to the Pavillon de Manse, each right answer reveals the next stop. Can you win all the gold coins?",
+    "public": "Families, ages 7 and up",
+    "fin": {
+      "titre": "Treasure found!",
+      "texte": "Well done, explorers. More walks are waiting for you at the tourist office."
+    }
+  },
+  "etapes": [
+    {
+      "nom": "Grandes Écuries",
+      "lieu": "Chantilly",
+      "lat": 49.1933,
+      "lon": 2.48,
+      "wiki": [
+        "Grandes Écuries (Chantilly)",
+        "Grandes Écuries",
+        "Musée du Cheval (Chantilly)"
+      ],
+      "texte": "Un palais pour chevaux : bâties de 1719 à 1735 par l’architecte Jean Aubert pour le prince de Condé, elles abritent aujourd’hui le musée du Cheval et ses spectacles équestres.",
+      "remarque": "La légende veut que le prince, persuadé de se réincarner en cheval, ait voulu des écuries dignes de son rang.",
+      "pratique": "Spectacles et démonstrations de dressage selon la saison.",
+      "quiz": {
+        "question": "D’après la légende, en quoi le prince pensait-il se réincarner ?",
+        "reponses": [
+          "En cheval",
+          "En cerf",
+          "En faucon"
+        ],
+        "bonne": 0
+      },
+      "en": {
+        "nom": "The Great Stables",
+        "texte": "A palace for horses: built from 1719 to 1735 by the architect Jean Aubert for the Prince of Condé, they now house the Horse Museum and its equestrian shows.",
+        "remarque": "Legend has it that the prince, convinced he would be reborn as a horse, wanted stables worthy of his rank.",
+        "pratique": "Shows and dressage demonstrations depending on the season.",
+        "quiz": {
+          "question": "According to legend, what did the prince think he would be reborn as?",
+          "reponses": [
+            "A horse",
+            "A stag",
+            "A falcon"
+          ]
+        }
+      }
+    },
+    {
+      "nom": "Château de Chantilly",
+      "lieu": "Chantilly",
+      "lat": 49.1939,
+      "lon": 2.4858,
+      "wiki": [
+        "Château de Chantilly"
+      ],
+      "texte": "Entouré d’eau, le château abrite le musée Condé : l’une des plus riches collections de peintures anciennes de France après le Louvre, léguée par le duc d’Aumale à l’Institut de France.",
+      "remarque": "Le duc a posé ses conditions : l’accrochage ne doit jamais changer et aucune œuvre ne peut être prêtée. On voit le musée tel qu’il l’a laissé.",
+      "pratique": "Prévoir deux à trois heures pour le château et le parc.",
+      "en": {
+        "nom": "Château de Chantilly",
+        "texte": "Surrounded by water, the château houses the Condé Museum: one of the richest collections of old master paintings in France after the Louvre, bequeathed by the Duke of Aumale to the Institut de France.",
+        "remarque": "The Duke set his conditions: the hanging must never change and no work may be lent. You see the museum exactly as he left it.",
+        "pratique": "Allow two to three hours for the château and the park.",
+        "quiz": {
+          "question": "To whom did the Duke of Aumale bequeath the château?",
+          "reponses": [
+            "The French State",
+            "The Institut de France",
+            "The town of Chantilly"
+          ]
+        }
+      },
+      "quiz": {
+        "question": "À qui le duc d’Aumale a-t-il légué le château ?",
+        "reponses": [
+          "À l’État",
+          "À l’Institut de France",
+          "À la ville de Chantilly"
+        ],
+        "bonne": 1
+      }
+    },
+    {
+      "nom": "Potager des Princes",
+      "lieu": "Chantilly",
+      "lat": 49.1961,
+      "lon": 2.4758,
+      "wiki": [
+        "Potager des Princes"
+      ],
+      "texte": "Ancienne faisanderie des princes de Condé, ce jardin clos est labellisé « Jardin remarquable ». Potager, basse-cour et petits animaux : la halte idéale avec des enfants.",
+      "remarque": "On l’appelle aussi « parc de la Faisanderie » : on y élevait les faisans des chasses princières.",
+      "pratique": "La visite se fait à pied : comptez une bonne heure.",
+      "en": {
+        "nom": "The Princes’ Kitchen Garden",
+        "texte": "Once the pheasantry of the Princes of Condé, this walled garden is listed as a “Remarkable Garden”. Vegetables, a farmyard and small animals: the perfect stop with children.",
+        "remarque": "It is also called the “Pheasantry park”: pheasants were raised here for the princes’ hunts.",
+        "pratique": "The visit is on foot: allow a good hour.",
+        "quiz": {
+          "question": "Which bird was raised here for the princes’ hunts?",
+          "reponses": [
+            "The pheasant",
+            "The peacock",
+            "The partridge"
+          ]
+        }
+      },
+      "quiz": {
+        "question": "Quel oiseau élevait-on ici pour les chasses des princes ?",
+        "reponses": [
+          "Le faisan",
+          "Le paon",
+          "La perdrix"
+        ],
+        "bonne": 0
+      }
+    },
+    {
+      "nom": "Pavillon de Manse",
+      "lieu": "Chantilly",
+      "lat": 49.19538,
+      "lon": 2.46702,
+      "wiki": [
+        "Pavillon de Manse"
+      ],
+      "texte": "Derrière cette façade discrète tournait, dès 1678, la machine qui montait l’eau vers les bassins et les jets d’eau des jardins du Grand Condé. On l’appelle aussi le « moulin des Princes ».",
+      "remarque": "Deux époques s’y côtoient : la machine des Grandes Eaux du XVIIᵉ siècle et la machinerie hydraulique du duc d’Aumale, au XIXᵉ.",
+      "pratique": "Visites guidées avec démonstration des machines.",
+      "quiz": {
+        "question": "À quoi servait la machine du pavillon ?",
+        "reponses": [
+          "À moudre le blé",
+          "À alimenter les jets d’eau des jardins",
+          "À éclairer le château"
+        ],
+        "bonne": 1
+      },
+      "en": {
+        "nom": "Pavillon de Manse",
+        "texte": "From 1678, behind this modest façade, a machine pumped water up to the ponds and fountains of the Grand Condé’s gardens. It is also known as the “Princes’ mill”.",
+        "remarque": "Two eras side by side: the 17th-century fountain machine and the Duke of Aumale’s 19th-century hydraulic works.",
+        "pratique": "Guided tours with a demonstration of the machines.",
+        "quiz": {
+          "question": "What was the machine in the pavilion used for?",
+          "reponses": [
+            "Grinding wheat",
+            "Feeding the garden fountains",
+            "Lighting the château"
+          ]
+        }
+      }
+    }
+  ]
+}

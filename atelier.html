@@ -177,6 +177,13 @@
       <div class="pub"><div class="qr" id="qr"></div><div style="min-width:0"><b>Lien et QR code du circuit</b><code id="lien"></code><button class="btn sm" id="b-qr">Télécharger le QR code</button></div></div>
       <button class="btn" id="b-print" style="margin-top:12px;width:100%">Fiche à imprimer (A5) : carte, étapes, QR code</button>
       <ol class="how"><li><b>Exporter</b> : un fichier <code id="nomf" style="display:inline;padding:1px 6px">circuit.json</code> est téléchargé.</li><li>Déposez-le dans le dossier <b>parcours/</b> du site.</li><li>Le lien et le QR code ci-dessus fonctionnent aussitôt.</li></ol>
+      <div class="h2"><span>Page de l’office : tous vos circuits</span></div>
+      <p class="lead" style="margin:0 0 6px">Un seul lien et un seul QR code qui présentent tous vos circuits, à vélo et à pied.</p>
+      <label for="i-oid">Nom de l’office dans le lien</label><input class="in" id="i-oid" placeholder="chantilly-tourisme">
+      <label for="i-ocirc">Circuits à afficher (noms des fichiers, séparés par des virgules)</label><input class="in" id="i-ocirc" placeholder="chantilly, chantilly-a-pied">
+      <code id="olien" style="display:block;font-size:12.5px;word-break:break-all;background:#f3f1ec;padding:6px 8px;border-radius:8px;margin:8px 0"></code>
+      <button class="btn" id="b-office" style="width:100%">Télécharger la page de l’office</button>
+      <p class="lead" style="margin:8px 0 0;font-size:14px">À déposer aussi dans le dossier <b>parcours/</b>.</p>
     </div>
 
     <div class="foot">
@@ -472,9 +479,20 @@
     $('l-check').innerHTML = items.join('');
     const url = lienPublic(); $('lien').textContent = url; $('nomf').textContent = `${ident()}.json`; $('i-id').placeholder = slug(C.titre) || 'circuit';
     try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch {}
+    oshow();
     $('tabs').querySelector('[data-tab=etapes]').lastChild.textContent = `Les étapes${E.length ? ` (${E.length})` : ''}`;
   }
   $('i-id').addEventListener('input', renderCheck);
+  // Page de l'office
+  const oid = () => slug($('i-oid').value) || slug(C.office) || 'office';
+  const olien = () => `${location.origin}${location.pathname.replace(/atelier\.html$/, '')}?office=${oid()}`;
+  const oshow = () => { $('olien').textContent = olien(); $('i-oid').placeholder = slug(C.office) || 'office'; if (!$('i-ocirc').value) $('i-ocirc').placeholder = ident(); };
+  $('i-oid').addEventListener('input', oshow);
+  $('b-office').addEventListener('click', () => {
+    const circuits = [...new Set(($('i-ocirc').value || ident()).split(',').map(slug).filter(Boolean))];
+    download(new Blob([JSON.stringify({ nom: C.office || '', titre: 'Nos circuits', texte: '', couleur: C.couleur, lien: (C.fin || {}).lien || '', circuits }, null, 2)], { type: 'application/json' }), `office-${oid()}.json`);
+    toast(`Fichier office-${oid()}.json téléchargé (${circuits.length} circuit${circuits.length > 1 ? 's' : ''}).`);
+  });
   $('b-qr').addEventListener('click', () => { const svg = $('qr').innerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"'); download(new Blob([svg], { type: 'image/svg+xml' }), `qr-${ident()}.svg`); });
 
 

@@ -1,0 +1,10 @@
+{
+  "nom": "Démonstration · Office de tourisme",
+  "titre": "Nos balades",
+  "texte": "À vélo ou à pied, avec guidage, audioguide et jeux : choisissez votre circuit, rien à installer.",
+  "couleur": "#0b7a55",
+  "circuits": [
+    "chantilly",
+    "chantilly-a-pied"
+  ]
+}

@@ -970,6 +970,33 @@
     /* =====================================================================
        PARCOURS (offices de tourisme) : page d'accueil du circuit et fiche d'étape
        ===================================================================== */
+    #eco-screen { position: fixed; inset: 0; z-index: 95; background: #000; color: #9ca3af; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; }
+    #eco-screen.hidden { display: none; }
+    .eco-in b { display: block; font-size: 56px; font-weight: 800; line-height: 1; color: #d1d5db; }
+    .eco-in p { margin: 10px 0 8px; font-size: 22px; font-weight: 700; line-height: 1.25; color: #9ca3af; }
+    .eco-in span { font-size: 15px; font-weight: 600; color: #6b7280; }
+    #eco-hint { font-size: 13px; color: #4b5563; max-width: 280px; line-height: 1.4; }
+    #eco-off { height: 56px; padding: 0 28px; border-radius: 18px; background: #e5e7eb; color: #000; font-size: 17px; font-weight: 800; }
+    #eco-off.hidden { display: none; }
+    /* Page d'un office : tous ses circuits */
+    #of-page { position: fixed; inset: 0; z-index: 72; background: #fbfaf6; color: #1c1917; overflow-y: auto; -webkit-overflow-scrolling: touch; font-family: 'Source Sans 3', system-ui, sans-serif; }
+    .of-in { max-width: 560px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+    .of-head { background: var(--pc); color: #fff; padding: calc(28px + env(safe-area-inset-top)) 22px 26px; }
+    .of-head small { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+    .of-head h1 { font-family: 'Fraunces', Georgia, serif; font-size: 34px; line-height: 1.05; margin: 6px 0 8px; }
+    .of-head p { margin: 0; font-size: 16px; line-height: 1.4; opacity: .95; }
+    .of-list { display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 6px; }
+    .of-card { display: block; text-align: left; width: 100%; border-radius: 22px; overflow: hidden; background: #fff; border: 1.5px solid #e7e5e4; box-shadow: 0 6px 20px rgba(28,25,23,.07); }
+    .of-img { height: 150px; background: color-mix(in srgb, var(--pc) 20%, #fff) center/cover no-repeat; position: relative; }
+    .of-img span { position: absolute; left: 12px; top: 12px; background: #fff; color: #1c1917; font-size: 13px; font-weight: 800; padding: 5px 12px; border-radius: 99px; }
+    .of-body { padding: 12px 16px 16px; }
+    .of-body b { display: block; font-family: 'Fraunces', Georgia, serif; font-size: 21px; line-height: 1.15; }
+    .of-body p { margin: 4px 0 8px; font-size: 14.5px; color: #57534e; line-height: 1.35; }
+    .of-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .of-tags i { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: #f3f1ec; color: #44403c; }
+    .of-foot { padding: 14px 18px 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+    .of-foot a, .of-foot button { font-size: 15px; font-weight: 700; color: var(--pc); text-decoration: underline; text-underline-offset: 3px; }
+    .pc-back { position: absolute; left: 14px; top: calc(14px + env(safe-area-inset-top)); z-index: 3; height: 36px; padding: 0 14px; border-radius: 99px; background: rgba(255,255,255,.92); color: #1c1917; font-size: 13.5px; font-weight: 800; }
     #pc-intro { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,42,.55); display: flex; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; }
     #pc-intro.hidden, #pc-stop.hidden, #pc-virtual.hidden, #pc-demo.hidden, #pc-cover.hidden { display: none; }
     /* Démonstration pour les offices : bulle d'explication, écrans de début et de fin */
@@ -1103,9 +1130,10 @@
       <button id="btn-hud-display" data-hudmore aria-label="Affichage : style de carte, contraste, 2D ou 3D" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
       <button id="btn-hud-home" aria-label="Rentrer" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></button>
       <button id="btn-hud-photo" aria-label="Prendre une photo" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="btn-hud-eco" data-hudmore aria-label="Économie de batterie : écran noir, voix seule" class="glass-panel h-14 px-4 rounded-2xl flex items-center justify-center gap-2 text-slate-800 text-sm font-extrabold"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M22 11v3M7 11v3"/></svg>Économie</button>
       <button id="btn-hud-blocked" data-hudmore aria-label="Signaler un passage bloqué et recalculer" class="glass-panel h-14 px-4 rounded-2xl flex items-center justify-center gap-2 text-slate-800 text-sm font-extrabold"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7 12h10"/></svg>Bloqué</button>
       <button id="btn-hud-onroute" data-hudmore aria-label="Chercher sur mon trajet" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <button id="btn-hud-more" aria-label="Plus : boussole, affichage, passage bloqué, chercher sur le trajet" aria-expanded="false" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 text-2xl font-extrabold leading-none">⋯</button>
+      <button id="btn-hud-more" aria-label="Plus : boussole, affichage, économie de batterie, passage bloqué, chercher sur le trajet" aria-expanded="false" class="glass-panel w-14 h-14 rounded-2xl flex items-center justify-center text-slate-800 text-2xl font-extrabold leading-none">⋯</button>
       <button id="btn-hud-pause" class="hidden h-14 px-4 rounded-2xl bg-amber-500 text-white text-sm font-extrabold items-center gap-2 shadow-lg">⏸ Pause</button>
       <button id="btn-hud-recenter" aria-label="Recentrer sur ma position" class="hidden h-14 px-4 rounded-2xl bg-sky-600 text-white text-sm font-extrabold items-center gap-2 shadow-lg"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Recentrer</button>
       <button id="btn-hud-visits" aria-label="Annoncer les lieux à voir" aria-pressed="false" class="hidden glass-panel w-14 h-14 rounded-2xl items-center justify-center text-slate-400">
@@ -1660,6 +1688,7 @@
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
             <details class="hp"><summary>Parcours préparés</summary><p>Un lien du type <b>…/?parcours=chantilly</b> ouvre un circuit tout prêt : présentation, étapes avec photo et commentaire, guidage. « Visite virtuelle » le fait défiler sans bouger de chez soi.</p></details>
             <details class="hp"><summary>À pied</summary><p>L’interrupteur en haut, à côté de la recherche : vélo ou randonneur. À pied : sentiers et relief sur la carte, GR et PR balisés (touchez-en un pour le suivre), durées à la marche, alerte (voix et vibration) si vous quittez le chemin, heure du coucher du soleil. Au départ d’une rando, la voiture est notée (Rentrer → Ma voiture) et l’appli propose de prévenir un proche ; à l’arrivée, de dire que tout va bien. Option « Poussette ou fauteuil » dans la page Itinéraire. Les sorties à pied sont comptées à part.</p></details>
+            <details class="hp"><summary>Économie de batterie</summary><p>Pendant le guidage : ⋯ puis « Économie ». L’écran devient noir, la carte s’arrête et la voix continue de guider. Touchez l’écran puis « Rallumer l’écran » pour revenir.</p></details>
             <details class="hp"><summary>Rouler ensemble</summary><p>Affichage → <b>Rouler ensemble</b> : envoyez le lien à vos amis. En l’ouvrant, ils vous voient ; s’ils touchent « Partager ma position aussi », chacun voit l’autre. Ça s’arrête seul après 4 h, ou avec « Arrêter ».</p></details>
             <details class="hp"><summary>Mon vélo</summary><p>À l’arrivée d’un guidage, l’appli note où vous avez garé votre vélo (et vous signale les parkings vélo proches). Pour le retrouver : <b>Rentrer → Mon vélo</b>.</p></details>
             <details class="hp"><summary>Suivre une véloroute</summary><p>Touchez un trait violet sur la carte : la fiche de la véloroute s’ouvre, puis <b>Suivre</b> et <b>Démarrer</b>. Une très longue véloroute se suit depuis le point touché, dans le sens de votre choix.</p></details>
@@ -4612,6 +4641,65 @@
       else if (h.web != null) navigator.geolocation.clearWatch(h.web);
     }
 
+
+    // -------------------------------------------------------------------------
+    // ÉCONOMIE DE BATTERIE : écran noir, carte à l'arrêt, la voix continue.
+    // Dans l'appli iPhone, l'écran peut alors s'éteindre tout seul.
+    // -------------------------------------------------------------------------
+    const Saver = {
+      on: false, timer: null, voiceWas: true,
+      el() {
+        let d = document.getElementById('eco-screen');
+        if (!d) {
+          d = document.createElement('div');
+          d.id = 'eco-screen';
+          d.className = 'hidden';
+          d.innerHTML = '<div class="eco-in"><b id="eco-dist"></b><p id="eco-txt"></p><span id="eco-info"></span></div><small id="eco-hint"></small><button id="eco-off" class="hidden">Rallumer l’écran</button>';
+          document.body.appendChild(d);
+          let hide = null;
+          d.addEventListener('click', (e) => {
+            if (e.target.id === 'eco-off') return this.stop();
+            const b = document.getElementById('eco-off');
+            b.classList.remove('hidden');
+            clearTimeout(hide);
+            hide = setTimeout(() => b.classList.add('hidden'), 3500);
+          });
+        }
+        return d;
+      },
+      sync() {
+        const g = (id) => document.getElementById(id)?.textContent || '';
+        document.getElementById('eco-dist').textContent = g('hud-step-dist');
+        document.getElementById('eco-txt').textContent = g('hud-instruction');
+        document.getElementById('eco-info').textContent = `${g('hud-rem-dist')} · arrivée ${g('hud-eta')}`;
+      },
+      start() {
+        if (!AppState.isGuiding || this.on) return;
+        this.on = true;
+        this.voiceWas = AppState.voiceEnabled;
+        AppState.voiceEnabled = true; // sans écran, c'est la voix qui guide
+        document.getElementById('hud-side').classList.remove('more-open');
+        document.getElementById('eco-hint').textContent = IS_NATIVE ? 'L’écran peut s’éteindre : la voix continue. Touchez pour rallumer.' : 'Gardez cette page ouverte : la voix continue. Touchez pour rallumer.';
+        this.el().classList.remove('hidden');
+        this.sync();
+        this.timer = setInterval(() => this.sync(), 2000);
+        if (IS_NATIVE) try { KeepAwake?.allowSleep(); } catch {}
+        speakFrench('Économie de batterie. Je vous guide à la voix.');
+      },
+      stop() {
+        if (!this.on) return;
+        this.on = false;
+        clearInterval(this.timer);
+        AppState.voiceEnabled = this.voiceWas;
+        this.el().classList.add('hidden');
+        document.getElementById('eco-off').classList.add('hidden');
+        if (AppState.isGuiding) {
+          requestWakeLock();
+          if (AppState.lastFix) try { processLiveGuidancePosition(AppState.lastFix.lat, AppState.lastFix.lon, AppState.lastFix.speed || 0); } catch {}
+        }
+      },
+    };
+
     async function requestWakeLock() {
       try {
         if (KeepAwake) return void (await KeepAwake.keepAwake()); // écran allumé, côté iPhone natif
@@ -4745,6 +4833,7 @@
       Battery.reset();
       Bike.onStop();
       Safe.onStop();
+      Saver.stop();
       Parcours.onStop();
       LockInfo.stop();
       if (doneRide) Extras.showSummary(doneRide);
@@ -5083,6 +5172,7 @@
       if (snap && snap.dist < 20) [lat, lon] = pointAlong(route, snap.along);
       const bearing = snap && snap.dist < 30 ? routeBearingAhead(route, snap) : AppState.lastHeading ?? routeBearingAhead(route, snap);
       if (AppState.glOn && AppState.map3dReady) {
+        if (Saver.on) return; // économie : la carte ne bouge plus
         if (AppState.followPaused) return Map3D.moveUser(lat, lon, bearing); // carte libre : seule la flèche avance
         Map3D.follow(lat, lon, bearing, speedMs, stepDist);
       } else if (!AppState.followPaused) {
@@ -5823,7 +5913,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '85 · 7 décembre 2026';
+    const APP_VERSION = '86 · 22 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -9875,6 +9965,7 @@ ${trkpts}
         const top = box.scrollTop;
         box.innerHTML = `<div class="pc-card" style="--pc:${col()}">
           <button class="pc-x" data-pc="map" aria-label="${t('Voir la carte')}">✕</button>
+          ${/^[a-z0-9-]{1,40}$/.test(q().get('office') || '') ? `<button class="pc-back" data-pc="office">‹ ${lang === 'en' ? 'All tours' : 'Tous les circuits'}</button>` : ''}
           ${hasEn() ? `<div class="pc-lang" role="group" aria-label="Langue / Language"><button data-lang="fr" aria-pressed="${lang === 'fr'}">FR</button><button data-lang="en" aria-pressed="${lang === 'en'}">EN</button></div>` : ''}
           <div class="pc-hero" id="pc-hero"><span class="pc-office">${escapeHtml(P.office || 'Parcours')}</span><div><h1>${escapeHtml(tx(P, 'titre'))}</h1><p>${escapeHtml(tx(P, 'sousTitre'))}</p></div></div>
           <div class="pc-chips" id="pc-chips"></div>
@@ -10203,6 +10294,7 @@ ${trkpts}
           if (st) return openStop(+st.dataset.step);
           const a = ev.target.closest('[data-pc]')?.dataset.pc;
           if (a === 'go') go();
+          else if (a === 'office') location.href = `${location.pathname}?office=${q().get('office')}`;
           else if (a === 'map') (hideIntro(), tipOnce('pcmap', 'Touchez une étape numérotée pour lire sa fiche.', 5000));
           else if (a === 'virtual') {
             // La position simulée se met en place au chargement de la page
@@ -10279,6 +10371,54 @@ ${trkpts}
       return { init, has, openStop, arrive, onStop };
     })();
     window.Parcours = Parcours;
+
+    // -------------------------------------------------------------------------
+    // PAGE D'UN OFFICE : ?office=nom → parcours/office-nom.json, la liste de ses circuits
+    // -------------------------------------------------------------------------
+    const Office = {
+      async init() {
+        const q = new URLSearchParams(location.search), id = q.get('office');
+        if (!id || q.get('parcours') || !/^[a-z0-9-]{1,40}$/.test(id)) return false;
+        let O;
+        try {
+          const r = await fetch(`parcours/office-${id}.json`);
+          if (!r.ok) throw 0;
+          O = await r.json();
+        } catch {
+          showToast(`Page de l’office « ${id} » introuvable.`, 'error', 5000);
+          return false;
+        }
+        loadSkinFonts('carnet');
+        const col = /^#[0-9a-f]{6}$/i.test(O.couleur || '') ? O.couleur : '#0b7a55';
+        const ids = (O.circuits || []).filter((c) => /^[a-z0-9-]{1,40}$/.test(c)).slice(0, 30);
+        const list = (await Promise.all(ids.map((c) => fetch(`parcours/${c}.json`).then((r) => (r.ok ? r.json() : null)).then((j) => j && { ...j, id: c }).catch(() => null)))).filter(Boolean);
+        const d = document.createElement('div');
+        d.id = 'of-page';
+        d.style.setProperty('--pc', col);
+        document.title = `${O.nom || 'Circuits'} — À bicyclette`;
+        const n = (P) => (P.etapes || []).filter((e) => !e.passage).length;
+        d.innerHTML = `<div class="of-in"><div class="of-head"><small>${escapeHtml(O.nom || 'Office de tourisme')}</small><h1>${escapeHtml(O.titre || 'Nos circuits')}</h1><p>${escapeHtml(O.texte || '')}</p></div>
+          <div class="of-list">${list.map((P, k) => `<button class="of-card" data-of="${P.id}" style="--pc:${/^#[0-9a-f]{6}$/i.test(P.couleur || '') ? P.couleur : col}"><div class="of-img" data-ofimg="${k}"><span>${P.mode === 'pied' ? 'À pied' : 'À vélo'}</span></div><div class="of-body"><b>${escapeHtml(P.titre || P.id)}</b><p>${escapeHtml(P.sousTitre || '')}</p><div class="of-tags">${P.distance ? `<i>${formatDistance(P.distance)}</i>` : ''}<i>${n(P)} étapes</i>${P.niveau ? `<i>${escapeHtml(P.niveau)}</i>` : ''}${P.jeu === 'tresor' ? '<i>Chasse au trésor</i>' : ''}${P.accessible ? '<i>Poussette</i>' : ''}${P.en?.titre ? '<i>English</i>' : ''}</div></div></button>`).join('') || '<p style="padding:20px">Aucun circuit pour l’instant.</p>'}</div>
+          <div class="of-foot">${/^https:\/\//.test(O.lien || '') ? `<a href="${escapeHtml(O.lien)}" target="_blank" rel="noopener">${escapeHtml(O.bouton || 'Le site de l’office')}</a>` : ''}<button data-of="">Ouvrir la carte</button></div></div>`;
+        document.body.appendChild(d);
+        d.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-of]');
+          if (!b) return;
+          if (b.dataset.of) location.href = `${location.pathname}?parcours=${b.dataset.of}&office=${id}`;
+          else d.remove();
+        });
+        // Photo de chaque circuit : celle de son étape de couverture
+        list.forEach(async (P, k) => {
+          const E = (P.etapes || []).filter((e) => !e.passage), e = E[Math.min(P.couverture ?? 3, E.length - 1)];
+          if (!e) return;
+          let img = e.photo;
+          if (!img && e.wiki?.[0]) img = await fetch(`https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(e.wiki[0].replace(/ /g, '_'))}`).then((r) => r.json()).then((j) => j.thumbnail?.source).catch(() => '');
+          const box = d.querySelector(`[data-ofimg="${k}"]`);
+          if (img && box) box.style.backgroundImage = `url("${String(img).replace(/["\\\n]/g, '')}")`;
+        });
+        return true;
+      },
+    };
 
     // Place du vélo : où je l'ai garé (noté à l'arrivée), et les parkings vélo près de l'arrivée
 
@@ -12872,6 +13012,7 @@ ${trkpts}
       );
       document.getElementById('btn-hud-onroute').addEventListener('click', openRouteSearch);
       document.getElementById('btn-hud-blocked').addEventListener('click', reportBlocked);
+      document.getElementById('btn-hud-eco').addEventListener('click', () => (Saver.el(), Saver.start()));
       document.getElementById('btn-hud-display').addEventListener('click', () => document.getElementById('btn-display').click());
     }
 
@@ -13299,6 +13440,7 @@ ${trkpts}
       Sncf.init();
       Back.init();
       Extras.renderPages();
+      Office.init();
       if (Parcours.init()) {
         CloudSync.sync(true);
       } else if (!new URLSearchParams(location.search).get('suivi')) {
