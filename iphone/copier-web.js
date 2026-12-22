@@ -11,6 +11,7 @@ fs.rmSync(dst, { recursive: true, force: true });
 fs.mkdirSync(path.join(dst, 'lib'), { recursive: true });
 for (const f of ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(src, f), path.join(dst, f));
 if (fs.existsSync(path.join(src, 'parcours'))) fs.cpSync(path.join(src, 'parcours'), path.join(dst, 'parcours'), { recursive: true });
+if (fs.existsSync(path.join(src, 'bibliotheque'))) fs.cpSync(path.join(src, 'bibliotheque'), path.join(dst, 'bibliotheque'), { recursive: true });
 fs.cpSync(path.join(src, 'lib'), path.join(dst, 'lib'), { recursive: true });
 
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');

@@ -970,6 +970,16 @@
     /* =====================================================================
        PARCOURS (offices de tourisme) : page d'accueil du circuit et fiche d'étape
        ===================================================================== */
+    .bib-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-top: 1px solid #e2e8f0; }
+    .bib-row:first-child { border-top: 0; }
+    .bib-row i { flex: 0 0 8px; align-self: stretch; border-radius: 4px; }
+    .bib-row b { display: block; font-size: 15.5px; line-height: 1.2; }
+    .bib-row small { display: block; font-size: 12.5px; color: #64748b; margin-top: 2px; }
+    .bib-row em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 800; color: #334155; white-space: nowrap; }
+    body.night-mode .bib-row { border-color: #334155; } body.night-mode .bib-row em { color: #cbd5e1; }
+    #bib-pill { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); top: calc(78px + env(safe-area-inset-top) + var(--pwa-gap, 0px)); display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 16px; border-radius: 99px; background: #0f172a; color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
+    #bib-pill button { height: 30px; padding: 0 12px; border-radius: 99px; background: #fff; color: #0f172a; font-size: 13px; font-weight: 800; }
+    body.guiding #bib-pill { display: none; }
     .tour-card { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; background: #fff; border: 2px solid #e2e8f0; }
     .tour-card:active { border-color: #059669; }
     .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1433,9 +1443,10 @@
       </button>
       <div id="sheet-title" class="hidden flex-1 min-w-0 items-center text-xl font-extrabold text-slate-900 truncate">Itinéraire</div>
       <button id="btn-sheet-close" aria-label="Revenir à la carte" class="hidden shrink-0 w-11 h-11 rounded-full bg-slate-200/70 text-slate-800 text-lg font-bold items-center justify-center">✕</button>
-      <div id="sheet-tabs" class="flex-1 grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-200/60 text-xs font-semibold">
+      <div id="sheet-tabs" class="flex-1 grid grid-cols-6 gap-1 p-1 rounded-xl bg-slate-200/60 text-xs font-semibold">
         <button data-tab="route" class="tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition">Itinéraire</button>
         <button data-tab="tour" class="tab-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Balade</button>
+        <button data-tab="biblio" class="tab-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Biblio</button>
         <button data-tab="places" class="tab-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Lieux</button>
         <button data-tab="rides" class="tab-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Sorties</button>
         <button data-tab="settings" class="tab-btn py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Réglages</button>
@@ -1595,6 +1606,19 @@
       </section>
 
       <!-- PAGE MES LIEUX -->
+      <!-- PAGE BIBLIOTHÈQUE : les grands itinéraires -->
+      <section id="tab-biblio" class="pp hidden space-y-4">
+        <p class="text-[15px] font-semibold text-slate-600" id="bib-lead">Les grands itinéraires de France. Touchez-en un pour voir sa fiche et le suivre.</p>
+        <button id="btn-bib-map" class="pp-main bg-emerald-600 hover:bg-emerald-700 text-white">Voir la carte de France</button>
+        <input id="bib-search" type="search" placeholder="Chercher : ViaRhôna, Loire, GR 34…" autocomplete="off" class="w-full h-12 px-4 rounded-2xl bg-white border border-slate-200 text-[16px]" />
+        <label class="dp-row walk-only rounded-2xl bg-white border border-slate-200" style="padding:10px 14px">
+          <span>Afficher les GR<small>sentiers de grande randonnée (usage personnel)</small></span>
+          <input id="toggle-bib-gr" type="checkbox" class="dp-switch" checked />
+        </label>
+        <div id="bib-list" class="rounded-2xl bg-white border border-slate-200 overflow-hidden"></div>
+        <p class="text-[12px] text-slate-500" id="bib-credit"></p>
+      </section>
+
       <section id="tab-places" class="pp hidden space-y-4">
         <div id="fav-rows" class="rounded-2xl bg-white border border-slate-200 overflow-hidden"></div>
 
@@ -1709,6 +1733,7 @@
             <details class="hp"><summary>Sorties et photos</summary><p>Menu ⋯ → Mes sorties : enregistrer, statistiques, photos prises en route (bouton appareil photo sur la carte).</p></details>
             <details class="hp"><summary>Parcours préparés</summary><p>Un lien du type <b>…/?parcours=chantilly</b> ouvre un circuit tout prêt : présentation, étapes avec photo et commentaire, guidage. « Visite virtuelle » le fait défiler sans bouger de chez soi.</p></details>
             <details class="hp"><summary>À pied</summary><p>L’interrupteur en haut, à côté de la recherche : vélo ou randonneur. À pied : sentiers et relief sur la carte, GR et PR balisés (touchez-en un pour le suivre), durées à la marche, alerte (voix et vibration) si vous quittez le chemin, heure du coucher du soleil. Au départ d’une rando, la voiture est notée (Rentrer → Ma voiture) et l’appli propose de prévenir un proche ; à l’arrivée, de dire que tout va bien. Option « Poussette ou fauteuil » dans la page Itinéraire. Les sorties à pied sont comptées à part.</p></details>
+            <details class="hp"><summary>Bibliothèque</summary><p>Menu → Bibliothèque : les grands itinéraires de France (ViaRhôna, Loire à Vélo… et, à pied, les GR). « Voir la carte de France » les affiche tous ; touchez un tracé ou une ligne de la liste pour sa fiche, son site et « Suivre ».</p></details>
             <details class="hp"><summary>Économie de batterie</summary><p>Pendant le guidage : ⋯ puis « Économie ». L’écran devient noir, la carte s’arrête et la voix continue de guider. Touchez l’écran puis « Rallumer l’écran » pour revenir.</p></details>
             <details class="hp"><summary>Rouler ensemble</summary><p>Affichage → <b>Rouler ensemble</b> : envoyez le lien à vos amis. En l’ouvrant, ils vous voient ; s’ils touchent « Partager ma position aussi », chacun voit l’autre. Ça s’arrête seul après 4 h, ou avec « Arrêter ».</p></details>
             <details class="hp"><summary>Mon vélo</summary><p>À l’arrivée d’un guidage, l’appli note où vous avez garé votre vélo (et vous signale les parkings vélo proches). Pour le retrouver : <b>Rentrer → Mon vélo</b>.</p></details>
@@ -2355,6 +2380,7 @@
           renderShortcuts();
           Rides.render();
           Bike.refresh();
+          Biblio.modeChanged();
           updateLeafletBikeRoutes();
           if (AppState.glOn) Map3D.applyStyle();
         } catch {}
@@ -5553,7 +5579,7 @@ ${trkpts}
         Extras.showCard({ head, title: name, cells: [[formatDistance(total), 'tracé ici'], ['100 km', 'depuis le point touché']], notes: info.lines, url: info.url, actions: opts });
       }
 
-      return { tap, hover };
+      return { tap, hover, openId: (id, name, lat, lon) => open({ id, tags: { name } }, lat, lon) };
     })();
 
     async function giveFile(file, text) {
@@ -5935,8 +5961,8 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '87 · 22 décembre 2026';
-    const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
+    const APP_VERSION = '88 · 22 décembre 2026';
+    const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', biblio: 'Bibliothèque', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
       if (!SHEET_PAGES[tabName]) tabName = 'route';
@@ -5950,6 +5976,7 @@ ${trkpts}
       document.getElementById('sheet-title').textContent = SHEET_PAGES[tabName];
       try {
         if (tabName === 'route' || tabName === 'places') Extras.renderPages();
+        if (tabName === 'biblio') Biblio.renderPage();
         if (tabName === 'settings') {
           Sncf.renderState();
           document.getElementById('app-version').textContent = APP_VERSION;
@@ -8689,6 +8716,8 @@ ${trkpts}
           alts: { type: 'geojson', data: emptyFC() },
           route: { type: 'geojson', data: emptyFC() },
           ride: { type: 'geojson', data: emptyFC() },
+          biblio: { type: 'geojson', data: emptyFC() },
+          'biblio-noms': { type: 'geojson', data: emptyFC() }, // à part : un nom qui tarde à s'afficher ne retient pas les tracés
           cycfill: { type: 'geojson', data: emptyFC() },
           pts: { type: 'geojson', data: emptyFC() },
         };
@@ -8730,6 +8759,13 @@ ${trkpts}
           sources.wmt = { type: 'raster', tiles: [`https://tile.waymarkedtrails.org/${Mode.walk ? 'hiking' : 'cycling'}/{z}/{x}/{y}.png`], tileSize: window.devicePixelRatio >= 2 ? 128 : 256, maxzoom: 18, attribution: 'Itinéraires © Waymarked Trails' };
           layers.push({ id: 'wmt', type: 'raster', source: 'wmt', paint: { 'raster-opacity': DARK(theme) ? 0.55 : 0.85 } });
         }
+        // Bibliothèque : les grands itinéraires, chacun de sa couleur (celui choisi en gras, les autres estompés)
+        layers.push(
+          { id: 'biblio-casing', type: 'line', source: 'biblio', filter: ['any', ['==', ['get', 'sel'], 1], ['==', ['get', 'gr'], 0]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DARK(theme) ? '#0f172a' : '#ffffff', 'line-width': ['case', ['==', ['get', 'sel'], 1], 9 * k, 6 * k], 'line-opacity': ['case', ['==', ['get', 'dim'], 1], 0.3, 0.9] } },
+          { id: 'biblio-line', type: 'line', source: 'biblio', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'sel'], 1], 5.5 * k, ['==', ['get', 'gr'], 1], 1.8 * k, 3.2 * k], 'line-opacity': ['case', ['==', ['get', 'dim'], 1], 0.35, 0.95] } }
+        );
+        if (base === 'vector')
+          layers.push({ id: 'biblio-label', type: 'symbol', source: 'biblio-noms', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'nom'], 'text-font': [L.fontR], 'text-size': 12.5 * Math.min(k, 1.3), 'symbol-spacing': 320, 'text-max-angle': 40 }, paint: { 'text-color': ['get', 'c'], 'text-halo-color': DARK(theme) ? '#0f172a' : '#ffffff', 'text-halo-width': 2 } });
         layers.push(
           { id: 'alts-line', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': theme === 'noir' ? '#bdbdbd' : theme === 'bw' ? '#000' : theme === 'carnet' ? '#6b5d4d' : theme === 'bord' ? '#7b8794' : '#64748b', 'line-width': 6 * k, 'line-opacity': 0.7, 'line-dasharray': [0.5, 2] } },
           { id: 'ride-line', type: 'line', source: 'ride', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#7c3aed', 'line-width': 5 * k } },
@@ -8996,6 +9032,7 @@ ${trkpts}
         m.on('click', (e) => {
           if (e.defaultPrevented) return;
           if (consumeViaPick(e.lngLat.lat, e.lngLat.lng)) return;
+          if (Biblio.hit(m, e)) return;
           onPlainMapTap();
           Veloroute.tap(e.lngLat.lat, e.lngLat.lng, m.getZoom());
         });
@@ -9136,6 +9173,15 @@ ${trkpts}
           type: 'FeatureCollection',
           features: AppState.alternatives.map((r, idx) => (idx === AppState.selectedAltIdx ? null : line(r.coords, { idx }))).filter(Boolean),
         });
+        // Bibliothèque : redessinée seulement quand elle change (ou après un changement de style)
+        const bib = m.getSource('biblio');
+        if (bib && bib._stamp !== Biblio.stamp()) {
+          const all = Biblio.fc();
+          bib.setData(all);
+          bib._stamp = Biblio.stamp();
+          // Les noms : grands itinéraires et tracé choisi (pas les centaines de GR)
+          m.getSource('biblio-noms')?.setData({ type: 'FeatureCollection', features: all.features.filter((f) => !f.properties.gr || f.properties.sel) });
+        }
         const multi = Array.isArray(rideCoords?.[0]?.[0]); // plusieurs sorties à la fois (carte de toutes mes traces)
         m.getSource('ride').setData(rideCoords ? { type: 'FeatureCollection', features: multi ? rideCoords.filter((c) => c.length > 1).map((c) => line(c)) : [line(rideCoords)] } : emptyFC());
 
@@ -10523,6 +10569,209 @@ ${trkpts}
     })();
     window.Safe = Safe;
 
+
+    // -------------------------------------------------------------------------
+    // BIBLIOTHÈQUE : les grands itinéraires de France (tracés allégés dans bibliotheque/traces.json,
+    // fabriqué avec collecte.html ; le tracé précis se charge quand on choisit « Suivre »)
+    // -------------------------------------------------------------------------
+    const Biblio = (() => {
+      let data = null, loading = null, shown = false, sel = null, n = 0, credit = '', leaf = null;
+      const COLORS = ['#0b7a55', '#1d4ed8', '#b45309', '#9d174d', '#7c3aed', '#0e7490', '#be123c', '#4d7c0f', '#c2410c', '#4338ca'];
+      // Ce que le tracé ne dit pas : où, d'où à où, en deux phrases, et le site à consulter
+      const F = (region, trajet, texte, site) => ({ region, trajet, texte, site });
+      const FICHES = {
+        viarhona: F('Alpes · vallée du Rhône · Méditerranée', 'Du lac Léman à la Méditerranée', 'Le Rhône de bout en bout : montagnes au départ, vignobles des Côtes-du-Rhône, Provence puis Camargue. Beaucoup de voies vertes, quelques portions sur petites routes.', 'https://www.viarhona.com'),
+        'velo-francette': F('Normandie · Pays de la Loire · Poitou · Charentes', 'De Ouistreham à La Rochelle', 'De la Manche à l’Atlantique par la Suisse normande, la Mayenne, la Loire et le Marais poitevin. Un itinéraire calme, très adapté aux familles sur ses chemins de halage.', 'https://www.lavelofrancette.com'),
+        'loire-a-velo': F('Centre-Val de Loire · Pays de la Loire', 'De Cuffy, près de Nevers, à Saint-Brevin-les-Pins', 'Le grand classique : le fleuve, les châteaux, les villages de tuffeau et les vignobles. Plat, très bien balisé, avec des services partout.', 'https://www.loireavelo.fr'),
+        velodyssee: F('Bretagne · façade atlantique', 'De Roscoff à Hendaye', 'L’Atlantique du nord au sud : canal de Nantes à Brest, marais, îles, forêt des Landes et Pays basque. En grande partie sur pistes sans voitures.', 'https://www.lavelodyssee.com'),
+        'canal-2-mers': F('Gironde · Garonne · canal du Midi', 'De Royan à Sète', 'De l’Atlantique à la Méditerranée par l’estuaire de la Gironde, le canal de Garonne puis le canal du Midi. Ombragé et presque plat ; le revêtement du canal du Midi est plus rustique.', 'https://www.canaldes2mersavelo.com'),
+        scandiberique: F('Du Nord aux Pyrénées', 'De la frontière belge à la frontière espagnole', 'La partie française de l’EuroVelo 3, la plus longue véloroute du pays : vallées de l’Oise et de la Seine, Loire, Charente, Landes et Béarn.', 'https://www.scandiberique.fr'),
+        velomaritime: F('Bretagne · Normandie · Hauts-de-France', 'De Roscoff à la frontière belge', 'La Manche et la mer du Nord par la côte : Côte de Granit rose, Mont-Saint-Michel, plages du Débarquement, falaises d’Étretat, baie de Somme. Vallonnée par endroits.', 'https://www.lavelomaritime.fr'),
+        veloscenie: F('Île-de-France · Perche · Normandie', 'De Paris au Mont-Saint-Michel', 'De Notre-Dame à la Merveille par Versailles, Chartres et le Perche. Une belle alternance de voies vertes et de petites routes vallonnées.', 'https://www.veloscenie.com'),
+        'avenue-verte': F('Île-de-France · Normandie · Angleterre', 'De Paris à Londres, par Dieppe et Newhaven', 'Deux capitales reliées à vélo, avec une traversée en ferry. Côté français : vallées de l’Oise ou de l’Epte, puis la voie verte du pays de Bray jusqu’à Dieppe.', 'https://www.avenuevertelondonparis.com'),
+        'seine-a-velo': F('Île-de-France · Normandie', 'De Paris à la mer (Le Havre ou Deauville)', 'La Seine des impressionnistes : Giverny, les boucles du fleuve, Rouen, les abbayes, puis l’estuaire.', 'https://www.laseineavelo.fr'),
+        'flow-velo': F('Dordogne · Charente · Charente-Maritime', 'De Thiviers, en Périgord, à l’île d’Aix', 'Du Périgord vert à l’océan en suivant la Charente : Angoulême, Cognac, Saintes, Rochefort. Facile et gourmande.', 'https://www.laflowvelo.com'),
+        'voie-bleue': F('Lorraine · Vosges · Bourgogne · Lyon', 'De la frontière luxembourgeoise à Lyon', 'La Moselle, le canal des Vosges puis la Saône, presque toujours au bord de l’eau et presque toujours à plat.', 'https://www.lavoiebleue.com'),
+        'meuse-a-velo': F('Champagne · Lorraine · Ardennes', 'Du plateau de Langres à la mer du Nord', 'L’EuroVelo 19 suit la Meuse de sa source à son embouchure aux Pays-Bas. En France : Verdun, les boucles ardennaises et la voie verte Trans-Ardennes.', 'https://www.meuseavelo.eu'),
+        rhin: F('Alsace', 'Le long du Rhin, de Bâle à Lauterbourg côté français', 'La partie alsacienne de l’EuroVelo 15, itinéraire qui descend le Rhin des Alpes suisses à la mer du Nord. Plat, entre fleuve, canaux et forêts.', 'https://fr.eurovelo.com/ev15'),
+        mediterranee: F('Occitanie · Provence · Côte d’Azur', 'Des Pyrénées à Menton', 'La partie française de l’EuroVelo 8, de la frontière espagnole à l’Italie : étangs du Languedoc, Camargue, Luberon et arrière-pays varois. Relief marqué à l’est.', 'https://www.lamediterraneeavelo.com'),
+        'eurovelo-6': F('De l’Atlantique à l’Alsace', 'De Saint-Brevin-les-Pins à Bâle', 'La véloroute des fleuves : la Loire, le canal du Centre, la Saône, le Doubs puis le Rhin. Elle continue ensuite jusqu’à la mer Noire.', 'https://fr.eurovelo.com/ev6'),
+        'eurovelo-5': F('Hauts-de-France · Lorraine · Alsace', 'De Calais vers l’Italie', 'La Via Romea Francigena, sur les traces des pèlerins de Canterbury à Rome. Itinéraire encore en cours d’aménagement en France.', 'https://fr.eurovelo.com/ev5'),
+        'via-allier': F('Auvergne', 'Le long de l’Allier, du Bec d’Allier vers la Lozère', 'Une des dernières rivières sauvages d’Europe : Moulins, Vichy, les volcans à l’horizon, puis les gorges du haut Allier. Aménagement encore partiel.', 'https://www.via-allier.com'),
+        'tour-bourgogne': F('Bourgogne', 'Grande boucle par les canaux', 'Canal de Bourgogne, canal du Nivernais, canal du Centre et voie des Vignes : une boucle très roulante sur chemins de halage.', 'https://www.francevelotourisme.com'),
+        'tour-de-manche': F('Bretagne · Normandie · sud de l’Angleterre', 'Boucle franco-britannique, avec deux traversées en ferry', 'Le tour de la Manche par la côte bretonne et normande d’un côté, le Dorset et le Devon de l’autre. Sportif côté anglais.', 'https://www.francevelotourisme.com'),
+        velobuissonniere: F('Normandie · Sarthe · Anjou', 'D’Alençon à Saumur', 'Une traversée bucolique par les Alpes mancelles, Le Mans et la vallée du Loir, jusqu’à la Loire.', 'https://www.francevelotourisme.com'),
+        'vallee-du-lot': F('Lot-et-Garonne · Lot', 'Le long du Lot, depuis sa confluence avec la Garonne', 'Bastides, vergers et vignobles de Cahors au fil de la rivière. Petites routes tranquilles, quelques côtes.', 'https://www.francevelotourisme.com'),
+        somme: F('Picardie', 'De Péronne à la baie de Somme', 'Le fleuve et son chemin de halage : étangs de la Haute-Somme, Amiens et ses hortillonnages, puis Saint-Valery et les phoques de la baie.', 'https://www.francevelotourisme.com'),
+        'dolce-via': F('Ardèche', 'De la vallée du Rhône aux plateaux ardéchois', 'Une ancienne voie ferrée dans la vallée de l’Eyrieux : pente douce, tunnels, viaducs et baignades. Idéale en famille.', 'https://www.dolce-via.com'),
+        gtmc: F('Massif central', 'Du Morvan à la Méditerranée', 'La grande traversée VTT : Morvan, volcans d’Auvergne, Margeride, Causses et Cévennes. Pour vététistes entraînés, souvent en autonomie.', 'https://www.la-gtmc.com'),
+        'trans-oise': F('Oise', 'D’un bout à l’autre du département', 'La voie verte de l’Oise, aménagée par tronçons entre le Beauvaisis, la vallée de l’Oise et la forêt de Compiègne.', 'https://www.oisetourisme.com'),
+        tmb: F('Haute-Savoie · Italie · Suisse', 'Boucle autour du massif du Mont-Blanc', 'Le grand tour alpin, par les cols et les vallées de trois pays. Environ 10 000 m de montée au total : de vraies étapes de montagne, refuges à réserver.', 'https://www.autourdumontblanc.com'),
+      };
+      const showGr = () => localStorage.getItem('abicyclette.biblio.gr') !== '0';
+      const list = () => (data || []).filter((r) => (r.mode === 'pied') === Mode.walk && (!r.gr || showGr()));
+      const short = (r) => (r.gr ? r.nom.split(' · ')[0] : r.nom.replace(/ \(.*/, '').replace(/^(La|Le|L’) /, ''));
+      function load() {
+        if (data) return Promise.resolve(data);
+        loading = loading || fetch('bibliotheque/traces.json')
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error('absent'))))
+          .then((j) => {
+            credit = j.source || '';
+            let i = 0;
+            data = Object.entries(j.routes || {}).filter(([, r]) => Array.isArray(r.lignes) && r.lignes.length).map(([key, r]) => ({ key, ...r, color: r.gr ? '#b91c1c' : COLORS[i++ % COLORS.length] }));
+            return data;
+          })
+          .catch((e) => { loading = null; throw e; });
+        return loading;
+      }
+      const stamp = () => n;
+      function fc() {
+        if (!shown || !data) return { type: 'FeatureCollection', features: [] };
+        return {
+          type: 'FeatureCollection',
+          features: list().flatMap((r) => r.lignes.map((l) => ({ type: 'Feature', properties: { key: r.key, nom: short(r), c: r.color, gr: r.gr ? 1 : 0, sel: r.key === sel ? 1 : 0, dim: sel && r.key !== sel ? 1 : 0 }, geometry: { type: 'LineString', coordinates: l.map((p) => [p[1], p[0]]) } }))),
+        };
+      }
+      function paint() {
+        n++;
+        if (AppState.glOn) Map3D.refreshOverlays();
+        // Carte de secours (sans WebGL) : de simples traits cliquables
+        if (leaf) (AppState.map.removeLayer(leaf), (leaf = null));
+        if (!AppState.glOn && shown && data) {
+          leaf = L.layerGroup(list().map((r) => L.polyline(r.lignes, { color: r.color, weight: r.key === sel ? 6 : r.gr ? 2 : 4, opacity: sel && r.key !== sel ? 0.35 : 0.9 }).on('click', (e) => (L.DomEvent.stop(e), open(r.key, true))))).addTo(AppState.map);
+        }
+        pill();
+      }
+      function pill() {
+        let d = document.getElementById('bib-pill');
+        if (!shown) return d?.remove();
+        if (!d) {
+          d = document.createElement('div');
+          d.id = 'bib-pill';
+          d.innerHTML = '<span></span><button>Masquer</button>';
+          d.querySelector('button').addEventListener('click', hide);
+          d.querySelector('span').addEventListener('click', () => openSheetAt('biblio'));
+          document.body.appendChild(d);
+        }
+        const r = sel && data.find((x) => x.key === sel);
+        d.querySelector('span').textContent = r ? short(r) : `Bibliothèque · ${list().length} itinéraires`;
+      }
+      const fit = (b) => (AppState.glOn ? Map3D.fitBounds(b) : AppState.map.fitBounds(b, { padding: [40, 40] }));
+      async function showAll() {
+        try {
+          await load();
+        } catch {
+          return showToast('La bibliothèque n’est pas encore installée (fichier des tracés absent).', 'warning', 5000);
+        }
+        shown = true;
+        sel = null;
+        paint();
+        collapseMobileSheet();
+        fit(L.latLngBounds([[41.3, -5.2], [51.2, 9.7]]));
+        if (!list().length) showToast(Mode.walk ? 'Aucun itinéraire à pied pour l’instant.' : 'Aucun itinéraire vélo pour l’instant.', 'info');
+      }
+      function hide() {
+        shown = false;
+        sel = null;
+        paint();
+      }
+      // Morceau du tracé le plus proche d'un point (et, si le fichier le dit, la relation OpenStreetMap de ce morceau)
+      function nearest(r, lat, lon) {
+        let best = { d: Infinity, li: 0, p: r.lignes[0][0] };
+        r.lignes.forEach((l, li) => l.forEach((p) => { const d = (p[0] - lat) ** 2 + ((p[1] - lon) * 0.68) ** 2; if (d < best.d) best = { d, li, p }; }));
+        return { ...best, id: r.osmParLigne?.[best.li] || r.osm };
+      }
+      async function open(key, keepView) {
+        try {
+          await load();
+        } catch {
+          return;
+        }
+        const r = data.find((x) => x.key === key);
+        if (!r) return;
+        shown = true;
+        sel = key;
+        paint();
+        collapseMobileSheet();
+        if (!keepView) fit(L.latLngBounds(r.lignes.flat()));
+        const f = FICHES[key] || {};
+        const days = Math.max(1, Math.round(r.km / (r.mode === 'pied' ? 20 : 60)));
+        const trajet = f.trajet || (r.de && r.a ? `De ${r.de} à ${r.a}` : '');
+        const start = r.lignes.reduce((a, b) => (b.length > a.length ? b : a))[0];
+        const u = AppState.userLocation;
+        const go = (lat, lon) => () => {
+          document.getElementById('ride-summary').classList.add('hidden');
+          const nr = nearest(r, lat, lon);
+          Veloroute.openId(nr.id, r.nom.replace(/ \(.*/, ''), nr.p[0], nr.p[1]);
+        };
+        Extras.showCard({
+          head: r.mode === 'pied' ? (r.gr ? 'Sentier de grande randonnée' : 'Grand itinéraire à pied') : 'Grand itinéraire à vélo',
+          title: r.nom,
+          cells: [[`${r.km} km`, 'longueur'], [`${days} jour${days > 1 ? 's' : ''}`, r.mode === 'pied' ? 'à 20 km par jour' : 'à 60 km par jour']],
+          notes: [f.region, trajet, f.texte, r.aVerifier ? 'Tracé peut-être incomplet dans OpenStreetMap : fiez-vous au site officiel.' : ''].filter(Boolean),
+          url: f.site || r.site || (r.gr ? 'https://www.mongr.fr' : ''),
+          list: [
+            ...(u ? [{ label: 'Suivre depuis le point le plus proche de moi', run: go(u.lat, u.lon) }] : []),
+            { label: 'Suivre depuis le départ', run: go(start[0], start[1]) },
+            {
+              label: 'Itinéraire jusqu’au départ',
+              run: () => {
+                document.getElementById('ride-summary').classList.add('hidden');
+                setRouteDestination(start[0], start[1], `Départ · ${short(r)}`);
+                if (AppState.origin) calculateBikeRoute();
+                else openSheetAt('route');
+              },
+            },
+          ],
+        });
+      }
+      // Un appui sur la carte près d'un tracé de la bibliothèque
+      function hit(m, e) {
+        if (!shown || !m.getLayer('biblio-line')) return false;
+        const b = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
+        const fs = m.queryRenderedFeatures(b, { layers: ['biblio-line'] });
+        if (!fs.length) return false;
+        const f = fs.find((x) => !x.properties.gr) || fs[0];
+        open(f.properties.key, true);
+        return true;
+      }
+      async function renderPage() {
+        const box = document.getElementById('bib-list');
+        document.getElementById('toggle-bib-gr').checked = showGr();
+        try {
+          await load();
+        } catch {
+          box.innerHTML = '<div class="p-4 text-sm text-slate-500">La bibliothèque n’est pas encore installée : le fichier des tracés manque.</div>';
+          return;
+        }
+        const q = document.getElementById('bib-search').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const nq = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const rows = list().filter((r) => !q || nq(r.nom + ' ' + (FICHES[r.key]?.region || '') + ' ' + (r.ref || '')).includes(q));
+        document.getElementById('bib-lead').textContent = Mode.walk ? 'Les grands sentiers de France. Touchez-en un pour voir sa fiche et le suivre. Pour les véloroutes, repassez en mode vélo.' : 'Les grandes véloroutes de France. Touchez-en une pour voir sa fiche et la suivre. Pour les sentiers, passez en mode à pied.';
+        box.innerHTML = rows.map((r) => `<button class="bib-row" data-bib="${escapeHtml(r.key)}"><i style="background:${r.color}"></i><span style="min-width:0"><b>${escapeHtml(r.nom)}</b><small>${escapeHtml(FICHES[r.key]?.region || (r.de && r.a ? `${r.de} → ${r.a}` : r.gr ? 'GR' : ''))}</small></span><em>${r.km} km</em></button>`).join('') || '<div class="p-4 text-sm text-slate-500">Aucun itinéraire ne correspond.</div>';
+        document.getElementById('bib-credit').textContent = credit ? `Tracés : ${credit}. Présentations rédigées pour l’appli ; les infos pratiques sont sur le site de chaque itinéraire.` : '';
+      }
+      function init() {
+        document.getElementById('btn-bib-map').addEventListener('click', showAll);
+        document.getElementById('bib-search').addEventListener('input', renderPage);
+        document.getElementById('bib-list').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-bib]');
+          if (b) open(b.dataset.bib);
+        });
+        document.getElementById('toggle-bib-gr').addEventListener('change', (e) => {
+          try { localStorage.setItem('abicyclette.biblio.gr', e.target.checked ? '1' : '0'); } catch {}
+          renderPage();
+          if (shown) paint();
+        });
+      }
+      // Changement vélo / pied : la liste et la carte suivent
+      function modeChanged() {
+        if (shown) (sel = null), paint();
+        if (!document.getElementById('tab-biblio').classList.contains('hidden')) renderPage();
+      }
+      return { init, renderPage, stamp, fc, hit, open, hide, modeChanged };
+    })();
+
     const Bike = (() => {
       const K = 'abicyclette.bike';
       const get = () => {
@@ -10669,6 +10918,7 @@ ${trkpts}
         { id: 'back', label: 'Rentrer', icon: '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>' },
       ];
       const ROWS = [
+        { id: 'biblio', label: 'Bibliothèque', sub: 'grands itinéraires de France, à vélo et à pied', icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6"/>' },
         { id: 'places', label: 'Mes lieux', sub: 'domicile, travail, adresses gardées', icon: '<path d="M12 3l2.7 5.8 6.3.6-4.8 4.2 1.4 6.2L12 16.7 6.4 19.8l1.4-6.2L3 9.4l6.3-.6z"/>' },
         { id: 'rides', label: 'Mes sorties', sub: 'enregistrer, statistiques, photos', icon: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>' },
         { id: 'settings', label: 'Réglages', sub: 'affichage, hors ligne, aide, version', icon: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>' },
@@ -13518,6 +13768,7 @@ ${trkpts}
         try { localStorage.setItem('abicyclette.accessible', e.target.checked ? '1' : '0'); } catch {}
         if (AppState.origin && AppState.dest && Mode.walk) calculateBikeRoute({ keepView: true });
       });
+      Biblio.init();
       Mode.init();
       renderShortcuts();
       syncHomeChips();

@@ -183,6 +183,7 @@
   async function trace(it, ids) {
     const tol = it.bulk ? 200 : 120;
     let lines = [], meta = null;
+    const owner = []; // pour un itinéraire en plusieurs relations : à laquelle appartient chaque morceau
     for (const id of ids) {
       let got = { lines: [] };
       try { got = await traceWmt(it, id); meta = meta || got; } catch {}
@@ -191,13 +192,14 @@
       if (!got.lines.length || (ids.length === 1 && it.km && km1 < it.km * 0.75)) {
         try { const alt = await traceOsm(id); if (alt.reduce((s, l) => s + len(l), 0) / 1000 > km1) got.lines = alt; } catch {}
       }
-      lines = lines.concat(got.lines);
+      const part = tidy(got.lines, tol);
+      part.forEach(() => owner.push(id));
+      lines = lines.concat(part);
       if (ids.length > 1) await wait(700);
     }
     if (!lines.length) throw new Error('tracé vide');
-    lines = tidy(ids.length > 1 ? chain(lines) : lines, tol);
     const km = Math.round(lines.reduce((s, l) => s + len(l), 0) / 1000);
-    return { id: ids[0], ids, name: meta?.name || '', ref: meta?.ref || '', km, from: meta?.from || '', to: meta?.to || '', site: meta?.site || '', lines };
+    return { id: ids[0], ids, owner: ids.length > 1 ? owner : undefined, name: meta?.name || '', ref: meta?.ref || '', km, from: meta?.from || '', to: meta?.to || '', site: meta?.site || '', lines };
   }
 
   async function run(it, forceId) {
@@ -302,7 +304,7 @@
   });
   $('b-save').addEventListener('click', () => {
     const routes = {};
-    list().forEach((it) => { if (it.tr) routes[it.key] = { nom: it.nom, mode: it.kind, gr: it.bulk || undefined, osm: it.tr.id, osmTous: it.tr.ids?.length > 1 ? it.tr.ids : undefined, aVerifier: it.warn || undefined, nomOsm: it.tr.name, ref: it.tr.ref, km: it.tr.km, de: it.tr.from, a: it.tr.to, site: it.tr.site, lignes: it.tr.lines }; });
+    list().forEach((it) => { if (it.tr) routes[it.key] = { nom: it.nom, mode: it.kind, gr: it.bulk || undefined, osm: it.tr.id, osmParLigne: it.tr.owner, aVerifier: it.warn || undefined, nomOsm: it.tr.name, ref: it.tr.ref, km: it.tr.km, de: it.tr.from, a: it.tr.to, site: it.tr.site, lignes: it.tr.lines }; });
     const blob = new Blob([JSON.stringify({ v: 1, date: new Date().toISOString().slice(0, 10), source: '© contributeurs OpenStreetMap (ODbL), via Waymarked Trails', routes })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bibliotheque-traces.json'; document.body.appendChild(a); a.click(); a.remove();
   });
