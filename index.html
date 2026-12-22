@@ -439,6 +439,7 @@
     body.night-mode .mode-sw button, body.noir-mode .mode-sw button { color: #cbd5e1; }
     body.bw-mode .mode-sw button[aria-pressed="true"], body.noir-mode .mode-sw button[aria-pressed="true"] { background: #000; color: #fff; outline: 2px solid #fff; }
     body:not(.walk-mode) .walk-only { display: none !important; }
+    body.walk-mode .bike-only { display: none !important; }
     body.walk-mode #chip-pistes, body.walk-mode #profile-grid, body.walk-mode #btn-route-prefs { display: none !important; }
     #btn-stop-guidance.stop-armed { outline: 4px solid #fbbf24; outline-offset: 2px; white-space: nowrap; }
     .hm-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 11.5px; font-weight: 700; color: #475569; }
@@ -1614,6 +1615,10 @@
         <label class="dp-row walk-only rounded-2xl bg-white border border-slate-200" style="padding:10px 14px">
           <span>Afficher les GR<small>sentiers de grande randonnée (usage personnel)</small></span>
           <input id="toggle-bib-gr" type="checkbox" class="dp-switch" checked />
+        </label>
+        <label class="dp-row bike-only rounded-2xl bg-white border border-slate-200" style="padding:10px 14px">
+          <span>Régionales et boucles locales<small>en plus des grands itinéraires nationaux</small></span>
+          <input id="toggle-bib-petits" type="checkbox" class="dp-switch" checked />
         </label>
         <div id="bib-list" class="rounded-2xl bg-white border border-slate-200 overflow-hidden"></div>
         <p class="text-[12px] text-slate-500" id="bib-credit"></p>
@@ -5961,7 +5966,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '88 · 22 décembre 2026';
+    const APP_VERSION = '89 · 22 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', biblio: 'Bibliothèque', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -10609,8 +10614,11 @@ ${trkpts}
         tmb: F('Haute-Savoie · Italie · Suisse', 'Boucle autour du massif du Mont-Blanc', 'Le grand tour alpin, par les cols et les vallées de trois pays. Environ 10 000 m de montée au total : de vraies étapes de montagne, refuges à réserver.', 'https://www.autourdumontblanc.com'),
       };
       const showGr = () => localStorage.getItem('abicyclette.biblio.gr') !== '0';
-      const list = () => (data || []).filter((r) => (r.mode === 'pied') === Mode.walk && (!r.gr || showGr()));
-      const short = (r) => (r.gr ? r.nom.split(' · ')[0] : r.nom.replace(/ \(.*/, '').replace(/^(La|Le|L’) /, ''));
+      const showPetits = () => localStorage.getItem('abicyclette.biblio.petits') !== '0';
+      const thin = (r) => !!(r.gr || r.niveau); // GR et véloroutes ajoutées en masse : trait fin, sans nom sur la carte
+      const NIV = { national: 'Véloroute nationale', regional: 'Véloroute régionale', local: 'Boucle vélo locale' };
+      const list = () => (data || []).filter((r) => (r.mode === 'pied') === Mode.walk && (!r.gr || showGr()) && (!(r.niveau === 'regional' || r.niveau === 'local') || showPetits()));
+      const short = (r) => (r.gr ? r.nom.split(' · ')[0] : r.niveau ? r.nom : r.nom.replace(/ \(.*/, '').replace(/^(La|Le|L’) /, ''));
       function load() {
         if (data) return Promise.resolve(data);
         loading = loading || fetch('bibliotheque/traces.json')
@@ -10629,7 +10637,7 @@ ${trkpts}
         if (!shown || !data) return { type: 'FeatureCollection', features: [] };
         return {
           type: 'FeatureCollection',
-          features: list().flatMap((r) => r.lignes.map((l) => ({ type: 'Feature', properties: { key: r.key, nom: short(r), c: r.color, gr: r.gr ? 1 : 0, sel: r.key === sel ? 1 : 0, dim: sel && r.key !== sel ? 1 : 0 }, geometry: { type: 'LineString', coordinates: l.map((p) => [p[1], p[0]]) } }))),
+          features: list().flatMap((r) => r.lignes.map((l) => ({ type: 'Feature', properties: { key: r.key, nom: short(r), c: r.color, gr: thin(r) ? 1 : 0, sel: r.key === sel ? 1 : 0, dim: sel && r.key !== sel ? 1 : 0 }, geometry: { type: 'LineString', coordinates: l.map((p) => [p[1], p[0]]) } }))),
         };
       }
       function paint() {
@@ -10638,7 +10646,7 @@ ${trkpts}
         // Carte de secours (sans WebGL) : de simples traits cliquables
         if (leaf) (AppState.map.removeLayer(leaf), (leaf = null));
         if (!AppState.glOn && shown && data) {
-          leaf = L.layerGroup(list().map((r) => L.polyline(r.lignes, { color: r.color, weight: r.key === sel ? 6 : r.gr ? 2 : 4, opacity: sel && r.key !== sel ? 0.35 : 0.9 }).on('click', (e) => (L.DomEvent.stop(e), open(r.key, true))))).addTo(AppState.map);
+          leaf = L.layerGroup(list().map((r) => L.polyline(r.lignes, { color: r.color, weight: r.key === sel ? 6 : thin(r) ? 2 : 4, opacity: sel && r.key !== sel ? 0.35 : 0.9 }).on('click', (e) => (L.DomEvent.stop(e), open(r.key, true))))).addTo(AppState.map);
         }
         pill();
       }
@@ -10705,7 +10713,7 @@ ${trkpts}
           Veloroute.openId(nr.id, r.nom.replace(/ \(.*/, ''), nr.p[0], nr.p[1]);
         };
         Extras.showCard({
-          head: r.mode === 'pied' ? (r.gr ? 'Sentier de grande randonnée' : 'Grand itinéraire à pied') : 'Grand itinéraire à vélo',
+          head: r.mode === 'pied' ? (r.gr ? 'Sentier de grande randonnée' : 'Grand itinéraire à pied') : NIV[r.niveau] || 'Grand itinéraire à vélo',
           title: r.nom,
           cells: [[`${r.km} km`, 'longueur'], [`${days} jour${days > 1 ? 's' : ''}`, r.mode === 'pied' ? 'à 20 km par jour' : 'à 60 km par jour']],
           notes: [f.region, trajet, f.texte, r.aVerifier ? 'Tracé peut-être incomplet dans OpenStreetMap : fiez-vous au site officiel.' : ''].filter(Boolean),
@@ -10738,6 +10746,7 @@ ${trkpts}
       async function renderPage() {
         const box = document.getElementById('bib-list');
         document.getElementById('toggle-bib-gr').checked = showGr();
+        document.getElementById('toggle-bib-petits').checked = showPetits();
         try {
           await load();
         } catch {
@@ -10748,7 +10757,7 @@ ${trkpts}
         const nq = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const rows = list().filter((r) => !q || nq(r.nom + ' ' + (FICHES[r.key]?.region || '') + ' ' + (r.ref || '')).includes(q));
         document.getElementById('bib-lead').textContent = Mode.walk ? 'Les grands sentiers de France. Touchez-en un pour voir sa fiche et le suivre. Pour les véloroutes, repassez en mode vélo.' : 'Les grandes véloroutes de France. Touchez-en une pour voir sa fiche et la suivre. Pour les sentiers, passez en mode à pied.';
-        box.innerHTML = rows.map((r) => `<button class="bib-row" data-bib="${escapeHtml(r.key)}"><i style="background:${r.color}"></i><span style="min-width:0"><b>${escapeHtml(r.nom)}</b><small>${escapeHtml(FICHES[r.key]?.region || (r.de && r.a ? `${r.de} → ${r.a}` : r.gr ? 'GR' : ''))}</small></span><em>${r.km} km</em></button>`).join('') || '<div class="p-4 text-sm text-slate-500">Aucun itinéraire ne correspond.</div>';
+        box.innerHTML = rows.map((r) => `<button class="bib-row" data-bib="${escapeHtml(r.key)}"><i style="background:${r.color}"></i><span style="min-width:0"><b>${escapeHtml(r.nom)}</b><small>${escapeHtml(FICHES[r.key]?.region || [NIV[r.niveau], r.de && r.a ? `${r.de} → ${r.a}` : ''].filter(Boolean).join(' · ') || (r.gr ? 'GR' : ''))}</small></span><em>${r.km} km</em></button>`).join('') || '<div class="p-4 text-sm text-slate-500">Aucun itinéraire ne correspond.</div>';
         document.getElementById('bib-credit').textContent = credit ? `Tracés : ${credit}. Présentations rédigées pour l’appli ; les infos pratiques sont sur le site de chaque itinéraire.` : '';
       }
       function init() {
@@ -10760,6 +10769,11 @@ ${trkpts}
         });
         document.getElementById('toggle-bib-gr').addEventListener('change', (e) => {
           try { localStorage.setItem('abicyclette.biblio.gr', e.target.checked ? '1' : '0'); } catch {}
+          renderPage();
+          if (shown) paint();
+        });
+        document.getElementById('toggle-bib-petits').addEventListener('change', (e) => {
+          try { localStorage.setItem('abicyclette.biblio.petits', e.target.checked ? '1' : '0'); } catch {}
           renderPage();
           if (shown) paint();
         });
