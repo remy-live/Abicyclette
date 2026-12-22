@@ -16,7 +16,8 @@
   .btn.go { background: var(--pc); border-color: var(--pc); color: #fff; }
   .btn:disabled { opacity: .45; }
   .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0; position: sticky; top: 0; background: #fbfaf6; padding: 10px 0; z-index: 2; }
-  #state { font-weight: 700; flex: 1; min-width: 160px; }
+  #state { font-weight: 700; margin: 0 0 2px; color: var(--ink); }
+  .prog { height: 12px; border-radius: 99px; background: #e7e5e4; overflow: hidden; margin: 0 0 8px; } .prog i { display: block; height: 100%; width: 0; background: var(--pc); transition: width .4s; }
   canvas { width: 100%; height: auto; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; display: block; }
   h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); margin: 22px 0 8px; }
   .row { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
@@ -33,12 +34,17 @@
 <main>
   <h1>Collecte des tracés</h1>
   <p>Cette page télécharge, depuis votre navigateur, le tracé des grands itinéraires (source : OpenStreetMap, via Waymarked Trails) et en fait un seul fichier léger pour la Bibliothèque de l’appli.</p>
-  <p><b>1.</b> « Tout récupérer » (quelques minutes ; nettement plus avec tous les GR). <b>2.</b> Vérifiez sur la carte ; un point orange signale un tracé peut-être incomplet. <b>3.</b> « Télécharger le fichier », puis envoyez-le dans la conversation. Gardez la page ouverte pendant la récupération.</p>
-  <div class="bar"><button class="btn go" id="b-all">Tout récupérer</button><button class="btn" id="b-save" disabled>Télécharger le fichier</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Reprendre un fichier<input type="file" id="f-old" accept=".json,application/json" hidden></label><span id="state"></span></div>
+  <p><b>1.</b> « Tout récupérer » (environ une seconde par itinéraire ; on peut mettre en pause et reprendre). <b>2.</b> Vérifiez sur la carte ; un point orange signale un tracé peut-être incomplet. <b>3.</b> « Télécharger le fichier », puis envoyez-le dans la conversation. Gardez la page ouverte pendant la récupération.</p>
+  <div class="bar"><button class="btn go" id="b-all">Tout récupérer</button><button class="btn" id="b-save" disabled>Télécharger le fichier</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Reprendre un fichier<input type="file" id="f-old" accept=".json,application/json" hidden></label></div>
+  <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
+  <p id="state" role="status"></p>
+  <p id="now" style="font-size:14px;min-height:20px"></p>
+  <div class="add" style="margin:0 0 14px"><select id="show"><option value="tout">Afficher : tout</option><option value="ko">Afficher : les échecs (rouge)</option><option value="warn">Afficher : à vérifier (orange)</option><option value="todo">Afficher : pas encore récupérés</option></select>
+  <select id="prune-what"><option value="reg">Retirer de la liste : régionales et locales en attente</option><option value="national">Retirer : nationales en attente</option><option value="gr">Retirer : GR en attente</option><option value="tout">Retirer : tous les ajouts en attente</option></select><button class="btn" id="b-prune">Retirer</button></div>
   <canvas id="cv" width="1200" height="1100" aria-label="Aperçu des tracés sur la France"></canvas>
   <h2>À vélo</h2>
-  <p style="margin-bottom:8px"><button class="btn" id="b-velo">Ajouter toutes les véloroutes nationales et régionales</button> <span id="velo-state" style="font-size:14px"></span></p>
-  <div class="add" style="margin:0 0 10px"><input id="loc-ville" placeholder="Boucles locales autour de… (ville)"><select id="loc-r"><option value="20000">20 km</option><option value="40000" selected>40 km</option><option value="70000">70 km</option></select><button class="btn" id="b-loc">Ajouter les boucles locales</button></div>
+  <p style="margin-bottom:8px"><button class="btn" id="b-velo">Ajouter les véloroutes nationales</button> <span id="velo-state" style="font-size:14px"></span></p>
+  <div class="add" style="margin:0 0 10px"><input id="loc-ville" placeholder="Régionales et boucles locales autour de… (ville)"><select id="loc-r"><option value="20000">20 km</option><option value="40000" selected>40 km</option><option value="70000">70 km</option></select><button class="btn" id="b-loc">Ajouter autour de cette ville</button></div>
   <p id="loc-state" style="font-size:14px"></p>
   <div id="l-velo"></div>
   <h2>À pied</h2>
@@ -72,7 +78,8 @@
   ];
   let S = { extra: [], items: {} };
   const DB = new Promise((ok) => { try { const r = indexedDB.open('abicyclette-collecte', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
-  const dbGet = async () => { const db = await DB; if (!db) return null; return new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get(K); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); };
+  const dbGet = async (key = K) => { const db = await DB; if (!db) return null; return new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get(key); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); };
+  const dbPut = async (key, v) => { const db = await DB; if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, key); } catch {} };
   let saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(async () => { const db = await DB; if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(S, K); } catch {} }, 800); };
   const list = () => BASE.concat(S.extra).map(([key, nom, q, kind, km, bulk]) => ({ key, nom, q, kind, km: km || 0, bulk: bulk === 1 ? 'gr' : bulk || '', clip: kind === 'velo', ...(S.items[key] || {}) }));
@@ -161,7 +168,8 @@
   };
   // Source 1 : la fiche Waymarked Trails (tronçons ordonnés, coordonnées Mercator), annexes comprises
   async function traceWmt(it, id) {
-    const j = await getJson(`${host(it.kind)}/details/relation/${id}`);
+    // Les itinéraires VTT sont rangés à part chez Waymarked Trails
+    const j = await getJson(`${host(it.kind)}/details/relation/${id}`).catch((e) => { if (it.kind !== 'velo') throw e; return getJson(`https://mtb.waymarkedtrails.org/api/v1/details/relation/${id}`); });
     const ways = [];
     const add = (c) => (typeof c?.[0]?.[0] === 'number' ? ways.push(c.map(ll)) : (c || []).forEach(add));
     const walk = (n) => {
@@ -182,10 +190,17 @@
     for (const o of OVERPASS) { try { return await getJson(`${o}?data=${encodeURIComponent(q)}`, ms); } catch (e) { err = e; } }
     throw err;
   }
-  async function traceOsm(id) {
-    const j = await overpass(`[out:json][timeout:120];relation(${id})->.a;(.a;rel(r.a);)->.b;(.b;rel(r.b);)->.c;way(r.c);out geom;`, 130000);
-    const ways = (j.elements || []).filter((e) => e.type === 'way' && e.geometry?.length > 1).map((e) => e.geometry.map((g) => [g.lat, g.lon]));
-    return chain(ways);
+  async function traceOsm(id, depth = 0, seen = new Set()) {
+    if (seen.has(id) || seen.size > 80) return [];
+    seen.add(id);
+    const j = await getJson(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, 60000);
+    const els = j.elements || [], nodes = new Map();
+    els.forEach((e) => e.type === 'node' && nodes.set(e.id, [e.lat, e.lon]));
+    let ways = els.filter((e) => e.type === 'way').map((w) => (w.nodes || []).map((n) => nodes.get(n)).filter(Boolean)).filter((w) => w.length > 1);
+    // Un itinéraire fait d'étapes : on descend dans chacune
+    const rel = els.find((e) => e.type === 'relation' && e.id === id);
+    if (depth < 3) for (const m of rel?.members || []) if (m.type === 'relation') { try { ways = ways.concat(await traceOsm(m.ref, depth + 1, seen)); } catch {} await wait(200); }
+    return depth ? ways : chain(ways);
   }
   // La France, à grands traits (métropole et Corse) : pour ne garder que la partie française d'un itinéraire
   const FR = [[2.54,51.1],[3.15,50.79],[3.28,50.6],[3.6,50.49],[4.1,50.31],[4.15,49.98],[4.83,50.16],[4.87,49.8],[5.2,49.69],[5.47,49.5],[5.82,49.55],[6.37,49.46],[6.75,49.17],[7.05,49.12],[7.95,49.05],[8.23,48.97],[8.1,48.8],[7.8,48.5],[7.58,48.1],[7.59,47.59],[7.1,47.49],[6.85,47.17],[6.45,46.78],[6.1,46.42],[5.96,46.13],[6.3,46.25],[6.8,46.39],[6.86,46.12],[7.04,45.92],[6.88,45.68],[7.1,45.47],[7.12,45.25],[6.63,45.1],[6.72,44.93],[7.0,44.69],[6.9,44.36],[7.4,44.12],[7.7,44.07],[7.53,43.78],[7.6,43.2],[6.0,42.6],[3.6,42.2],[3.18,42.43],[2.0,42.35],[1.72,42.5],[1.44,42.6],[0.7,42.69],[0.0,42.69],[-0.75,42.95],[-1.3,43.05],[-1.44,43.27],[-1.79,43.37],[-2.2,43.6],[-2.5,46.0],[-5.5,47.8],[-5.5,48.8],[-3.0,49.3],[-2.0,49.9],[-1.0,50.0],[1.0,50.6],[1.5,51.1]];
@@ -251,12 +266,19 @@
     // Serveur occupé il y a peu : on ne refait pas attendre chaque itinéraire, la recherche par nom prend le relais
     if (!retry && Date.now() - (CATFAIL[kind] || 0) < 10 * 60000) return Promise.reject(new Error('catalogue indisponible'));
     const rt = kind === 'pied' ? '^(hiking|foot)$' : '^(bicycle|mtb)$', net = kind === 'pied' ? '^(iwn|nwn)$"]["ref"~"^GR' : '^(icn|ncn|rcn)$';
-    $('state').textContent = 'Chargement du catalogue des itinéraires (une à deux minutes)…';
-    CAT[kind] = overpass(`[out:json][timeout:175];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"~"${rt}"]["network"~"${net}"](area.fr)->.a;rel(br.a)["route"~"${rt}"]->.p;rel(br.p)["route"~"${rt}"]->.q;(.a;.p;.q;);out body;`, 185000)
-      .then((j) => {
-        const rels = (j.elements || []).filter((e) => e.type === 'relation' && e.tags);
+    $('now').textContent = 'Chargement du catalogue des itinéraires de France (une à deux minutes, une seule fois)…';
+    const fresh = (c) => c && Date.now() - c.at < 7 * 86400000 && c.rels?.length;
+    CAT[kind] = dbGet('cat-' + kind).then((c) => (fresh(c) ? c.rels : overpass(`[out:json][timeout:175];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"~"${rt}"]["network"~"${net}"](area.fr)->.a;.a out tags;rel(br.a)["route"~"${rt}"]->.p;.p out body;rel(br.p)["route"~"${rt}"]->.q;.q out body;`, 185000).then((j) => {
+        // Une même relation peut sortir deux fois (comme itinéraire et comme parent) : on garde la version avec ses étapes
+        const m = new Map();
+        (j.elements || []).forEach((e) => { if (e.type !== 'relation' || !e.tags) return; const o = m.get(e.id); if (!o || e.members) m.set(e.id, { id: e.id, tags: e.tags, kidsAll: (e.members || o?.members || []).filter((x) => x.type === 'relation').map((x) => x.ref) }); });
+        const rels = [...m.values()];
+        dbPut('cat-' + kind, { at: Date.now(), rels });
+        return rels;
+      })))
+      .then((rels) => {
         const byId = new Map(rels.map((e) => [e.id, e]));
-        rels.forEach((e) => { e.kids = (e.members || []).filter((m) => m.type === 'relation' && byId.has(m.ref)).map((m) => m.ref); e.n = norm(`${e.tags.name || ''} ${e.tags.ref || ''}`); delete e.members; });
+        rels.forEach((e) => { e.kids = (e.kidsAll || []).filter((k) => byId.has(k)); e.n = norm(`${e.tags.name || ''} ${e.tags.ref || ''}`); });
         return { rels, byId };
       })
       .catch((e) => { delete CAT[kind]; CATFAIL[kind] = Date.now(); throw e; });
@@ -335,33 +357,61 @@
     });
   }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function render() {
-    const L = list(), ok = L.filter((i) => i.st === 'ok').length;
+  let lastFull = 0, renderT = null;
+  function render(force) {
+    const L = list(), ok = L.filter((i) => i.st === 'ok').length, ko = L.filter((i) => i.st === 'ko').length, bad = L.filter((i) => i.st === 'ok' && i.warn).length;
+    const running = L.filter((i) => i.st === 'run');
+    $('pbar').style.width = `${L.length ? ((ok + ko) / L.length) * 100 : 0}%`;
+    const left = L.length - ok - ko, rate = going && done0 > 3 ? (Date.now() - t0) / 1000 / done0 : 0;
+    $('state').textContent = `${ok} sur ${L.length} récupérés${ko ? ` · ${ko} échec${ko > 1 ? 's' : ''} (rouge)` : ''}${bad ? ` · ${bad} à vérifier (orange)` : ''}${rate && left ? ` · reste environ ${hms(left * rate)}` : ''}`;
+    $('now').textContent = running.length ? `En cours : ${running.map((i) => i.nom).join(' · ')}` : '';
+    $('b-save').disabled = !ok;
+    // La liste et la carte coûtent cher à redessiner : pendant la récupération, toutes les quatre secondes
+    if (!force && going && Date.now() - lastFull < 4000) { clearTimeout(renderT); renderT = setTimeout(() => render(), 4100); return; }
+    lastFull = Date.now();
+    const show = $('show').value, pass = (it) => show === 'tout' || (show === 'ko' ? it.st === 'ko' : show === 'warn' ? it.st === 'ok' && it.warn : it.st !== 'ok');
     ['velo', 'pied'].forEach((kind) => {
-      $('l-' + kind).innerHTML = L.filter((i) => i.kind === kind).map((it) => `<div class="row ${it.st || ''} ${it.st === 'ok' && it.warn ? 'warn' : ''}" data-k="${it.key}"><span class="dot"></span><div><b>${esc(it.nom)}</b>
+      $('l-' + kind).innerHTML = L.filter((i) => i.kind === kind && pass(i)).map((it) => `<div class="row ${it.st || ''} ${it.st === 'ok' && it.warn ? 'warn' : ''}" data-k="${it.key}"><span class="dot"></span><div><b>${esc(it.nom)}</b>
         <small>${it.st === 'ok' ? (it.warn ? esc(it.warn) : `${esc(it.tr.name)} · ${it.tr.km} km · ${it.tr.lines.length} morceau${it.tr.lines.length > 1 ? 'x' : ''}`) : it.st === 'run' ? 'Téléchargement…' : it.st === 'ko' ? esc(it.err) : 'à récupérer'}${it.bulk && it.bulk !== 'gr' ? ` · ${it.bulk === 'local' ? 'boucle locale' : it.bulk === 'regional' ? 'régionale' : 'nationale'}` : ''}</small>
-        ${it.cands?.length > 1 ? `<select data-pick>${it.cands.map((c) => `<option value="${c.id}" ${c.id === it.pick ? 'selected' : ''}>${esc(c.name || '?')}${c.ref ? ' (' + esc(c.ref) + ')' : ''}</option>`).join('')}</select>` : ''}
-        <input data-id inputmode="numeric" placeholder="n°" value="${it.pick || ''}" aria-label="Numéro de l’itinéraire"></div>
+        ${!it.bulk && it.cands?.length > 1 ? `<select data-pick>${it.cands.map((c) => `<option value="${c.id}" ${c.id === it.pick ? 'selected' : ''}>${esc(c.name || '?')}${c.ref ? ' (' + esc(c.ref) + ')' : ''}</option>`).join('')}</select>` : ''}
+        ${it.bulk ? '' : `<input data-id inputmode="numeric" placeholder="n°" value="${it.pick || ''}" aria-label="Numéro de l’itinéraire">`}</div>
         <button class="mini" data-go>${it.st === 'ok' ? 'Refaire' : 'Chercher'}</button></div>`).join('');
     });
-    const bad = L.filter((i) => i.st === 'ok' && i.warn).length;
-    $('state').textContent = `${ok} sur ${L.length} récupérés${bad ? ` · ${bad} à vérifier (orange)` : ''}`;
-    $('b-save').disabled = !ok;
     draw();
   }
+  $('show').addEventListener('change', () => render(true));
   document.addEventListener('click', (e) => {
     const row = e.target.closest('.row'); if (!row || !e.target.closest('[data-go]')) return;
-    const it = list().find((i) => i.key === row.dataset.k), id = +row.querySelector('[data-id]').value || 0;
+    const it = list().find((i) => i.key === row.dataset.k), id = +(row.querySelector('[data-id]')?.value || 0) || 0;
     run(it, id && id !== it.pick ? id : 0);
   });
   document.addEventListener('change', (e) => {
     const row = e.target.closest('.row'); if (!row || !e.target.matches('[data-pick]')) return;
     run(list().find((i) => i.key === row.dataset.k), +e.target.value);
   });
+  let going = false, t0 = 0, done0 = 0;
+  const hms = (s) => (s < 90 ? 'une minute' : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}`);
   $('b-all').addEventListener('click', async () => {
-    $('b-all').disabled = true;
-    for (const it of list()) { if (it.st === 'ok') continue; await run(it); await wait(1200); }
-    $('b-all').disabled = false;
+    if (going) { going = false; $('b-all').textContent = 'Arrêt après les tracés en cours…'; return; }
+    going = true; $('b-all').textContent = 'Mettre en pause';
+    // Le catalogue d'abord (une fois), pour que les trois files ne le demandent pas en même temps
+    const todo = list().filter((it) => it.st !== 'ok' && !it.skip);
+    for (const kind of ['velo', 'pied']) if (todo.some((it) => it.kind === kind && !it.picks?.length)) try { await catalogue(kind); } catch {}
+    t0 = Date.now(); done0 = 0;
+    const next = () => todo.shift();
+    await Promise.all([0, 1, 2].map(async () => { for (let it = next(); it && going; it = next()) { await run(list().find((i) => i.key === it.key) || it); done0++; await wait(300); } }));
+    going = false; $('b-all').textContent = 'Tout récupérer';
+    render(true);
+  });
+  // Alléger : retirer de la liste les ajouts en masse pas encore récupérés
+  $('b-prune').addEventListener('click', () => {
+    const which = $('prune-what').value;
+    const gone = (it) => it.bulk && it.st !== 'ok' && (which === 'tout' || (which === 'reg' ? it.bulk === 'regional' || it.bulk === 'local' : it.bulk === which));
+    const keys = new Set(list().filter(gone).map((i) => i.key));
+    if (!keys.size) return;
+    S.extra = S.extra.filter((e) => !keys.has(e[0]));
+    keys.forEach((k) => delete S.items[k]);
+    save(); render(true);
   });
   // Tous les GR : dans le catalogue, les itinéraires pédestres dont la référence commence par « GR », regroupés par référence
   $('b-gr').addEventListener('click', async () => {
@@ -409,7 +459,7 @@
     try {
       const { rels } = await catalogue('velo', true);
       // Les itinéraires internationaux entiers (EuroVelo de bout en bout) sont déjà dans les grands itinéraires
-      const n = addBikes(rels.filter((e) => /^(ncn|rcn)$/.test(e.tags.network || '') && e.tags.route === 'bicycle'));
+      const n = addBikes(rels.filter((e) => e.tags.network === 'ncn' && e.tags.route === 'bicycle'), 'national');
       $('velo-state').textContent = `${n} véloroutes ajoutées à la liste : cliquez sur « Tout récupérer ».`;
       render();
     } catch { $('velo-state').textContent = 'Liste indisponible pour le moment (serveur occupé) : réessayez dans quelques minutes.'; }
@@ -422,12 +472,12 @@
       const g = await getJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=fr`, 15000);
       const c = g.features?.[0]?.geometry?.coordinates;
       if (!c) throw new Error('ville');
-      const j = await overpass(`[out:json][timeout:60];relation["route"="bicycle"]["network"="lcn"](around:${$('loc-r').value},${c[1].toFixed(4)},${c[0].toFixed(4)});out body;`, 70000);
+      const j = await overpass(`[out:json][timeout:60];relation["route"="bicycle"]["network"~"^(rcn|lcn)$"](around:${$('loc-r').value},${c[1].toFixed(4)},${c[0].toFixed(4)});out body;`, 70000);
       const loc = (j.elements || []).filter((e) => e.type === 'relation' && e.tags);
       const ids = new Set(loc.map((e) => e.id));
       loc.forEach((e) => { e.kids = (e.members || []).filter((m) => m.type === 'relation' && ids.has(m.ref)).map((m) => m.ref); e.n = norm(`${e.tags.name || ''} ${e.tags.ref || ''}`); });
-      const n = addBikes(loc, 'local');
-      $('loc-state').textContent = `${n} boucles locales ajoutées autour de ${g.features[0].properties.name || q} : cliquez sur « Tout récupérer ».`;
+      const n = addBikes(loc.filter((e) => e.tags.network === 'rcn'), 'regional') + addBikes(loc.filter((e) => e.tags.network !== 'rcn'), 'local');
+      $('loc-state').textContent = `${n} itinéraires régionaux et boucles locales ajoutés autour de ${g.features[0].properties.name || q} : cliquez sur « Tout récupérer ».`;
       render();
     } catch (e) { $('loc-state').textContent = e?.message === 'ville' ? 'Ville introuvable.' : 'Liste indisponible pour le moment : réessayez dans quelques minutes.'; }
     $('b-loc').disabled = false;
