@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collecte des tracés — À bicyclette</title>
+<link rel="icon" href="icon.svg">
+<style>
+  :root { --pc: #0b7a55; --ink: #1c1917; --mut: #57534e; --line: #e7e5e4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, sans-serif; color: var(--ink); background: #fbfaf6; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } p { margin: 0 0 12px; color: var(--mut); }
+  button { font: inherit; cursor: pointer; }
+  .btn { height: 48px; padding: 0 18px; border-radius: 14px; border: 2px solid var(--ink); background: #fff; font-weight: 800; }
+  .btn.go { background: var(--pc); border-color: var(--pc); color: #fff; }
+  .btn:disabled { opacity: .45; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0; position: sticky; top: 0; background: #fbfaf6; padding: 10px 0; z-index: 2; }
+  #state { font-weight: 700; flex: 1; min-width: 160px; }
+  canvas { width: 100%; height: auto; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; display: block; }
+  h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); margin: 22px 0 8px; }
+  .row { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #d6d3d1; }
+  .row.ok .dot { background: #15803d; } .row.ko .dot { background: #b91c1c; } .row.run .dot { background: #f59e0b; }
+  .row b { display: block; } .row small { color: var(--mut); display: block; }
+  .row select, .row input { font: inherit; font-size: 14px; max-width: 100%; margin-top: 4px; padding: 6px 8px; border: 1.5px solid #d6d3d1; border-radius: 8px; background: #fff; }
+  .row input { width: 130px; }
+  .mini { height: 36px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--ink); background: #fff; font-weight: 700; font-size: 14px; }
+  .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .add input, .add select { flex: 1; min-width: 140px; height: 44px; padding: 0 12px; border: 1.5px solid #d6d3d1; border-radius: 12px; font: inherit; background: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Collecte des tracés</h1>
+  <p>Cette page télécharge, depuis votre navigateur, le tracé des grands itinéraires (source : OpenStreetMap, via Waymarked Trails) et en fait un seul fichier léger pour la Bibliothèque de l’appli.</p>
+  <p><b>1.</b> « Tout récupérer » (quelques minutes). <b>2.</b> Vérifiez sur la carte. <b>3.</b> « Télécharger le fichier », puis envoyez-le dans la conversation.</p>
+  <div class="bar"><button class="btn go" id="b-all">Tout récupérer</button><button class="btn" id="b-save" disabled>Télécharger le fichier</button><span id="state"></span></div>
+  <canvas id="cv" width="1200" height="1100" aria-label="Aperçu des tracés sur la France"></canvas>
+  <h2>À vélo</h2><div id="l-velo"></div>
+  <h2>À pied</h2><div id="l-pied"></div>
+  <h2>Ajouter un itinéraire</h2>
+  <div class="add"><input id="a-nom" placeholder="Nom (ex. La Vélobuissonnière)"><select id="a-kind"><option value="velo">À vélo</option><option value="pied">À pied</option></select><button class="btn" id="b-add">Ajouter</button></div>
+  <p style="margin-top:18px;font-size:14px">Un itinéraire introuvable ou mal reconnu ? Cherchez-le sur waymarkedtrails.org, ouvrez sa fiche et recopiez le numéro qui suit « id= » dans la case « n° ». Données © contributeurs OpenStreetMap (licence ODbL).</p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const K = 'abicyclette.collecte.v1';
+  // [clé, nom affiché, texte cherché, vélo/pied]
+  const BASE = [
+    ['viarhona', 'ViaRhôna (EuroVelo 17)', 'ViaRhôna', 'velo'], ['velo-francette', 'La Vélo Francette', 'Vélo Francette', 'velo'],
+    ['loire-a-velo', 'La Loire à Vélo', 'Loire à Vélo', 'velo'], ['velodyssee', 'La Vélodyssée (EuroVelo 1)', 'Vélodyssée', 'velo'],
+    ['canal-2-mers', 'Le Canal des 2 Mers à vélo', 'Canal des 2 Mers', 'velo'], ['scandiberique', 'La Scandibérique (EuroVelo 3)', 'Scandibérique', 'velo'],
+    ['velomaritime', 'La Vélomaritime (EuroVelo 4)', 'Vélomaritime', 'velo'], ['veloscenie', 'La Véloscénie (Paris – Mont-Saint-Michel)', 'Véloscénie', 'velo'],
+    ['avenue-verte', 'L’Avenue Verte London – Paris', 'Avenue Verte London Paris', 'velo'], ['seine-a-velo', 'La Seine à Vélo', 'Seine à Vélo', 'velo'],
+    ['flow-velo', 'La Flow Vélo', 'Flow Vélo', 'velo'], ['voie-bleue', 'La Voie Bleue (Moselle – Saône)', 'Voie Bleue', 'velo'],
+    ['meuse-a-velo', 'La Meuse à vélo (EuroVelo 19)', 'Meuse à vélo', 'velo'], ['rhin', 'La Véloroute du Rhin (EuroVelo 15)', 'Véloroute Rhin', 'velo'],
+    ['mediterranee', 'La Méditerranée à vélo (EuroVelo 8)', 'Méditerranée à vélo', 'velo'], ['eurovelo-6', 'EuroVelo 6 (Atlantique – Bâle)', 'EuroVelo 6', 'velo'],
+    ['eurovelo-5', 'EuroVelo 5 (Via Romea Francigena)', 'EuroVelo 5', 'velo'], ['via-allier', 'La Via Allier', 'Via Allier', 'velo'],
+    ['tour-bourgogne', 'Le Tour de Bourgogne à vélo', 'Tour de Bourgogne à vélo', 'velo'], ['tour-de-manche', 'Le Tour de Manche', 'Tour de Manche', 'velo'],
+    ['velobuissonniere', 'La Vélobuissonnière', 'Vélobuissonnière', 'velo'], ['vallee-du-lot', 'La Vallée du Lot à vélo', 'Vallée du Lot', 'velo'],
+    ['somme', 'La Véloroute Vallée de Somme', 'Vallée de Somme', 'velo'], ['dolce-via', 'La Dolce Via (Ardèche)', 'Dolce Via', 'velo'],
+    ['gtmc', 'La Grande Traversée du Massif Central (VTT)', 'Grande Traversée du Massif Central', 'velo'], ['trans-oise', 'La Trans’Oise', 'Trans’Oise', 'velo'],
+    ['gr20', 'GR 20 (Corse)', 'GR 20', 'pied'], ['gr34', 'GR 34 (sentier des douaniers)', 'GR 34', 'pied'], ['gr70', 'GR 70 (chemin de Stevenson)', 'GR 70 Stevenson', 'pied'],
+    ['gr65', 'GR 65 (Compostelle, voie du Puy)', 'GR 65', 'pied'], ['gr10', 'GR 10 (traversée des Pyrénées)', 'GR 10', 'pied'], ['gr5', 'GR 5 (Vosges, Jura, Alpes)', 'GR 5', 'pied'],
+    ['tmb', 'Tour du Mont-Blanc', 'Tour du Mont-Blanc', 'pied'], ['gr21', 'GR 21 (littoral de Normandie)', 'GR 21', 'pied'], ['gr1', 'GR 1 (tour de l’Île-de-France)', 'GR 1', 'pied'],
+  ];
+  let S = { extra: [], items: {} };
+  try { S = Object.assign(S, JSON.parse(localStorage.getItem(K) || '{}')); } catch {}
+  const list = () => BASE.concat(S.extra).map(([key, nom, q, kind]) => ({ key, nom, q, kind, ...(S.items[key] || {}) }));
+  const put = (key, o) => { S.items[key] = Object.assign(S.items[key] || {}, o); try { localStorage.setItem(K, JSON.stringify(S)); } catch { /* trop lourd : on garde en mémoire */ } };
+  const host = (kind) => `https://${kind === 'pied' ? 'hiking' : 'cycling'}.waymarkedtrails.org/api/v1`;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function getJson(url, ms = 60000) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
+  }
+  const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+  // Recherche par nom : Waymarked Trails, sinon OpenStreetMap (Overpass)
+  async function search(it) {
+    let res = [];
+    try {
+      const j = await getJson(`${host(it.kind)}/list/search?query=${encodeURIComponent(it.q)}&limit=12`, 20000);
+      res = (Array.isArray(j) ? j : j.results || []).filter((r) => r && r.id && (r.type || 'relation') === 'relation').map((r) => ({ id: r.id, name: r.name || r.intnames?.fr || '', ref: r.ref || '' }));
+    } catch {}
+    if (!res.length) {
+      const words = norm(it.q).split(' ').filter((w) => w.length > 2).join('.*');
+      const q = `[out:json][timeout:25];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"~"${it.kind === 'pied' ? '^(hiking|foot)$' : '^(bicycle|mtb)$'}"]["name"~"${words}",i](area.fr);out tags 12;`;
+      for (const o of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+        try { const j = await getJson(`${o}?data=${encodeURIComponent(q)}`, 30000); res = (j.elements || []).map((e) => ({ id: e.id, name: e.tags?.name || '', ref: e.tags?.ref || '' })); if (res.length) break; } catch {}
+      }
+    }
+    // Le meilleur d'abord : nom le plus proche de ce qu'on cherche
+    const want = norm(it.q);
+    const score = (r) => { const n = norm(r.name + ' ' + r.ref); return (n.includes(want) ? 100 : 0) + want.split(' ').filter((w) => n.includes(w)).length * 10 - Math.abs(n.length - want.length) / 10; };
+    return res.sort((a, b) => score(b) - score(a));
+  }
+
+  // Tracé d'un itinéraire : fiche Waymarked Trails (coordonnées Mercator), tronçons recollés puis allégés
+  const R = 6378137, ll = (c) => [(Math.atan(Math.sinh(c[1] / R)) * 180) / Math.PI, ((c[0] / R) * 180) / Math.PI];
+  const dist = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos((a[0] * Math.PI) / 180));
+  function simplify(pts, tol) { // Douglas-Peucker, tolérance en mètres
+    if (pts.length < 3) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const k = Math.cos((pts[0][0] * Math.PI) / 180), X = (p) => p[1] * 111320 * k, Y = (p) => p[0] * 111320;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop(); let far = -1, dm = tol;
+      const ax = X(pts[a]), ay = Y(pts[a]), dx = X(pts[b]) - ax, dy = Y(pts[b]) - ay, L = Math.hypot(dx, dy) || 1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((X(pts[i]) - ax) * dy - (Y(pts[i]) - ay) * dx) / L; if (d > dm) (dm = d), (far = i); }
+      if (far > 0) (keep[far] = 1), stack.push([a, far], [far, b]);
+    }
+    return pts.filter((_, i) => keep[i]);
+  }
+  function join(ways) { // recolle les tronçons qui se suivent (bouts à moins de 400 m)
+    const lines = [];
+    ways.forEach((w) => {
+      const last = lines[lines.length - 1];
+      if (last && dist(last[last.length - 1], w[0]) < 400) last.push(...w.slice(1));
+      else if (last && dist(last[last.length - 1], w[w.length - 1]) < 400) last.push(...w.slice(0, -1).reverse());
+      else lines.push(w.slice());
+    });
+    return lines;
+  }
+  async function trace(it, id) {
+    const j = await getJson(`${host(it.kind)}/details/relation/${id}`);
+    const ways = [];
+    const walk = (n) => {
+      if (!n) return;
+      if (n.geometry?.coordinates) ways.push(n.geometry.coordinates.map(ll));
+      else if (n.route_type === 'split') (n.forward || []).forEach(walk);
+      else (n.main || n.ways || []).forEach(walk);
+    };
+    walk(j.route);
+    if (!ways.length) throw new Error('tracé vide');
+    let lines = join(ways.filter((w) => w.length > 1)).map((l) => simplify(l, 120).map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]));
+    const len = (l) => l.reduce((s, p, i) => (i ? s + dist(l[i - 1], p) : 0), 0);
+    const total = lines.reduce((s, l) => s + len(l), 0);
+    if (lines.length > 6) lines = lines.filter((l) => len(l) > 1500); // miettes
+    const t = j.tags || {};
+    return { id, name: j.name || t.name || '', ref: j.ref || t.ref || '', km: Math.round((j.route?.length || total) / 1000), from: t.from || '', to: t.to || '', site: [t.website, t['contact:website'], t.url].find((u) => /^https?:\/\//.test(u || '')) || '', lines };
+  }
+
+  async function run(it, forceId) {
+    put(it.key, { st: 'run', err: '' }); render();
+    try {
+      let id = forceId || it.pick;
+      if (!id) {
+        const cands = await search(it);
+        put(it.key, { cands });
+        if (!cands.length) throw new Error('introuvable : indiquez son numéro');
+        id = cands[0].id;
+      }
+      const tr = await trace(it, id);
+      put(it.key, { st: 'ok', pick: id, tr });
+    } catch (e) { put(it.key, { st: 'ko', err: e?.name === 'AbortError' ? 'trop long, réessayez' : e?.message || 'erreur' }); }
+    render();
+  }
+
+  // ---------- Affichage ----------
+  const COLORS = ['#0b7a55', '#1d4ed8', '#b45309', '#9d174d', '#7c3aed', '#0e7490', '#be123c', '#4d7c0f'];
+  function draw() {
+    const cv = $('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H);
+    const lon0 = -5.6, lon1 = 9.9, lat0 = 41.2, lat1 = 51.4, k = Math.cos((46.5 * Math.PI) / 180);
+    const sx = W / ((lon1 - lon0) * k), sy = H / (lat1 - lat0), s = Math.min(sx, sy);
+    const P = (p) => [(p[1] - lon0) * k * s, (lat1 - p[0]) * s];
+    g.lineJoin = g.lineCap = 'round'; g.font = '700 20px system-ui';
+    list().forEach((it, n) => {
+      if (!it.tr) return;
+      g.strokeStyle = g.fillStyle = COLORS[n % COLORS.length]; g.lineWidth = it.kind === 'pied' ? 2.5 : 4; g.setLineDash(it.kind === 'pied' ? [8, 6] : []);
+      it.tr.lines.forEach((l) => { g.beginPath(); l.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+      const big = it.tr.lines.reduce((a, b) => (b.length > a.length ? b : a)), [x, y] = P(big[big.length >> 1]);
+      g.setLineDash([]); g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeText(it.nom.replace(/ \(.*/, ''), x + 8, y); g.fillText(it.nom.replace(/ \(.*/, ''), x + 8, y);
+    });
+  }
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function render() {
+    const L = list(), ok = L.filter((i) => i.st === 'ok').length;
+    ['velo', 'pied'].forEach((kind) => {
+      $('l-' + kind).innerHTML = L.filter((i) => i.kind === kind).map((it) => `<div class="row ${it.st || ''}" data-k="${it.key}"><span class="dot"></span><div><b>${esc(it.nom)}</b>
+        <small>${it.st === 'ok' ? `${esc(it.tr.name)} · ${it.tr.km} km · ${it.tr.lines.reduce((s, l) => s + l.length, 0)} points` : it.st === 'run' ? 'Téléchargement…' : it.st === 'ko' ? esc(it.err) : 'à récupérer'}</small>
+        ${it.cands?.length > 1 ? `<select data-pick>${it.cands.map((c) => `<option value="${c.id}" ${c.id === it.pick ? 'selected' : ''}>${esc(c.name || '?')}${c.ref ? ' (' + esc(c.ref) + ')' : ''}</option>`).join('')}</select>` : ''}
+        <input data-id inputmode="numeric" placeholder="n°" value="${it.pick || ''}" aria-label="Numéro de l’itinéraire"></div>
+        <button class="mini" data-go>${it.st === 'ok' ? 'Refaire' : 'Chercher'}</button></div>`).join('');
+    });
+    $('state').textContent = `${ok} sur ${L.length} récupérés`;
+    $('b-save').disabled = !ok;
+    draw();
+  }
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('.row'); if (!row || !e.target.closest('[data-go]')) return;
+    const it = list().find((i) => i.key === row.dataset.k), id = +row.querySelector('[data-id]').value || 0;
+    run(it, id && id !== it.pick ? id : 0);
+  });
+  document.addEventListener('change', (e) => {
+    const row = e.target.closest('.row'); if (!row || !e.target.matches('[data-pick]')) return;
+    run(list().find((i) => i.key === row.dataset.k), +e.target.value);
+  });
+  $('b-all').addEventListener('click', async () => {
+    $('b-all').disabled = true;
+    for (const it of list()) { if (it.st === 'ok') continue; await run(it); await wait(1500); }
+    $('b-all').disabled = false;
+  });
+  $('b-add').addEventListener('click', () => {
+    const nom = $('a-nom').value.trim(); if (!nom) return;
+    const key = norm(nom).replace(/ /g, '-').slice(0, 40);
+    if (list().some((i) => i.key === key)) return;
+    S.extra.push([key, nom, nom.replace(/^(la|le|les|l’|l')\s*/i, ''), $('a-kind').value]); put(key, {}); $('a-nom').value = ''; render();
+  });
+  $('b-save').addEventListener('click', () => {
+    const routes = {};
+    list().forEach((it) => { if (it.tr) routes[it.key] = { nom: it.nom, mode: it.kind, osm: it.tr.id, nomOsm: it.tr.name, ref: it.tr.ref, km: it.tr.km, de: it.tr.from, a: it.tr.to, site: it.tr.site, lignes: it.tr.lines }; });
+    const blob = new Blob([JSON.stringify({ v: 1, date: new Date().toISOString().slice(0, 10), source: '© contributeurs OpenStreetMap (ODbL), via Waymarked Trails', routes })], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bibliotheque-traces.json'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  // Une récupération interrompue (page fermée) repart de « à récupérer »
+  Object.values(S.items).forEach((i) => i.st === 'run' && (i.st = ''));
+  render();
+  window.__collecte = { list, run };
+})();
+</script>
+</body>
+</html>
