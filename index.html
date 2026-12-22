@@ -1739,7 +1739,7 @@
             <details class="hp"><summary>Parcours préparés</summary><p>Un lien du type <b>…/?parcours=chantilly</b> ouvre un circuit tout prêt : présentation, étapes avec photo et commentaire, guidage. « Visite virtuelle » le fait défiler sans bouger de chez soi.</p></details>
             <details class="hp"><summary>À pied</summary><p>L’interrupteur en haut, à côté de la recherche : vélo ou randonneur. À pied : sentiers et relief sur la carte, GR et PR balisés (touchez-en un pour le suivre), durées à la marche, alerte (voix et vibration) si vous quittez le chemin, heure du coucher du soleil. Au départ d’une rando, la voiture est notée (Rentrer → Ma voiture) et l’appli propose de prévenir un proche ; à l’arrivée, de dire que tout va bien. Option « Poussette ou fauteuil » dans la page Itinéraire. Les sorties à pied sont comptées à part.</p></details>
             <details class="hp"><summary>Bibliothèque</summary><p>Menu → Bibliothèque : les grands itinéraires de France (ViaRhôna, Loire à Vélo… et, à pied, les GR). « Voir la carte de France » les affiche tous ; touchez un tracé ou une ligne de la liste pour sa fiche, son site et « Suivre ».</p></details>
-            <details class="hp"><summary>Économie de batterie</summary><p>Pendant le guidage : ⋯ puis « Économie ». L’écran devient noir, la carte s’arrête et la voix continue de guider. Touchez l’écran puis « Rallumer l’écran » pour revenir.</p></details>
+            <details class="hp"><summary>Économie de batterie</summary><p>Pendant le guidage : ⋯ puis « Économie ». L’écran devient noir, la carte s’arrête et la voix continue de guider. Touchez l’écran puis « Rallumer l’écran » pour revenir. Dans l’appli iPhone, le téléphone peut être verrouillé ; dans un navigateur, gardez la page ouverte, écran allumé.</p></details>
             <details class="hp"><summary>Rouler ensemble</summary><p>Affichage → <b>Rouler ensemble</b> : envoyez le lien à vos amis. En l’ouvrant, ils vous voient ; s’ils touchent « Partager ma position aussi », chacun voit l’autre. Ça s’arrête seul après 4 h, ou avec « Arrêter ».</p></details>
             <details class="hp"><summary>Mon vélo</summary><p>À l’arrivée d’un guidage, l’appli note où vous avez garé votre vélo (et vous signale les parkings vélo proches). Pour le retrouver : <b>Rentrer → Mon vélo</b>.</p></details>
             <details class="hp"><summary>Suivre une véloroute</summary><p>Touchez un trait violet sur la carte : la fiche de la véloroute s’ouvre, puis <b>Suivre</b> et <b>Démarrer</b>. Une très longue véloroute se suit depuis le point touché, dans le sens de votre choix.</p></details>
@@ -4574,18 +4574,44 @@
     // -------------------------------------------------------------------------
     // kind 'info' : annonce secondaire (eau, lieu à voir…) — tue en voix discrète
     const voiceQuiet = () => localStorage.getItem('abicyclette.voiceMode') === 'quiet';
-    function speakFrench(text, kind, lang) {
-      if (!AppState.voiceEnabled || !('speechSynthesis' in window)) return;
-      if (kind === 'info' && voiceQuiet()) return;
+    // Appli iPhone : la voix du téléphone lui-même (plugin natif), la seule qui parle encore écran verrouillé —
+    // la voix du navigateur est coupée dès que l'appli passe à l'arrière-plan. Ailleurs : la voix du navigateur.
+    let nativeVoice = null; // null : pas encore essayée · true : elle marche · false : absente
+    const nativeVoiceReady = () => {
+      const C = window.Capacitor;
+      if (nativeVoice === false || !IS_NATIVE || !C?.nativePromise) return false;
+      const there = typeof C.isPluginAvailable === 'function' ? C.isPluginAvailable('TextToSpeech') : (C.PluginHeaders || []).some((h) => h.name === 'TextToSpeech');
+      if (!there) nativeVoice = false;
+      return there;
+    };
+    function speakWeb(text, lang) {
+      if (!('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = lang || 'fr-FR';
+        utterance.lang = lang;
         utterance.rate = 1.03;
         window.speechSynthesis.speak(utterance);
       } catch (e) {
         console.warn('Synthèse vocale indisponible:', e);
       }
+    }
+    function speakFrench(text, kind, lang) {
+      if (!AppState.voiceEnabled) return;
+      if (kind === 'info' && voiceQuiet()) return;
+      const l = lang || 'fr-FR';
+      if (!nativeVoiceReady()) return speakWeb(text, l);
+      // queueStrategy 0 : la nouvelle annonce coupe la précédente, comme dans le navigateur
+      window.Capacitor.nativePromise('TextToSpeech', 'speak', { text, lang: l, rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback', queueStrategy: 0 })
+        .then(() => (nativeVoice = true))
+        .catch(() => {
+          if (nativeVoice !== true) nativeVoice = false;
+          speakWeb(text, l);
+        });
+    }
+    function hushVoice() {
+      if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch {}
+      if (nativeVoice) window.Capacitor?.nativePromise?.('TextToSpeech', 'stop', {}).catch(() => {});
     }
 
     // Appli iPhone (Capacitor) : les liens partagés pointent vers la version web
@@ -4732,7 +4758,7 @@
         this.voiceWas = AppState.voiceEnabled;
         AppState.voiceEnabled = true; // sans écran, c'est la voix qui guide
         document.getElementById('hud-side').classList.remove('more-open');
-        document.getElementById('eco-hint').textContent = IS_NATIVE ? 'L’écran peut s’éteindre : la voix continue. Touchez pour rallumer.' : 'Gardez cette page ouverte : la voix continue. Touchez pour rallumer.';
+        document.getElementById('eco-hint').textContent = IS_NATIVE ? 'Vous pouvez verrouiller le téléphone : la voix continue. Touchez pour rallumer.' : 'Gardez cette page ouverte : la voix continue. Touchez pour rallumer.';
         this.el().classList.remove('hidden');
         this.sync();
         this.timer = setInterval(() => this.sync(), 2000);
@@ -4879,7 +4905,7 @@
         geoClear(AppState.watchId);
         AppState.watchId = null;
       }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      hushVoice();
       const doneRide = Rides.isAuto() ? Rides.stop() : null;
       if (!Rides.isRecording()) releaseWakeLock();
       Live.stop();
@@ -5031,7 +5057,7 @@
         AppState.pausedAt = Date.now();
         b.textContent = '▶ Repartir';
         b.classList.replace('bg-amber-500', 'bg-emerald-600');
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        hushVoice();
         showToast('Pause : le guidage et l’enregistrement attendent.', 'info', 3000);
       } else {
         AppState.paused = false;
@@ -5159,13 +5185,13 @@
         return;
       }
 
-      // Annonces vocales, calées sur la vitesse : ~20 s avant puis ~5 s avant la manœuvre
+      // Annonces vocales, calées sur la vitesse : ~22 s avant puis ~6 s avant la manœuvre (plus on roule vite, plus tôt on prévient)
       const v = Mode.walk ? Math.max(1, speedMs || 1.2) : Math.max(3, speedMs || 4.5);
       const tt = nextStep.turnType || 'straight';
       const isTurn = /left|right/.test(tt) && !/slight/.test(tt);
       if (voiceQuiet() || Mode.walk) {
         // Discrète (et toujours à pied) : une seule phrase courte par virage, rien pour « tout droit »
-        const at = Math.min(150, Math.max(40, v * 10));
+        const at = Math.min(200, Math.max(40, v * 12));
         if (isTurn && stepDist <= at && AppState.lastSpokenStepIndex !== idx) {
           AppState.lastSpokenStepIndex = idx;
           AppState.lastSpokenThreshold = 'quiet';
@@ -5174,8 +5200,8 @@
           speakFrench(stepDist > 60 ? `${txt} dans ${Math.round(stepDist / 10) * 10} mètres.` : `${txt}.`);
         }
       } else {
-        const early = Math.min(300, Math.max(90, v * 22));
-        const now = Math.min(45, Math.max(15, v * 5));
+        const early = Math.min(400, Math.max(90, v * 22));
+        const now = Math.min(80, Math.max(15, v * 6));
         if (stepDist <= now && (AppState.lastSpokenStepIndex !== idx || AppState.lastSpokenThreshold !== 'now')) {
           AppState.lastSpokenStepIndex = idx;
           AppState.lastSpokenThreshold = 'now';
@@ -5966,7 +5992,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '91 · 22 décembre 2026';
+    const APP_VERSION = '92 · 22 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', biblio: 'Bibliothèque', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -10159,7 +10185,7 @@ ${trkpts}
         clearTimeout(closeTimer);
         shown = -1;
         el('pc-stop').classList.add('hidden');
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        hushVoice();
       }
       const say = (e) => speakFrench(`${tx(e, 'nom')}. ${tx(e, 'texte')} ${tx(e, 'remarque')}`, undefined, voiceLang());
       // Pendant le guidage : on arrive à une étape, sa fiche s'ouvre (et se lit, comme un audioguide)
