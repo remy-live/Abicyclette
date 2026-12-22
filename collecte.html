@@ -52,7 +52,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const K = 'abicyclette.collecte.v2';
+  const K = 'abicyclette.collecte.v3';
   // [clé, nom affiché, texte cherché, vélo/pied, longueur officielle approximative en km]
   const BASE = [
     ['viarhona', 'ViaRhôna (EuroVelo 17)', 'ViaRhôna', 'velo', 815], ['velo-francette', 'La Vélo Francette', 'Vélo Francette', 'velo', 630],
@@ -61,10 +61,10 @@
     ['velomaritime', 'La Vélomaritime (EuroVelo 4)', 'Vélomaritime', 'velo', 1500], ['veloscenie', 'La Véloscénie (Paris – Mont-Saint-Michel)', 'Véloscénie', 'velo', 450],
     ['avenue-verte', 'L’Avenue Verte London – Paris', 'Avenue Verte London Paris', 'velo'], ['seine-a-velo', 'La Seine à Vélo', 'Seine à Vélo', 'velo', 420],
     ['flow-velo', 'La Flow Vélo', 'Flow Vélo', 'velo', 290], ['voie-bleue', 'La Voie Bleue (Moselle – Saône)', 'Voie Bleue', 'velo', 700],
-    ['meuse-a-velo', 'La Meuse à vélo (EuroVelo 19)', 'Meuse à vélo', 'velo'], ['rhin', 'La Véloroute du Rhin (EuroVelo 15)', 'Véloroute Rhin', 'velo'],
-    ['mediterranee', 'La Méditerranée à vélo (EuroVelo 8)', 'Méditerranée à vélo', 'velo', 850], ['eurovelo-6', 'EuroVelo 6 (Atlantique – Bâle)', 'EuroVelo 6', 'velo'],
+    ['meuse-a-velo', 'La Meuse à vélo (EuroVelo 19)', 'Meuse à vélo', 'velo'], ['rhin', 'La Véloroute du Rhin (EuroVelo 15)', 'Véloroute Rhin', 'velo', 200],
+    ['mediterranee', 'La Méditerranée à vélo (EuroVelo 8)', 'Méditerranée à vélo', 'velo', 850], ['eurovelo-6', 'EuroVelo 6 (Atlantique – Bâle)', 'EuroVelo 6', 'velo', 1300],
     ['eurovelo-5', 'EuroVelo 5 (Via Romea Francigena)', 'EuroVelo 5', 'velo'], ['via-allier', 'La Via Allier', 'Via Allier', 'velo', 430],
-    ['tour-bourgogne', 'Le Tour de Bourgogne à vélo', 'Tour de Bourgogne à vélo', 'velo'], ['tour-de-manche', 'Le Tour de Manche', 'Tour de Manche', 'velo', 1200],
+    ['tour-bourgogne', 'Le Tour de Bourgogne à vélo', 'Tour de Bourgogne à vélo', 'velo'], ['tour-de-manche', 'Le Tour de Manche', 'Tour de Manche', 'velo', 700],
     ['velobuissonniere', 'La Vélobuissonnière', 'Vélobuissonnière', 'velo', 250], ['vallee-du-lot', 'La Vallée du Lot à vélo', 'Vallée du Lot', 'velo'],
     ['somme', 'La Véloroute Vallée de Somme', 'Vallée de Somme', 'velo'], ['dolce-via', 'La Dolce Via (Ardèche)', 'Dolce Via', 'velo', 90],
     ['gtmc', 'La Grande Traversée du Massif Central (VTT)', 'Grande Traversée du Massif Central', 'velo', 1380], ['trans-oise', 'La Trans’Oise', 'Trans’Oise', 'velo', 240],
@@ -75,7 +75,7 @@
   const dbGet = async () => { const db = await DB; if (!db) return null; return new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get(K); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); };
   let saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(async () => { const db = await DB; if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(S, K); } catch {} }, 800); };
-  const list = () => BASE.concat(S.extra).map(([key, nom, q, kind, km, bulk]) => ({ key, nom, q, kind, km: km || 0, bulk: bulk === 1 ? 'gr' : bulk || '', ...(S.items[key] || {}) }));
+  const list = () => BASE.concat(S.extra).map(([key, nom, q, kind, km, bulk]) => ({ key, nom, q, kind, km: km || 0, bulk: bulk === 1 ? 'gr' : bulk || '', clip: kind === 'velo', ...(S.items[key] || {}) }));
   const put = (key, o) => { S.items[key] = Object.assign(S.items[key] || {}, o); save(); };
   const host = (kind) => `https://${kind === 'pied' ? 'hiking' : 'cycling'}.waymarkedtrails.org/api/v1`;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -187,42 +187,131 @@
     const ways = (j.elements || []).filter((e) => e.type === 'way' && e.geometry?.length > 1).map((e) => e.geometry.map((g) => [g.lat, g.lon]));
     return chain(ways);
   }
+  // La France, à grands traits (métropole et Corse) : pour ne garder que la partie française d'un itinéraire
+  const FR = [[2.54,51.1],[3.15,50.79],[3.28,50.6],[3.6,50.49],[4.1,50.31],[4.15,49.98],[4.83,50.16],[4.87,49.8],[5.2,49.69],[5.47,49.5],[5.82,49.55],[6.37,49.46],[6.75,49.17],[7.05,49.12],[7.95,49.05],[8.23,48.97],[8.1,48.8],[7.8,48.5],[7.58,48.1],[7.59,47.59],[7.1,47.49],[6.85,47.17],[6.45,46.78],[6.1,46.42],[5.96,46.13],[6.3,46.25],[6.8,46.39],[6.86,46.12],[7.04,45.92],[6.88,45.68],[7.1,45.47],[7.12,45.25],[6.63,45.1],[6.72,44.93],[7.0,44.69],[6.9,44.36],[7.4,44.12],[7.7,44.07],[7.53,43.78],[7.6,43.2],[6.0,42.6],[3.6,42.2],[3.18,42.43],[2.0,42.35],[1.72,42.5],[1.44,42.6],[0.7,42.69],[0.0,42.69],[-0.75,42.95],[-1.3,43.05],[-1.44,43.27],[-1.79,43.37],[-2.2,43.6],[-2.5,46.0],[-5.5,47.8],[-5.5,48.8],[-3.0,49.3],[-2.0,49.9],[-1.0,50.0],[1.0,50.6],[1.5,51.1]];
+  function inFrance(p) {
+    const y = p[0], x = p[1];
+    if (x > 8.5 && x < 9.6 && y > 41.3 && y < 43.05) return true; // Corse
+    let inside = false;
+    for (let i = 0, j = FR.length - 1; i < FR.length; j = i++) {
+      const xi = FR[i][0], yi = FR[i][1], xj = FR[j][0], yj = FR[j][1];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  const runs = (line, keep) => { // découpe une ligne en suites de points à garder
+    const out = []; let cur = [];
+    line.forEach((p) => { if (keep(p)) cur.push(p); else { if (cur.length > 1) out.push(cur); cur = []; } });
+    if (cur.length > 1) out.push(cur);
+    return out;
+  };
+  const kmOf = (lines) => lines.reduce((s, l) => s + len(l), 0) / 1000;
+
   async function trace(it, ids) {
     const tol = it.bulk ? 200 : 120;
     let lines = [], meta = null;
     const owner = []; // pour un itinéraire en plusieurs relations : à laquelle appartient chaque morceau
+    const seen = new Set(), cell = (p) => `${Math.round(p[0] / 0.004)},${Math.round(p[1] / 0.006)}`; // cases d'environ 450 m
     for (const id of ids) {
       let got = { lines: [] };
       try { got = await traceWmt(it, id); meta = meta || got; } catch {}
       // Trop court par rapport à la longueur connue (ou rien) : on essaie OpenStreetMap et on garde le plus complet
-      const km1 = got.lines.reduce((s, l) => s + len(l), 0) / 1000;
+      const km1 = kmOf(got.lines);
       if (!got.lines.length || (ids.length === 1 && it.km && km1 < it.km * 0.75)) {
-        try { const alt = await traceOsm(id); if (alt.reduce((s, l) => s + len(l), 0) / 1000 > km1) got.lines = alt; } catch {}
+        try { const alt = await traceOsm(id); if (kmOf(alt) > km1) got.lines = alt; } catch {}
       }
-      const part = tidy(got.lines, tol);
+      let part = tidy(got.lines, tol);
+      // Plusieurs relations pour un même itinéraire : on ne redessine pas ce qu'une précédente a déjà tracé
+      if (ids.length > 1) {
+        const mine = new Set();
+        part = part.flatMap((l) => runs(l, (p) => !seen.has(cell(p)) || mine.has(cell(p)))).filter((l) => len(l) > 800);
+        part.forEach((l) => l.forEach((p) => mine.add(cell(p))));
+        mine.forEach((c) => seen.add(c));
+      }
       part.forEach(() => owner.push(id));
       lines = lines.concat(part);
       if (ids.length > 1) await wait(700);
     }
     if (!lines.length) throw new Error('tracé vide');
-    const km = Math.round(lines.reduce((s, l) => s + len(l), 0) / 1000);
-    return { id: ids[0], ids, owner: ids.length > 1 ? owner : undefined, name: meta?.name || '', ref: meta?.ref || '', km, from: meta?.from || '', to: meta?.to || '', site: meta?.site || '', lines };
+    const all = lines.reduce((n, l) => n + l.length, 0), inside = lines.reduce((n, l) => n + l.filter(inFrance).length, 0);
+    // Itinéraire qui déborde à l'étranger : on ne garde que la France (sauf le Tour du Mont-Blanc et consorts)
+    if (it.clip && inside < all) {
+      const kept = [], own = [];
+      lines.forEach((l, i) => runs(l, inFrance).forEach((r) => { kept.push(r); own.push(owner[i]); }));
+      lines = kept; owner.length = 0; own.forEach((o) => owner.push(o));
+      if (!lines.length) throw new Error('rien en France');
+    }
+    return { id: ids[0], ids, owner: ids.length > 1 ? owner : undefined, name: meta?.name || '', ref: meta?.ref || '', km: Math.round(kmOf(lines)), fr: all ? inside / all : 1, from: meta?.from || '', to: meta?.to || '', site: meta?.site || '', lines };
+  }
+
+  // ---------- Catalogue : tous les itinéraires balisés de France (nom, niveau, étapes), chargé une fois ----------
+  const CAT = {}, CATFAIL = {};
+  function catalogue(kind, retry) {
+    if (CAT[kind]) return CAT[kind];
+    // Serveur occupé il y a peu : on ne refait pas attendre chaque itinéraire, la recherche par nom prend le relais
+    if (!retry && Date.now() - (CATFAIL[kind] || 0) < 10 * 60000) return Promise.reject(new Error('catalogue indisponible'));
+    const rt = kind === 'pied' ? '^(hiking|foot)$' : '^(bicycle|mtb)$', net = kind === 'pied' ? '^(iwn|nwn)$"]["ref"~"^GR' : '^(icn|ncn|rcn)$';
+    $('state').textContent = 'Chargement du catalogue des itinéraires (une à deux minutes)…';
+    CAT[kind] = overpass(`[out:json][timeout:175];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"~"${rt}"]["network"~"${net}"](area.fr)->.a;rel(br.a)["route"~"${rt}"]->.p;rel(br.p)["route"~"${rt}"]->.q;(.a;.p;.q;);out body;`, 185000)
+      .then((j) => {
+        const rels = (j.elements || []).filter((e) => e.type === 'relation' && e.tags);
+        const byId = new Map(rels.map((e) => [e.id, e]));
+        rels.forEach((e) => { e.kids = (e.members || []).filter((m) => m.type === 'relation' && byId.has(m.ref)).map((m) => m.ref); e.n = norm(`${e.tags.name || ''} ${e.tags.ref || ''}`); delete e.members; });
+        return { rels, byId };
+      })
+      .catch((e) => { delete CAT[kind]; CATFAIL[kind] = Date.now(); throw e; });
+    return CAT[kind];
+  }
+  // Dans un groupe de relations, celles qui ne sont l'étape d'aucune autre du groupe, les plus fournies d'abord
+  function tops(group) {
+    const ids = new Set(group.map((e) => e.id)), child = new Set();
+    group.forEach((e) => e.kids.forEach((k) => ids.has(k) && child.add(k)));
+    return group.filter((e) => !child.has(e.id)).sort((a, b) => b.kids.length - a.kids.length);
+  }
+  const NOISE = /\b(variante?|liaison|antenne|acces|connexion|verbindung|alternative|provisoire|deviation|bis|raccourci|boucle locale)\b/;
+  // Un grand itinéraire par son nom : toutes les relations qui le portent (l'itinéraire entier s'il existe, sinon ses tronçons)
+  async function findIds(it) {
+    try {
+      const { rels } = await catalogue(it.kind);
+      const words = norm(it.q).split(' ').filter((w) => w.length > 1);
+      let group = rels.filter((e) => words.every((w) => e.n.includes(w)));
+      const clean = group.filter((e) => !NOISE.test(e.n));
+      if (clean.length) group = clean;
+      const t = tops(group).slice(0, 12);
+      if (t.length) return { ids: t.map((e) => e.id), cands: t.map((e) => ({ id: e.id, name: e.tags.name || '', ref: e.tags.ref || '' })) };
+    } catch {}
+    // Catalogue indisponible ou itinéraire absent : recherche par nom, et l'on garde le candidat dont la longueur colle le mieux
+    const cands = await search(it);
+    if (!cands.length) throw new Error('introuvable : indiquez son numéro');
+    let best = null;
+    for (const c of cands.slice(0, 5)) {
+      try {
+        const tr = await trace(it, [c.id]);
+        const score = it.km ? -Math.abs(tr.km - it.km) : tr.km;
+        if (!best || score > best.score) best = { score, id: c.id };
+      } catch {}
+      await wait(500);
+    }
+    if (!best) throw new Error('tracé vide');
+    return { ids: [best.id], cands };
   }
 
   async function run(it, forceId) {
     put(it.key, { st: 'run', err: '' }); render();
     try {
-      let ids = forceId ? [forceId] : it.picks?.length ? it.picks : it.pick ? [it.pick] : null;
+      let ids = forceId ? [forceId] : it.picks?.length ? it.picks : null;
       if (!ids) {
-        const cands = await search(it);
-        put(it.key, { cands });
-        if (!cands.length) throw new Error('introuvable : indiquez son numéro');
-        ids = [cands[0].id];
+        const f = await findIds(it);
+        put(it.key, { cands: f.cands });
+        ids = f.ids;
       }
       const tr = await trace(it, ids);
+      // Un GR d'un pays voisin qui ne fait que passer la frontière : pas dans la bibliothèque
+      if (it.bulk && tr.fr < 0.5) throw new Error('surtout hors de France : laissé de côté');
+      if (it.bulk && tr.km < 3) throw new Error('tracé presque vide dans OpenStreetMap : laissé de côté');
       // Contrôle : bien plus court (ou plus long) que la longueur officielle ?
-      const warn = !it.km ? '' : tr.km < it.km * 0.75 ? `incomplet ? ${tr.km} km tracés sur environ ${it.km}` : tr.km > it.km * 1.7 ? `trop long ? ${tr.km} km pour environ ${it.km} (variantes, autre pays, ou mauvais itinéraire)` : '';
-      put(it.key, { st: 'ok', pick: ids[0], picks: forceId ? undefined : it.picks, tr, warn });
+      const warn = !it.km ? '' : tr.km < it.km * 0.75 ? `incomplet ? ${tr.km} km tracés sur environ ${it.km}` : tr.km > it.km * 1.7 ? `trop long ? ${tr.km} km pour environ ${it.km} (variantes ou mauvais itinéraire)` : '';
+      put(it.key, { st: 'ok', pick: ids[0], picks: forceId ? [forceId] : it.picks, tr, warn });
     } catch (e) { put(it.key, { st: 'ko', err: e?.name === 'AbortError' ? 'trop long, réessayez' : e?.message || 'erreur' }); }
     render();
   }
@@ -274,28 +363,23 @@
     for (const it of list()) { if (it.st === 'ok') continue; await run(it); await wait(1200); }
     $('b-all').disabled = false;
   });
-  // Tous les GR : la liste vient d'OpenStreetMap (itinéraires pédestres nationaux dont la référence commence par « GR »)
+  // Tous les GR : dans le catalogue, les itinéraires pédestres dont la référence commence par « GR », regroupés par référence
   $('b-gr').addEventListener('click', async () => {
     $('b-gr').disabled = true; $('gr-state').textContent = 'Recherche de la liste (une à deux minutes)…';
     try {
-      const j = await overpass('[out:json][timeout:170];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"~"^(hiking|foot)$"]["network"="nwn"]["ref"~"^GR ?[0-9]"](area.fr);out body;', 180000);
-      const rels = (j.elements || []).filter((e) => e.type === 'relation' && e.tags?.ref);
-      const refOf = (e) => e.tags.ref.replace(/\s+/g, ' ').replace(/^GR ?/, 'GR ').replace(/®/g, '').trim();
-      const byId = new Map(rels.map((e) => [e.id, e]));
-      // Un GR découpé en étapes : on garde le sommet (celui qui n'est l'étape d'aucun autre de même référence)
-      const child = new Set();
-      rels.forEach((e) => (e.members || []).forEach((m) => m.type === 'relation' && byId.has(m.ref) && refOf(byId.get(m.ref)) === refOf(e) && child.add(m.ref)));
+      const { rels } = await catalogue('pied', true);
+      const refOf = (e) => (e.tags.ref || '').replace(/®/g, '').replace(/\s+/g, ' ').replace(/^GR ?/, 'GR ').trim();
       const groups = new Map();
-      rels.forEach((e) => { if (child.has(e.id)) return; const r = refOf(e); (groups.get(r) || groups.set(r, []).get(r)).push(e); });
+      rels.filter((e) => /^GR ?[0-9]/.test(e.tags.ref || '') && !/^GR ?P/i.test(e.tags.ref)).forEach((e) => { const r = refOf(e); (groups.get(r) || groups.set(r, []).get(r)).push(e); });
       let n = 0;
       [...groups.entries()].sort((a, b) => parseInt(a[0].slice(3)) - parseInt(b[0].slice(3)) || a[0].localeCompare(b[0])).forEach(([ref, es]) => {
         const key = norm(ref).replace(/ /g, '-');
         if (list().some((i) => i.key === key)) return;
-        const best = es.slice().sort((a, b) => (b.members?.length || 0) - (a.members?.length || 0))[0];
-        const name = (best.tags.name || '').replace(/^GR[®\s]*[0-9A-Z]*\s*[-–:]?\s*/i, '').trim();
+        const t = tops(es), best = t[0];
+        const name = (best.tags.name || '').replace(/^GR[®\s]*[0-9A-Z]*\s*[-–:]?\s*/i, '').replace(/\s*[-–]\s*(sec|part|étape|etape|tronçon|section)\b.*$/i, '').trim();
         const km = parseFloat(String(best.tags.distance || '').replace(',', '.')) || 0;
-        S.extra.push([key, name ? `${ref} · ${name}` : ref, ref, 'pied', es.length === 1 ? Math.round(km) : 0, 'gr']);
-        put(key, { picks: es.slice(0, 25).map((e) => e.id) });
+        S.extra.push([key, name ? `${ref} · ${name}` : ref, ref, 'pied', t.length === 1 ? Math.round(km) : 0, 'gr']);
+        put(key, { picks: t.slice(0, 30).map((e) => e.id) });
         n++;
       });
       $('gr-state').textContent = `${n} GR ajoutés à la liste : cliquez sur « Tout récupérer ».`;
@@ -303,18 +387,15 @@
     } catch (e) { $('gr-state').textContent = 'Liste indisponible pour le moment (serveur occupé) : réessayez dans quelques minutes.'; }
     $('b-gr').disabled = false;
   });
-  // Véloroutes balisées d'OpenStreetMap : niveau national (ncn), régional (rcn), ou local (lcn) autour d'un lieu
-  function addBikes(rels, level) {
-    const byId = new Map(rels.map((e) => [e.id, e]));
-    const child = new Set();
-    rels.forEach((e) => (e.members || []).forEach((m) => m.type === 'relation' && byId.has(m.ref) && child.add(m.ref)));
-    const known = BASE.map((b) => norm(b[2]));
+  // Véloroutes balisées : niveau national, régional (catalogue), ou local autour d'un lieu
+  function addBikes(group, level) {
+    const known = BASE.map((b) => norm(b[2]).split(' ').filter((w) => w.length > 1));
     let n = 0;
-    rels.forEach((e) => {
-      const t = e.tags || {}, name = (t.name || '').trim();
-      if (child.has(e.id) || (!name && !t.ref)) return; // une étape d'un itinéraire déjà pris en entier, ou sans nom
-      const key = 'v-' + e.id, nn = norm(name);
-      if (list().some((i) => i.key === key) || known.some((k) => k && nn.includes(k))) return;
+    tops(group).forEach((e) => {
+      const t = e.tags, name = (t.name || '').trim();
+      if (!name && !t.ref) return;
+      const key = 'v-' + e.id;
+      if (list().some((i) => i.key === key) || known.some((ws) => ws.length && ws.every((w) => e.n.includes(w)))) return; // déjà dans les grands itinéraires
       const lvl = level || (t.network === 'rcn' ? 'regional' : 'national');
       const km = parseFloat(String(t.distance || '').replace(',', '.')) || 0;
       S.extra.push([key, name ? (t.ref && !name.includes(t.ref) ? `${name} (${t.ref})` : name) : `Véloroute ${t.ref}`, name || t.ref, 'velo', Math.round(km), lvl]);
@@ -326,8 +407,9 @@
   $('b-velo').addEventListener('click', async () => {
     $('b-velo').disabled = true; $('velo-state').textContent = 'Recherche de la liste (une à deux minutes)…';
     try {
-      const j = await overpass('[out:json][timeout:170];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"="bicycle"]["network"~"^(ncn|rcn)$"](area.fr);out body;', 180000);
-      const n = addBikes((j.elements || []).filter((e) => e.type === 'relation'));
+      const { rels } = await catalogue('velo', true);
+      // Les itinéraires internationaux entiers (EuroVelo de bout en bout) sont déjà dans les grands itinéraires
+      const n = addBikes(rels.filter((e) => /^(ncn|rcn)$/.test(e.tags.network || '') && e.tags.route === 'bicycle'));
       $('velo-state').textContent = `${n} véloroutes ajoutées à la liste : cliquez sur « Tout récupérer ».`;
       render();
     } catch { $('velo-state').textContent = 'Liste indisponible pour le moment (serveur occupé) : réessayez dans quelques minutes.'; }
@@ -341,7 +423,10 @@
       const c = g.features?.[0]?.geometry?.coordinates;
       if (!c) throw new Error('ville');
       const j = await overpass(`[out:json][timeout:60];relation["route"="bicycle"]["network"="lcn"](around:${$('loc-r').value},${c[1].toFixed(4)},${c[0].toFixed(4)});out body;`, 70000);
-      const n = addBikes((j.elements || []).filter((e) => e.type === 'relation'), 'local');
+      const loc = (j.elements || []).filter((e) => e.type === 'relation' && e.tags);
+      const ids = new Set(loc.map((e) => e.id));
+      loc.forEach((e) => { e.kids = (e.members || []).filter((m) => m.type === 'relation' && ids.has(m.ref)).map((m) => m.ref); e.n = norm(`${e.tags.name || ''} ${e.tags.ref || ''}`); });
+      const n = addBikes(loc, 'local');
       $('loc-state').textContent = `${n} boucles locales ajoutées autour de ${g.features[0].properties.name || q} : cliquez sur « Tout récupérer ».`;
       render();
     } catch (e) { $('loc-state').textContent = e?.message === 'ville' ? 'Ville introuvable.' : 'Liste indisponible pour le moment : réessayez dans quelques minutes.'; }
