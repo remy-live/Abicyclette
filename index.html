@@ -970,6 +970,22 @@
     /* =====================================================================
        PARCOURS (offices de tourisme) : page d'accueil du circuit et fiche d'étape
        ===================================================================== */
+    .tour-card { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; background: #fff; border: 2px solid #e2e8f0; }
+    .tour-card:active { border-color: #059669; }
+    .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tour-top b { font-size: 17px; font-weight: 800; }
+    .tour-top i { font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: #d1fae5; color: #065f46; }
+    .tour-stats { display: flex; gap: 14px; margin: 4px 0 8px; font-size: 15px; font-weight: 700; color: #334155; }
+    .tour-prof { position: relative; height: 50px; margin-bottom: 8px; }
+    .tour-prof svg { width: 100%; height: 100%; display: block; }
+    .tour-prof polygon { fill: #05966922; } .tour-prof polyline { fill: none; stroke: #059669; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .tour-prof span { position: absolute; right: 0; font-size: 10.5px; font-weight: 700; color: #64748b; background: #ffffffcc; padding: 0 3px; }
+    .tour-prof span:nth-of-type(1) { bottom: 0; } .tour-prof span:nth-of-type(2) { top: 0; }
+    .tour-stops { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tour-stops em { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: #f1f5f9; color: #334155; }
+    .tour-stops em.tour-gourmand { background: #fef3c7; color: #92400e; }
+    body.night-mode .tour-card { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+    body.night-mode .tour-stats { color: #cbd5e1; } body.night-mode .tour-stops em { background: #334155; color: #e2e8f0; }
     #eco-screen { position: fixed; inset: 0; z-index: 95; background: #000; color: #9ca3af; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; }
     #eco-screen.hidden { display: none; }
     .eco-in b { display: block; font-size: 56px; font-weight: 800; line-height: 1; color: #d1d5db; }
@@ -1566,11 +1582,16 @@
           <button data-tour="30" class="tour-len seg pp-choice on"><b>2 h</b><span>30 km</span></button>
           <button data-tour="45" class="tour-len seg pp-choice"><b>3 h</b><span>45 km</span></button>
         </div>
-        <label class="dp-row">
-          <span>Pause à mi-parcours<small>boulangerie ou café</small></span>
-          <input id="tour-pause" type="checkbox" class="dp-switch" checked />
-        </label>
-        <button id="btn-make-tour" class="pp-main bg-emerald-600 hover:bg-emerald-700 text-white">Créer la balade</button>
+        <div>
+          <div class="dp-title mb-2">Pause gourmande à mi-parcours</div>
+          <div class="grid grid-cols-3 gap-2" id="tour-pause">
+            <button data-pause="" class="tour-pause seg pp-choice"><b>Sans</b><span>pause</span></button>
+            <button data-pause="gouter" class="tour-pause seg pp-choice on"><b>Goûter</b><span>boulangerie, café, glace</span></button>
+            <button data-pause="repas" class="tour-pause seg pp-choice"><b>Repas</b><span>restaurant</span></button>
+          </div>
+        </div>
+        <button id="btn-make-tour" class="pp-main bg-emerald-600 hover:bg-emerald-700 text-white">Proposer des balades</button>
+        <div id="tour-results" class="space-y-3"></div>
       </section>
 
       <!-- PAGE MES LIEUX -->
@@ -2281,6 +2302,7 @@
       pickViaMode: false,
       theme: 'normal',        // normal | sun | bw
       tourKm: 30,
+      tourPause: 'gouter',
       showWater: true,
       searchLayer: null,
     };
@@ -5913,7 +5935,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '86 · 22 décembre 2026';
+    const APP_VERSION = '87 · 22 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6546,6 +6568,12 @@ ${trkpts}
         })
       );
       document.getElementById('btn-make-tour').addEventListener('click', makeVisitTour);
+      document.querySelectorAll('.tour-pause').forEach((b) =>
+        b.addEventListener('click', () => {
+          AppState.tourPause = b.dataset.pause;
+          document.querySelectorAll('.tour-pause').forEach((x) => x.classList.toggle('on', x === b));
+        })
+      );
 
 
 
@@ -12252,67 +12280,130 @@ ${trkpts}
           })
           .filter((p) => p.d > R * 0.15);
 
-        // Un lieu par secteur angulaire, puis tri par angle pour former la boucle
+        // Jusqu'à trois boucles différentes : un lieu par secteur angulaire, sans reprendre les lieux d'une boucle précédente
         const nStops = km <= 15 ? 3 : km <= 30 ? 4 : 5;
-        const sectors = Array.from({ length: nStops }, () => null);
-        cands.forEach((p) => {
-          const sec = Math.floor(((p.ang + Math.PI) / (2 * Math.PI)) * nStops) % nStops;
-          if (!sectors[sec] || p.score > sectors[sec].score) sectors[sec] = p;
-        });
-        // Secteur sans lieu à voir : un simple point de passage, pour que la boucle ait quand même la bonne longueur
-        const nVisits = sectors.filter(Boolean).length;
-        if (nVisits < 2) {
-          const off = Math.random() * 2 * Math.PI; // une boucle différente à chaque essai
-          for (let k = 0; k < nStops; k++) {
-            if (sectors[k]) continue;
-            const ang = -Math.PI + ((k + 0.5) / nStops) * 2 * Math.PI + off / nStops;
-            const d = R * 0.7;
-            sectors[k] = {
-              lat: start.lat + (d * Math.cos(ang)) / 111320,
-              lon: start.lon + (d * Math.sin(ang)) / (111320 * Math.cos((start.lat * Math.PI) / 180)),
-              name: 'Point de passage', ang, geo: true,
-            };
+        const used = new Set();
+        const TWO_PI = 2 * Math.PI;
+        const buildStops = (k) => {
+          const sectors = Array.from({ length: nStops }, () => null);
+          const rot = (k / 3) * (TWO_PI / nStops);
+          cands.forEach((p) => {
+            if (used.has(p.id)) return;
+            const sec = Math.floor((((p.ang + Math.PI + rot) % TWO_PI) / TWO_PI) * nStops) % nStops;
+            if (!sectors[sec] || p.score > sectors[sec].score) sectors[sec] = p;
+          });
+          // Trop peu de lieux à voir : des points de passage, pour que la boucle ait quand même la bonne longueur
+          if (sectors.filter(Boolean).length < 2) {
+            for (let j = 0; j < nStops; j++) {
+              if (sectors[j]) continue;
+              const ang = -Math.PI + ((j + 0.5) / nStops) * TWO_PI + (k * TWO_PI) / 3 / nStops;
+              const d = R * 0.7;
+              sectors[j] = {
+                lat: start.lat + (d * Math.cos(ang)) / 111320,
+                lon: start.lon + (d * Math.sin(ang)) / (111320 * Math.cos((start.lat * Math.PI) / 180)),
+                name: 'Point de passage', ang, geo: true,
+              };
+            }
           }
-        } else {
-          // Assez de lieux : on laisse tomber les secteurs vides (la boucle passe par ceux qui existent)
-          for (let k = 0; k < nStops; k++) if (!sectors[k]) sectors[k] = null;
-        }
-        const stops = sectors.filter(Boolean).sort((a, b) => a.ang - b.ang);
-        let vias = stops.map((p) => ({ lat: p.lat, lon: p.lon, label: p.name }));
-
-        // Pause boulangerie / café à mi-parcours
-        if (document.getElementById('tour-pause').checked && vias.length >= 2) {
+          const stops = sectors.filter(Boolean).sort((x, y) => x.ang - y.ang);
+          stops.forEach((p) => p.id && used.add(p.id));
+          return stops.map((p) => ({ lat: p.lat, lon: p.lon, label: p.name }));
+        };
+        // Pause gourmande à mi-parcours : goûter (boulangerie, café, glace) ou repas (restaurant)
+        const pauseCats = { gouter: ['bakery', 'cafe', 'icecream'], repas: ['restaurant'] }[AppState.tourPause];
+        const addPause = async (vias) => {
+          if (!pauseCats || vias.length < 2) return;
           const k = Math.floor(vias.length / 2);
-          const a = vias[k - 1], b = vias[k];
-          const mlat = (a.lat + b.lat) / 2, mlon = (a.lon + b.lon) / 2;
+          const mlat = (vias[k - 1].lat + vias[k].lat) / 2, mlon = (vias[k - 1].lon + vias[k].lon) / 2;
           try {
-            const pause = (await nearbyFromTiles({ lat: mlat, lon: mlon }, ['bakery', 'cafe'], 1))
+            const pause = (await nearbyFromTiles({ lat: mlat, lon: mlon }, pauseCats, 1))
               .filter((p) => p.name && p.name !== POI_BY_ID[p.cat].label.replace(/s( &|$)/, '$1'))
               .map((p) => ({ ...p, d: haversineDistance(mlat, mlon, p.lat, p.lon) }))
               .sort((x, y) => x.d - y.d)[0];
-            if (pause) vias.splice(k, 0, { lat: pause.lat, lon: pause.lon, label: `Pause : ${pause.name}` });
+            if (pause) vias.splice(k, 0, { lat: pause.lat, lon: pause.lon, label: `Pause : ${pause.name}`, pause: true });
           } catch {
             /* la balade se fait sans pause */
           }
-        }
-        AppState.vias = vias;
-        setRouteOrigin(start.lat, start.lon, AppState.userLocation ? 'Ma position GPS' : 'Départ');
-        setRouteDestination(start.lat, start.lon, 'Balade visite · retour au départ');
-        renderVias();
-        collapseMobileSheet();
-        const named = vias.filter((v) => v.label !== 'Point de passage');
-        showToast(
-          named.length ? `Balade : ${named.map((p) => p.label).join(' → ')}` : 'Peu de lieux à voir repérés autour : voici une boucle de la bonne longueur.',
-          named.length ? 'success' : 'info',
-          5000
-        );
-        await calculateBikeRoute();
+        };
+        btn.textContent = 'Tracé des boucles…';
+        const profile = Mode.walk ? (AppState.accessible ? 'trekking' : 'hiking-mountain') : AppState.family ? 'safety' : AppState.selectedProfile;
+        const seen = new Set();
+        const tours = (
+          await Promise.all(
+            [0, 1, 2].map(async (k) => {
+              const vias = buildStops(k);
+              const key = vias.map((v) => `${v.lat.toFixed(3)},${v.lon.toFixed(3)}`).join('|');
+              if (seen.has(key)) return null;
+              seen.add(key);
+              await addPause(vias);
+              try {
+                const route = await fetchBRouterRoute([start, ...vias, start], profile);
+                return { vias, route };
+              } catch {
+                return null;
+              }
+            })
+          )
+        ).filter(Boolean);
+        if (!tours.length) throw new Error('aucune boucle');
+        if (tours.length === 1) return chooseTour(start, tours[0]);
+        showTours(start, tours);
       } catch {
         showToast('Serveur des lieux occupé, réessayez dans un instant.', 'warning');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Créer la balade';
+        btn.textContent = 'Proposer des balades';
       }
+    }
+
+    // Petit profil du dénivelé d'un tracé (pour comparer les boucles proposées)
+    function sparkProfile(route) {
+      const c = route.coords;
+      if (!c?.length || c[0][2] == null) return '';
+      const cum = computeCumDist(c), total = cum[cum.length - 1] || 1, N = 70;
+      const ys = [];
+      for (let i = 0, j = 0; i <= N; i++) {
+        const d = (i / N) * total;
+        while (j < cum.length - 1 && cum[j] < d) j++;
+        ys.push(c[j][2] || 0);
+      }
+      const lo = Math.min(...ys), hi = Math.max(...ys), span = Math.max(15, hi - lo);
+      const pts = ys.map((y, i) => `${((i / N) * 300).toFixed(1)},${(46 - ((y - lo) / span) * 40).toFixed(1)}`).join(' ');
+      return `<div class="tour-prof"><svg viewBox="0 0 300 50" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,50 ${pts} 300,50"/><polyline points="${pts}"/></svg><span>${Math.round(lo)} m</span><span>${Math.round(hi)} m</span></div>`;
+    }
+    function showTours(start, tours) {
+      const flat = tours.reduce((a, b) => (b.route.ascent < a.route.ascent ? b : a));
+      const rich = tours.reduce((a, b) => (named(b).length > named(a).length ? b : a));
+      const asc = tours.map((t) => t.route.ascent);
+      const box = document.getElementById('tour-results');
+      box.innerHTML = `<div class="dp-title">${tours.length} boucles au choix</div>` + tours.map((t, k) => {
+        const tag = Math.max(...asc) - Math.min(...asc) >= 15 && t === flat ? 'La plus plate' : named(rich).length > Math.min(...tours.map((x) => named(x).length)) && t === rich ? 'Le plus de visites' : '';
+        const pause = t.vias.find((v) => v.pause);
+        return `<button class="tour-card" data-tourpick="${k}">
+          <div class="tour-top"><b>Boucle ${k + 1}</b>${tag ? `<i>${tag}</i>` : ''}</div>
+          <div class="tour-stats"><span>${formatDistance(t.route.distance)}</span><span>${formatDuration(t.route.duration)}</span><span>↗ ${t.route.ascent ?? 0} m</span></div>
+          ${sparkProfile(t.route)}
+          <div class="tour-stops">${named(t).map((v) => `<em>${escapeHtml(v.label)}</em>`).join('') || '<em>Boucle nature, sans lieu repéré</em>'}${pause ? `<em class="tour-gourmand">${escapeHtml(pause.label)}</em>` : ''}</div>
+        </button>`;
+      }).join('');
+      box.onclick = (e) => {
+        const b = e.target.closest('[data-tourpick]');
+        if (b) chooseTour(start, tours[+b.dataset.tourpick]);
+      };
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      function named(t) {
+        return t.vias.filter((v) => v.label !== 'Point de passage' && !v.pause);
+      }
+    }
+    async function chooseTour(start, t) {
+      AppState.vias = t.vias.map(({ pause, ...v }) => v);
+      setRouteOrigin(start.lat, start.lon, AppState.userLocation ? 'Ma position GPS' : 'Départ');
+      setRouteDestination(start.lat, start.lon, 'Balade visite · retour au départ');
+      renderVias();
+      collapseMobileSheet();
+      const names = t.vias.filter((v) => v.label !== 'Point de passage');
+      showToast(names.length ? `Balade : ${names.map((p) => p.label).join(' → ')}` : 'Peu de lieux à voir repérés autour : voici une boucle de la bonne longueur.', names.length ? 'success' : 'info', 5000);
+      await calculateBikeRoute();
     }
 
     // -------------------------------------------------------------------------
