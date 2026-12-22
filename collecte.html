@@ -21,7 +21,7 @@
   h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); margin: 22px 0 8px; }
   .row { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
   .dot { width: 14px; height: 14px; border-radius: 50%; background: #d6d3d1; }
-  .row.ok .dot { background: #15803d; } .row.ko .dot { background: #b91c1c; } .row.run .dot { background: #f59e0b; }
+  .row.ok .dot { background: #15803d; } .row.ok.warn .dot { background: #ea580c; } .row.warn small { color: #c2410c; font-weight: 700; } .row.ko .dot { background: #b91c1c; } .row.run .dot { background: #f59e0b; }
   .row b { display: block; } .row small { color: var(--mut); display: block; }
   .row select, .row input { font: inherit; font-size: 14px; max-width: 100%; margin-top: 4px; padding: 6px 8px; border: 1.5px solid #d6d3d1; border-radius: 8px; background: #fff; }
   .row input { width: 130px; }
@@ -33,11 +33,13 @@
 <main>
   <h1>Collecte des tracés</h1>
   <p>Cette page télécharge, depuis votre navigateur, le tracé des grands itinéraires (source : OpenStreetMap, via Waymarked Trails) et en fait un seul fichier léger pour la Bibliothèque de l’appli.</p>
-  <p><b>1.</b> « Tout récupérer » (quelques minutes). <b>2.</b> Vérifiez sur la carte. <b>3.</b> « Télécharger le fichier », puis envoyez-le dans la conversation.</p>
+  <p><b>1.</b> « Tout récupérer » (quelques minutes ; nettement plus avec tous les GR). <b>2.</b> Vérifiez sur la carte ; un point orange signale un tracé peut-être incomplet. <b>3.</b> « Télécharger le fichier », puis envoyez-le dans la conversation. Gardez la page ouverte pendant la récupération.</p>
   <div class="bar"><button class="btn go" id="b-all">Tout récupérer</button><button class="btn" id="b-save" disabled>Télécharger le fichier</button><span id="state"></span></div>
   <canvas id="cv" width="1200" height="1100" aria-label="Aperçu des tracés sur la France"></canvas>
   <h2>À vélo</h2><div id="l-velo"></div>
-  <h2>À pied</h2><div id="l-pied"></div>
+  <h2>À pied</h2>
+  <p style="margin-bottom:8px"><button class="btn" id="b-gr">Ajouter tous les GR de France</button> <span id="gr-state" style="font-size:14px"></span></p>
+  <div id="l-pied"></div>
   <h2>Ajouter un itinéraire</h2>
   <div class="add"><input id="a-nom" placeholder="Nom (ex. La Vélobuissonnière)"><select id="a-kind"><option value="velo">À vélo</option><option value="pied">À pied</option></select><button class="btn" id="b-add">Ajouter</button></div>
   <p style="margin-top:18px;font-size:14px">Un itinéraire introuvable ou mal reconnu ? Cherchez-le sur waymarkedtrails.org, ouvrez sa fiche et recopiez le numéro qui suit « id= » dans la case « n° ». Données © contributeurs OpenStreetMap (licence ODbL).</p>
@@ -46,29 +48,27 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const K = 'abicyclette.collecte.v1';
-  // [clé, nom affiché, texte cherché, vélo/pied]
+  const K = 'abicyclette.collecte.v2';
+  // [clé, nom affiché, texte cherché, vélo/pied, longueur officielle approximative en km]
   const BASE = [
-    ['viarhona', 'ViaRhôna (EuroVelo 17)', 'ViaRhôna', 'velo'], ['velo-francette', 'La Vélo Francette', 'Vélo Francette', 'velo'],
-    ['loire-a-velo', 'La Loire à Vélo', 'Loire à Vélo', 'velo'], ['velodyssee', 'La Vélodyssée (EuroVelo 1)', 'Vélodyssée', 'velo'],
-    ['canal-2-mers', 'Le Canal des 2 Mers à vélo', 'Canal des 2 Mers', 'velo'], ['scandiberique', 'La Scandibérique (EuroVelo 3)', 'Scandibérique', 'velo'],
-    ['velomaritime', 'La Vélomaritime (EuroVelo 4)', 'Vélomaritime', 'velo'], ['veloscenie', 'La Véloscénie (Paris – Mont-Saint-Michel)', 'Véloscénie', 'velo'],
-    ['avenue-verte', 'L’Avenue Verte London – Paris', 'Avenue Verte London Paris', 'velo'], ['seine-a-velo', 'La Seine à Vélo', 'Seine à Vélo', 'velo'],
-    ['flow-velo', 'La Flow Vélo', 'Flow Vélo', 'velo'], ['voie-bleue', 'La Voie Bleue (Moselle – Saône)', 'Voie Bleue', 'velo'],
+    ['viarhona', 'ViaRhôna (EuroVelo 17)', 'ViaRhôna', 'velo', 815], ['velo-francette', 'La Vélo Francette', 'Vélo Francette', 'velo', 630],
+    ['loire-a-velo', 'La Loire à Vélo', 'Loire à Vélo', 'velo', 900], ['velodyssee', 'La Vélodyssée (EuroVelo 1)', 'Vélodyssée', 'velo', 1250],
+    ['canal-2-mers', 'Le Canal des 2 Mers à vélo', 'Canal des 2 Mers', 'velo', 750], ['scandiberique', 'La Scandibérique (EuroVelo 3)', 'Scandibérique', 'velo', 1700],
+    ['velomaritime', 'La Vélomaritime (EuroVelo 4)', 'Vélomaritime', 'velo', 1500], ['veloscenie', 'La Véloscénie (Paris – Mont-Saint-Michel)', 'Véloscénie', 'velo', 450],
+    ['avenue-verte', 'L’Avenue Verte London – Paris', 'Avenue Verte London Paris', 'velo'], ['seine-a-velo', 'La Seine à Vélo', 'Seine à Vélo', 'velo', 420],
+    ['flow-velo', 'La Flow Vélo', 'Flow Vélo', 'velo', 290], ['voie-bleue', 'La Voie Bleue (Moselle – Saône)', 'Voie Bleue', 'velo', 700],
     ['meuse-a-velo', 'La Meuse à vélo (EuroVelo 19)', 'Meuse à vélo', 'velo'], ['rhin', 'La Véloroute du Rhin (EuroVelo 15)', 'Véloroute Rhin', 'velo'],
-    ['mediterranee', 'La Méditerranée à vélo (EuroVelo 8)', 'Méditerranée à vélo', 'velo'], ['eurovelo-6', 'EuroVelo 6 (Atlantique – Bâle)', 'EuroVelo 6', 'velo'],
-    ['eurovelo-5', 'EuroVelo 5 (Via Romea Francigena)', 'EuroVelo 5', 'velo'], ['via-allier', 'La Via Allier', 'Via Allier', 'velo'],
-    ['tour-bourgogne', 'Le Tour de Bourgogne à vélo', 'Tour de Bourgogne à vélo', 'velo'], ['tour-de-manche', 'Le Tour de Manche', 'Tour de Manche', 'velo'],
-    ['velobuissonniere', 'La Vélobuissonnière', 'Vélobuissonnière', 'velo'], ['vallee-du-lot', 'La Vallée du Lot à vélo', 'Vallée du Lot', 'velo'],
-    ['somme', 'La Véloroute Vallée de Somme', 'Vallée de Somme', 'velo'], ['dolce-via', 'La Dolce Via (Ardèche)', 'Dolce Via', 'velo'],
-    ['gtmc', 'La Grande Traversée du Massif Central (VTT)', 'Grande Traversée du Massif Central', 'velo'], ['trans-oise', 'La Trans’Oise', 'Trans’Oise', 'velo'],
-    ['gr20', 'GR 20 (Corse)', 'GR 20', 'pied'], ['gr34', 'GR 34 (sentier des douaniers)', 'GR 34', 'pied'], ['gr70', 'GR 70 (chemin de Stevenson)', 'GR 70 Stevenson', 'pied'],
-    ['gr65', 'GR 65 (Compostelle, voie du Puy)', 'GR 65', 'pied'], ['gr10', 'GR 10 (traversée des Pyrénées)', 'GR 10', 'pied'], ['gr5', 'GR 5 (Vosges, Jura, Alpes)', 'GR 5', 'pied'],
-    ['tmb', 'Tour du Mont-Blanc', 'Tour du Mont-Blanc', 'pied'], ['gr21', 'GR 21 (littoral de Normandie)', 'GR 21', 'pied'], ['gr1', 'GR 1 (tour de l’Île-de-France)', 'GR 1', 'pied'],
+    ['mediterranee', 'La Méditerranée à vélo (EuroVelo 8)', 'Méditerranée à vélo', 'velo', 850], ['eurovelo-6', 'EuroVelo 6 (Atlantique – Bâle)', 'EuroVelo 6', 'velo'],
+    ['eurovelo-5', 'EuroVelo 5 (Via Romea Francigena)', 'EuroVelo 5', 'velo'], ['via-allier', 'La Via Allier', 'Via Allier', 'velo', 430],
+    ['tour-bourgogne', 'Le Tour de Bourgogne à vélo', 'Tour de Bourgogne à vélo', 'velo'], ['tour-de-manche', 'Le Tour de Manche', 'Tour de Manche', 'velo', 1200],
+    ['velobuissonniere', 'La Vélobuissonnière', 'Vélobuissonnière', 'velo', 250], ['vallee-du-lot', 'La Vallée du Lot à vélo', 'Vallée du Lot', 'velo'],
+    ['somme', 'La Véloroute Vallée de Somme', 'Vallée de Somme', 'velo'], ['dolce-via', 'La Dolce Via (Ardèche)', 'Dolce Via', 'velo', 90],
+    ['gtmc', 'La Grande Traversée du Massif Central (VTT)', 'Grande Traversée du Massif Central', 'velo', 1380], ['trans-oise', 'La Trans’Oise', 'Trans’Oise', 'velo', 240],
+    ['tmb', 'Tour du Mont-Blanc', 'Tour du Mont-Blanc', 'pied', 170],
   ];
   let S = { extra: [], items: {} };
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(K) || '{}')); } catch {}
-  const list = () => BASE.concat(S.extra).map(([key, nom, q, kind]) => ({ key, nom, q, kind, ...(S.items[key] || {}) }));
+  const list = () => BASE.concat(S.extra).map(([key, nom, q, kind, km, bulk]) => ({ key, nom, q, kind, km: km || 0, bulk: !!bulk, ...(S.items[key] || {}) }));
   const put = (key, o) => { S.items[key] = Object.assign(S.items[key] || {}, o); try { localStorage.setItem(K, JSON.stringify(S)); } catch { /* trop lourd : on garde en mémoire */ } };
   const host = (kind) => `https://${kind === 'pied' ? 'hiking' : 'cycling'}.waymarkedtrails.org/api/v1`;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -114,6 +114,7 @@
     }
     return pts.filter((_, i) => keep[i]);
   }
+  const len = (l) => l.reduce((s, p, i) => (i ? s + dist(l[i - 1], p) : 0), 0);
   function join(ways) { // recolle les tronçons qui se suivent (bouts à moins de 400 m)
     const lines = [];
     ways.forEach((w) => {
@@ -124,37 +125,95 @@
     });
     return lines;
   }
-  async function trace(it, id) {
+  function chain(parts) { // recolle des morceaux dans n'importe quel ordre : on part du plus long et on prolonge par les deux bouts
+    const left = parts.filter((w) => w.length > 1).sort((a, b) => b.length - a.length), out = [];
+    while (left.length) {
+      let cur = left.shift(), grown = true;
+      while (grown && left.length) {
+        grown = false;
+        const head = cur[0], tail = cur[cur.length - 1];
+        let best = -1, how = 0, dm = 400;
+        for (let i = 0; i < left.length; i++) {
+          const w = left[i], a = w[0], b = w[w.length - 1];
+          const c = [dist(tail, a), dist(tail, b), dist(head, b), dist(head, a)];
+          for (let k = 0; k < 4; k++) if (c[k] < dm) (dm = c[k]), (best = i), (how = k);
+        }
+        if (best < 0) break;
+        const w = left.splice(best, 1)[0];
+        cur = how === 0 ? cur.concat(w.slice(1)) : how === 1 ? cur.concat(w.slice(0, -1).reverse()) : how === 2 ? w.slice(0, -1).concat(cur) : w.slice().reverse().slice(0, -1).concat(cur);
+        grown = true;
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+  const tidy = (lines, tol) => {
+    let L = lines.map((l) => simplify(l, tol).map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]));
+    if (L.length > 6) L = L.filter((l) => len(l) > 1500); // miettes
+    return L;
+  };
+  // Source 1 : la fiche Waymarked Trails (tronçons ordonnés, coordonnées Mercator), annexes comprises
+  async function traceWmt(it, id) {
     const j = await getJson(`${host(it.kind)}/details/relation/${id}`);
     const ways = [];
+    const add = (c) => (typeof c?.[0]?.[0] === 'number' ? ways.push(c.map(ll)) : (c || []).forEach(add));
     const walk = (n) => {
       if (!n) return;
-      if (n.geometry?.coordinates) ways.push(n.geometry.coordinates.map(ll));
+      if (n.geometry?.coordinates) add(n.geometry.coordinates);
       else if (n.route_type === 'split') (n.forward || []).forEach(walk);
       else (n.main || n.ways || []).forEach(walk);
+      (n.appendices || []).forEach(walk); // morceaux non raccordés au reste dans OpenStreetMap
     };
     walk(j.route);
-    if (!ways.length) throw new Error('tracé vide');
-    let lines = join(ways.filter((w) => w.length > 1)).map((l) => simplify(l, 120).map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]));
-    const len = (l) => l.reduce((s, p, i) => (i ? s + dist(l[i - 1], p) : 0), 0);
-    const total = lines.reduce((s, l) => s + len(l), 0);
-    if (lines.length > 6) lines = lines.filter((l) => len(l) > 1500); // miettes
     const t = j.tags || {};
-    return { id, name: j.name || t.name || '', ref: j.ref || t.ref || '', km: Math.round((j.route?.length || total) / 1000), from: t.from || '', to: t.to || '', site: [t.website, t['contact:website'], t.url].find((u) => /^https?:\/\//.test(u || '')) || '', lines };
+    return { lines: chain(join(ways.filter((w) => w.length > 1))), name: j.name || t.name || '', ref: j.ref || t.ref || '', from: t.from || '', to: t.to || '', site: [t.website, t['contact:website'], t.url].find((u) => /^https?:\/\//.test(u || '')) || '' };
+  }
+  // Source 2 : OpenStreetMap directement (l'itinéraire, ses étapes et leurs sous-étapes), morceaux dans le désordre
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  async function overpass(q, ms) {
+    let err;
+    for (const o of OVERPASS) { try { return await getJson(`${o}?data=${encodeURIComponent(q)}`, ms); } catch (e) { err = e; } }
+    throw err;
+  }
+  async function traceOsm(id) {
+    const j = await overpass(`[out:json][timeout:120];relation(${id})->.a;(.a;rel(r.a);)->.b;(.b;rel(r.b);)->.c;way(r.c);out geom;`, 130000);
+    const ways = (j.elements || []).filter((e) => e.type === 'way' && e.geometry?.length > 1).map((e) => e.geometry.map((g) => [g.lat, g.lon]));
+    return chain(ways);
+  }
+  async function trace(it, ids) {
+    const tol = it.bulk ? 200 : 120;
+    let lines = [], meta = null;
+    for (const id of ids) {
+      let got = { lines: [] };
+      try { got = await traceWmt(it, id); meta = meta || got; } catch {}
+      // Trop court par rapport à la longueur connue (ou rien) : on essaie OpenStreetMap et on garde le plus complet
+      const km1 = got.lines.reduce((s, l) => s + len(l), 0) / 1000;
+      if (!got.lines.length || (ids.length === 1 && it.km && km1 < it.km * 0.75)) {
+        try { const alt = await traceOsm(id); if (alt.reduce((s, l) => s + len(l), 0) / 1000 > km1) got.lines = alt; } catch {}
+      }
+      lines = lines.concat(got.lines);
+      if (ids.length > 1) await wait(700);
+    }
+    if (!lines.length) throw new Error('tracé vide');
+    lines = tidy(ids.length > 1 ? chain(lines) : lines, tol);
+    const km = Math.round(lines.reduce((s, l) => s + len(l), 0) / 1000);
+    return { id: ids[0], ids, name: meta?.name || '', ref: meta?.ref || '', km, from: meta?.from || '', to: meta?.to || '', site: meta?.site || '', lines };
   }
 
   async function run(it, forceId) {
     put(it.key, { st: 'run', err: '' }); render();
     try {
-      let id = forceId || it.pick;
-      if (!id) {
+      let ids = forceId ? [forceId] : it.picks?.length ? it.picks : it.pick ? [it.pick] : null;
+      if (!ids) {
         const cands = await search(it);
         put(it.key, { cands });
         if (!cands.length) throw new Error('introuvable : indiquez son numéro');
-        id = cands[0].id;
+        ids = [cands[0].id];
       }
-      const tr = await trace(it, id);
-      put(it.key, { st: 'ok', pick: id, tr });
+      const tr = await trace(it, ids);
+      // Contrôle : bien plus court (ou plus long) que la longueur officielle ?
+      const warn = !it.km ? '' : tr.km < it.km * 0.75 ? `incomplet ? ${tr.km} km tracés sur environ ${it.km}` : tr.km > it.km * 1.7 ? `trop long ? ${tr.km} km pour environ ${it.km} (variantes, autre pays, ou mauvais itinéraire)` : '';
+      put(it.key, { st: 'ok', pick: ids[0], picks: forceId ? undefined : it.picks, tr, warn });
     } catch (e) { put(it.key, { st: 'ko', err: e?.name === 'AbortError' ? 'trop long, réessayez' : e?.message || 'erreur' }); }
     render();
   }
@@ -170,8 +229,9 @@
     g.lineJoin = g.lineCap = 'round'; g.font = '700 20px system-ui';
     list().forEach((it, n) => {
       if (!it.tr) return;
-      g.strokeStyle = g.fillStyle = COLORS[n % COLORS.length]; g.lineWidth = it.kind === 'pied' ? 2.5 : 4; g.setLineDash(it.kind === 'pied' ? [8, 6] : []);
+      g.strokeStyle = g.fillStyle = COLORS[n % COLORS.length]; g.lineWidth = it.bulk ? 1.5 : it.kind === 'pied' ? 2.5 : 4; g.setLineDash(it.kind === 'pied' ? [8, 6] : []);
       it.tr.lines.forEach((l) => { g.beginPath(); l.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+      if (it.bulk) return;
       const big = it.tr.lines.reduce((a, b) => (b.length > a.length ? b : a)), [x, y] = P(big[big.length >> 1]);
       g.setLineDash([]); g.lineWidth = 5; g.strokeStyle = '#fff'; g.strokeText(it.nom.replace(/ \(.*/, ''), x + 8, y); g.fillText(it.nom.replace(/ \(.*/, ''), x + 8, y);
     });
@@ -180,13 +240,14 @@
   function render() {
     const L = list(), ok = L.filter((i) => i.st === 'ok').length;
     ['velo', 'pied'].forEach((kind) => {
-      $('l-' + kind).innerHTML = L.filter((i) => i.kind === kind).map((it) => `<div class="row ${it.st || ''}" data-k="${it.key}"><span class="dot"></span><div><b>${esc(it.nom)}</b>
-        <small>${it.st === 'ok' ? `${esc(it.tr.name)} · ${it.tr.km} km · ${it.tr.lines.reduce((s, l) => s + l.length, 0)} points` : it.st === 'run' ? 'Téléchargement…' : it.st === 'ko' ? esc(it.err) : 'à récupérer'}</small>
+      $('l-' + kind).innerHTML = L.filter((i) => i.kind === kind).map((it) => `<div class="row ${it.st || ''} ${it.st === 'ok' && it.warn ? 'warn' : ''}" data-k="${it.key}"><span class="dot"></span><div><b>${esc(it.nom)}</b>
+        <small>${it.st === 'ok' ? (it.warn ? esc(it.warn) : `${esc(it.tr.name)} · ${it.tr.km} km · ${it.tr.lines.length} morceau${it.tr.lines.length > 1 ? 'x' : ''}`) : it.st === 'run' ? 'Téléchargement…' : it.st === 'ko' ? esc(it.err) : 'à récupérer'}</small>
         ${it.cands?.length > 1 ? `<select data-pick>${it.cands.map((c) => `<option value="${c.id}" ${c.id === it.pick ? 'selected' : ''}>${esc(c.name || '?')}${c.ref ? ' (' + esc(c.ref) + ')' : ''}</option>`).join('')}</select>` : ''}
         <input data-id inputmode="numeric" placeholder="n°" value="${it.pick || ''}" aria-label="Numéro de l’itinéraire"></div>
         <button class="mini" data-go>${it.st === 'ok' ? 'Refaire' : 'Chercher'}</button></div>`).join('');
     });
-    $('state').textContent = `${ok} sur ${L.length} récupérés`;
+    const bad = L.filter((i) => i.st === 'ok' && i.warn).length;
+    $('state').textContent = `${ok} sur ${L.length} récupérés${bad ? ` · ${bad} à vérifier (orange)` : ''}`;
     $('b-save').disabled = !ok;
     draw();
   }
@@ -201,8 +262,37 @@
   });
   $('b-all').addEventListener('click', async () => {
     $('b-all').disabled = true;
-    for (const it of list()) { if (it.st === 'ok') continue; await run(it); await wait(1500); }
+    for (const it of list()) { if (it.st === 'ok') continue; await run(it); await wait(1200); }
     $('b-all').disabled = false;
+  });
+  // Tous les GR : la liste vient d'OpenStreetMap (itinéraires pédestres nationaux dont la référence commence par « GR »)
+  $('b-gr').addEventListener('click', async () => {
+    $('b-gr').disabled = true; $('gr-state').textContent = 'Recherche de la liste (une à deux minutes)…';
+    try {
+      const j = await overpass('[out:json][timeout:170];area["ISO3166-1"="FR"][admin_level=2]->.fr;relation["route"~"^(hiking|foot)$"]["network"="nwn"]["ref"~"^GR ?[0-9]"](area.fr);out body;', 180000);
+      const rels = (j.elements || []).filter((e) => e.type === 'relation' && e.tags?.ref);
+      const refOf = (e) => e.tags.ref.replace(/\s+/g, ' ').replace(/^GR ?/, 'GR ').replace(/®/g, '').trim();
+      const byId = new Map(rels.map((e) => [e.id, e]));
+      // Un GR découpé en étapes : on garde le sommet (celui qui n'est l'étape d'aucun autre de même référence)
+      const child = new Set();
+      rels.forEach((e) => (e.members || []).forEach((m) => m.type === 'relation' && byId.has(m.ref) && refOf(byId.get(m.ref)) === refOf(e) && child.add(m.ref)));
+      const groups = new Map();
+      rels.forEach((e) => { if (child.has(e.id)) return; const r = refOf(e); (groups.get(r) || groups.set(r, []).get(r)).push(e); });
+      let n = 0;
+      [...groups.entries()].sort((a, b) => parseInt(a[0].slice(3)) - parseInt(b[0].slice(3)) || a[0].localeCompare(b[0])).forEach(([ref, es]) => {
+        const key = norm(ref).replace(/ /g, '-');
+        if (list().some((i) => i.key === key)) return;
+        const best = es.slice().sort((a, b) => (b.members?.length || 0) - (a.members?.length || 0))[0];
+        const name = (best.tags.name || '').replace(/^GR[®\s]*[0-9A-Z]*\s*[-–:]?\s*/i, '').trim();
+        const km = parseFloat(String(best.tags.distance || '').replace(',', '.')) || 0;
+        S.extra.push([key, name ? `${ref} · ${name}` : ref, ref, 'pied', es.length === 1 ? Math.round(km) : 0, 1]);
+        put(key, { picks: es.slice(0, 25).map((e) => e.id) });
+        n++;
+      });
+      $('gr-state').textContent = `${n} GR ajoutés à la liste : cliquez sur « Tout récupérer ».`;
+      render();
+    } catch (e) { $('gr-state').textContent = 'Liste indisponible pour le moment (serveur occupé) : réessayez dans quelques minutes.'; }
+    $('b-gr').disabled = false;
   });
   $('b-add').addEventListener('click', () => {
     const nom = $('a-nom').value.trim(); if (!nom) return;
@@ -212,7 +302,7 @@
   });
   $('b-save').addEventListener('click', () => {
     const routes = {};
-    list().forEach((it) => { if (it.tr) routes[it.key] = { nom: it.nom, mode: it.kind, osm: it.tr.id, nomOsm: it.tr.name, ref: it.tr.ref, km: it.tr.km, de: it.tr.from, a: it.tr.to, site: it.tr.site, lignes: it.tr.lines }; });
+    list().forEach((it) => { if (it.tr) routes[it.key] = { nom: it.nom, mode: it.kind, gr: it.bulk || undefined, osm: it.tr.id, osmTous: it.tr.ids?.length > 1 ? it.tr.ids : undefined, aVerifier: it.warn || undefined, nomOsm: it.tr.name, ref: it.tr.ref, km: it.tr.km, de: it.tr.from, a: it.tr.to, site: it.tr.site, lignes: it.tr.lines }; });
     const blob = new Blob([JSON.stringify({ v: 1, date: new Date().toISOString().slice(0, 10), source: '© contributeurs OpenStreetMap (ODbL), via Waymarked Trails', routes })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bibliotheque-traces.json'; document.body.appendChild(a); a.click(); a.remove();
   });
