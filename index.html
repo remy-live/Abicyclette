@@ -1446,6 +1446,7 @@
         <div class="flex gap-2">
           <button id="btn-home-tourist" class="hidden flex-1 min-w-0 h-10 px-2 rounded-xl text-[13.5px] font-extrabold text-amber-700 bg-amber-500/10 flex items-center justify-center gap-1.5 truncate"></button>
           <button id="btn-home-loop" class="hidden shrink-0 h-10 px-3 rounded-xl text-[13.5px] font-extrabold text-slate-700 bg-slate-500/10">↺ Boucle</button>
+          <button id="btn-home-flip" class="hidden shrink-0 h-10 px-3 rounded-xl text-[13.5px] font-extrabold text-slate-700 bg-slate-500/10">⇄ Autre sens</button>
           <button id="btn-home-more" aria-label="Plus : profil, partager, favori, hors ligne" aria-expanded="false" class="shrink-0 w-12 h-10 rounded-xl text-xl font-extrabold leading-none text-slate-700 bg-slate-500/10">⋯</button>
         </div>
         <div id="home-more" class="hidden flex gap-1 pt-1">
@@ -4747,6 +4748,10 @@
       : null;
 
     // GPS : dans l'appli iPhone, le suivi continue écran éteint (plugin natif) ; sinon, GPS du navigateur
+    // Altitude donnée par le GPS (quand il la connaît à 25 m près) : sert au dénivelé réel des sorties
+    function noteAlt(alt, acc) {
+      AppState.lastAlt = alt != null && isFinite(alt) && !(acc > 25) ? { v: alt, t: Date.now() } : null;
+    }
     function geoWatch(onPos, onErr) {
       const C = window.Capacitor;
       if (IS_NATIVE && !DEBUG && C?.nativeCallback) {
@@ -4758,6 +4763,7 @@
             (loc, err) => {
               if (err) return onErr && onErr({ code: err.code === 'NOT_AUTHORIZED' ? 1 : 2 });
               if (!loc || loc.latitude == null) return;
+              noteAlt(loc.altitude, loc.altitudeAccuracy);
               onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy, speed: loc.speed, heading: loc.bearing } });
             }
           );
@@ -4766,7 +4772,7 @@
           /* plugin absent : GPS du navigateur */
         }
       }
-      return { web: navigator.geolocation.watchPosition(onPos, onErr, geoWatchOptions()) };
+      return { web: navigator.geolocation.watchPosition((p) => { noteAlt(p.coords.altitude, p.coords.altitudeAccuracy); onPos(p); }, onErr, geoWatchOptions()) };
     }
     function geoClear(h) {
       if (!h) return;
@@ -5741,35 +5747,53 @@ ${trkpts}
             coords = k;
           }
 
-          let distance = 0;
-          for (let i = 1; i < coords.length; i++) {
-            distance += haversineDistance(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
-          }
-          const { ascent, descent } = computeElevationGainLoss(coords);
-
-          setRouteOrigin(coords[0][0], coords[0][1], `Départ (${trackName})`);
-          setRouteDestination(coords[coords.length - 1][0], coords[coords.length - 1][1], `Arrivée (${trackName})`);
-
-          AppState.vias = [];
-          renderVias();
-          const steps = generateTurnByTurnStepsFromCoords(coords);
-          setAlternatives([{
-            coords,
-            distance,
-            duration: Mode.walk ? walkTime(distance, 0) : Math.round(distance / 4.8),
-            ascent,
-            descent,
-            steps,
-            source: 'Trace GPX importée',
-            name: 'Trace',
-            trackName,
-          }]);
-          collapseMobileSheet();
-          showToast(`Trace « ${trackName} » chargée (${formatDistance(distance)}). Démarrer pour être guidé dessus.`, 'success', 4500);
+          loadTrace(coords, trackName);
         } catch (err) {
           showToast('Ce fichier n’est pas une trace GPX lisible.', 'error');
         }
       }
+    }
+
+    // Une trace devient le trajet à suivre. Si on se trouve à son arrivée (on veut rentrer par le même chemin,
+    // ou on est au bout d'une voie verte), elle est prise d'office dans l'autre sens.
+    function loadTrace(coords, trackName, opts = {}) {
+      const a = coords[0], z = coords[coords.length - 1], u = AppState.userLocation;
+      let flipped = !!opts.flipped, auto = false;
+      if (!opts.manual && u && haversineDistance(a[0], a[1], z[0], z[1]) > 300) {
+        const dA = haversineDistance(u.lat, u.lon, a[0], a[1]), dZ = haversineDistance(u.lat, u.lon, z[0], z[1]);
+        if (dZ < 1500 && dZ < dA / 2) (coords = coords.slice().reverse()), (flipped = !flipped), (auto = true);
+      }
+      let distance = 0;
+      for (let i = 1; i < coords.length; i++) distance += haversineDistance(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+      const { ascent, descent } = computeElevationGainLoss(coords);
+      setRouteOrigin(coords[0][0], coords[0][1], `Départ (${trackName})`);
+      setRouteDestination(coords[coords.length - 1][0], coords[coords.length - 1][1], `Arrivée (${trackName})`);
+      AppState.vias = [];
+      renderVias();
+      setAlternatives([{
+        coords,
+        distance,
+        duration: Mode.walk ? walkTime(distance, 0) : Math.round(distance / 4.8),
+        ascent,
+        descent,
+        steps: generateTurnByTurnStepsFromCoords(coords),
+        source: 'Trace GPX importée',
+        name: 'Trace',
+        trackName,
+        traceCoords: coords,
+        flipped,
+      }]);
+      collapseMobileSheet();
+      showToast(
+        auto ? `Vous êtes à l’arrivée de « ${trackName} » : je la prends dans l’autre sens (${formatDistance(distance)}).`
+          : opts.manual ? `« ${trackName} » dans l’autre sens.`
+          : `Trace « ${trackName} » chargée (${formatDistance(distance)}). Démarrer pour être guidé dessus.`,
+        'success', 4500);
+    }
+    function flipTrace() {
+      const r = AppState.currentRoute;
+      if (!r || !r.traceCoords || AppState.isGuiding) return;
+      loadTrace(r.traceCoords.slice().reverse(), r.trackName, { manual: true, flipped: !r.flipped });
     }
 
     // Trace GPX : si on n'est pas à son départ, on calcule d'abord le chemin pour la rejoindre (au point le plus proche)
@@ -5795,7 +5819,7 @@ ${trkpts}
         for (let i = 1; i < coords.length; i++) distance += haversineDistance(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
         const { ascent, descent } = computeElevationGainLoss(coords);
         setRouteOrigin(u.lat, u.lon, 'Ma position GPS');
-        setAlternatives([{ coords, distance, duration: Mode.walk ? walkTime(distance, ascent) : Math.round(distance / 4.8), ascent, descent, steps: generateTurnByTurnStepsFromCoords(coords), source: 'Trace GPX importée', name: 'Trace', joined: true, trackName: r.trackName }], true);
+        setAlternatives([{ coords, distance, duration: Mode.walk ? walkTime(distance, ascent) : Math.round(distance / 4.8), ascent, descent, steps: generateTurnByTurnStepsFromCoords(coords), source: 'Trace GPX importée', name: 'Trace', joined: true, trackName: r.trackName, traceCoords: r.traceCoords, flipped: r.flipped }], true);
       } catch {
         showToast('Impossible de calculer l’accès : rejoignez la trace, le guidage suivra.', 'warning', 4000);
       }
@@ -6058,7 +6082,7 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '93 · 24 décembre 2026';
+    const APP_VERSION = '94 · 24 décembre 2026';
     const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade', biblio: 'Bibliothèque', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
@@ -6762,6 +6786,7 @@ ${trkpts}
         if (AppState.isGuiding) li.checked ? LockInfo.start() : LockInfo.stop();
       });
       document.getElementById('btn-home-loop').addEventListener('click', makeLoop);
+      document.getElementById('btn-home-flip').addEventListener('click', flipTrace);
       document.getElementById('btn-hud-pause').addEventListener('click', togglePause);
       const as = document.getElementById('dp-announce-stops');
       as.checked = localStorage.getItem('abicyclette.announceStops') !== '0';
@@ -8184,7 +8209,10 @@ ${trkpts}
       b.classList.toggle('hidden', !AppState.currentRoute || AppState.isGuiding);
       const lp = document.getElementById('btn-home-loop');
       const o = AppState.origin, de = AppState.dest;
-      lp.classList.toggle('hidden', !AppState.currentRoute || AppState.isGuiding || !o || !de || haversineDistance(o.lat, o.lon, de.lat, de.lon) < 300);
+      const far = o && de && haversineDistance(o.lat, o.lon, de.lat, de.lon) >= 300;
+      const trace = !!AppState.currentRoute?.traceCoords;
+      lp.classList.toggle('hidden', !AppState.currentRoute || AppState.isGuiding || !far || trace);
+      document.getElementById('btn-home-flip').classList.toggle('hidden', !trace || AppState.isGuiding || !far);
       const small = window.innerWidth < 360; // petit écran : libellé court plutôt que coupé
       b.textContent = named ? `✦ ${named} lieu${named > 1 ? 'x' : ''} à voir${small ? '' : ' sur ce trajet'} · modifier` : small ? '✦ Lieux à voir' : '✦ Passer par des lieux à voir';
     }
@@ -9748,17 +9776,18 @@ ${trkpts}
         lastRide = r;
         gift = null;
         const km = r.distance / 1000;
-        const h = r.duration / 3600;
-        const route = AppState.currentRoute;
+        const mv = Rides.moving(r), halt = Math.max(0, r.duration - mv);
+        const h = mv / 3600;
+        const asc = r.ascent ?? Rides.climbed(r.pts);
         const photos = Photos.since(r.startedAt).filter((p) => p.at <= r.startedAt + (r.duration + 600) * 1000);
         if (done && /^Sortie du /.test(r.name) && shortLabel(AppState.dest?.label)) Rides.rename(r.id, `Vers ${shortLabel(AppState.dest.label)}`);
         document.getElementById('rs-head').textContent = done ? 'Sortie terminée' : new Date(r.startedAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
         document.getElementById('rs-title').textContent = r.name + ' ✎';
         const cells = [
           [formatDistance(r.distance), 'distance'],
-          [formatDuration(r.duration), 'durée'],
+          [formatDuration(mv), halt >= 120 ? `en mouvement · ${formatDuration(halt)} d’arrêt` : 'durée'],
           [h > 0 ? `${(km / h).toFixed(1).replace('.', ',')} km/h` : '–', 'vitesse moyenne'],
-          done && route && Math.abs(route.distance - r.distance) < route.distance * 0.25 ? [`${route.ascent} m`, 'dénivelé positif'] : [String(photos.length), photos.length > 1 ? 'photos' : 'photo'],
+          asc != null ? [`${asc} m`, 'dénivelé positif'] : [String(photos.length), photos.length > 1 ? 'photos' : 'photo'],
         ];
         document.getElementById('rs-grid').innerHTML = cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
         document.getElementById('rs-photos').innerHTML = photos.map((p) => `<img src="${p.thumb}" alt="">`).join('');
@@ -9910,9 +9939,9 @@ ${trkpts}
       async function shareImage() {
         const r = lastRide;
         if (!r) return;
-        const h = r.duration / 3600;
+        const mv = Rides.moving(r), h = mv / 3600;
         const blob = await card(r.name, new Date(r.startedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
-          [[formatDistance(r.distance), 'distance'], [formatDuration(r.duration), 'durée'], [h > 0 ? (r.distance / 1000 / h).toFixed(1).replace('.', ',') : '–', 'km/h']], [r.pts]);
+          [[formatDistance(r.distance), 'distance'], [formatDuration(mv), 'durée'], [h > 0 ? (r.distance / 1000 / h).toFixed(1).replace('.', ',') : '–', 'km/h']], [r.pts]);
         giveFile(new File([blob], 'a-bicyclette-sortie.jpg', { type: 'image/jpeg' }));
       }
       // Bilan du mois (les 7 premiers jours : celui du mois qui vient de finir)
@@ -9929,7 +9958,7 @@ ${trkpts}
         }
         if (!rides.length) return showToast('Pas encore de sortie à raconter.', 'info', 2500);
         const km = rides.reduce((a, r) => a + r.distance, 0) / 1000;
-        const sec = rides.reduce((a, r) => a + r.duration, 0);
+        const sec = rides.reduce((a, r) => a + Rides.moving(r), 0);
         const month = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
         const blob = await card(month.charAt(0).toUpperCase() + month.slice(1), Mode.walk ? 'Mon mois à pied' : 'Mon mois à vélo',
           [[`${Math.round(km)} km`, 'parcourus'], [String(rides.length), Mode.walk ? (rides.length > 1 ? 'randos' : 'rando') : rides.length > 1 ? 'sorties' : 'sortie'], [formatDuration(sec), Mode.walk ? 'de marche' : 'en selle']], rides.map((r) => r.pts).filter((p) => p.length > 1));
@@ -13645,15 +13674,65 @@ ${trkpts}
       }
       const visible = () => list.filter((r) => !r.deleted && sameMode(r));
 
+      // --- Sauvegarde continue : une appli fermée en route ne fait plus perdre la sortie ---
+      const LS_REC = 'abicyclette.rec.v1';
+      let savedAt = 0;
+      function persist() {
+        if (!rec || rec.pts.length < 2) return;
+        savedAt = Date.now();
+        try {
+          localStorage.setItem(LS_REC, JSON.stringify({ ...rec, guiding: AppState.isGuiding, savedAt }));
+        } catch {}
+      }
+      const forget = () => { try { localStorage.removeItem(LS_REC); } catch {} };
+      function pending() {
+        if (rec) return null;
+        try {
+          const s = JSON.parse(localStorage.getItem(LS_REC) || 'null');
+          return s && Array.isArray(s.pts) && s.pts.length >= 2 ? s : null;
+        } catch {
+          return null;
+        }
+      }
+      addEventListener('pagehide', persist);
+      document.addEventListener('visibilitychange', () => document.hidden && persist());
+
+      function watchAlone() {
+        if (!('geolocation' in navigator)) return;
+        ownWatch = geoWatch((p) => updateUserGPSMarker(p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {});
+        requestWakeLock();
+      }
       function start(auto = false) {
         if (rec) return;
+        finishPending(true); // une sortie interrompue jamais reprise : elle est rangée avant d'en commencer une autre
         rec = { id: newId(), startedAt: Date.now(), pts: [], dist: 0, auto, mode: Mode.walk ? 'pied' : undefined };
-        if (!auto && 'geolocation' in navigator) {
-          ownWatch = geoWatch((p) => updateUserGPSMarker(p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => {});
-          requestWakeLock();
-        }
+        if (!auto) watchAlone();
         updateButton();
         if (!auto) showToast('Enregistrement de la sortie lancé.', 'success', 2000);
+      }
+      // Reprendre la sortie interrompue : l'enregistrement continue, et le guidage aussi s'il était lancé
+      function resume() {
+        const s = pending();
+        if (!s) return;
+        const { guiding, savedAt: _, ...r } = s;
+        rec = r;
+        updateButton();
+        if (!guiding) {
+          rec.auto = false;
+          watchAlone();
+          return showToast('Enregistrement repris.', 'success', 2500);
+        }
+        rec.auto = true;
+        let tries = 0;
+        const go = () => {
+          if (AppState.isGuiding) return;
+          if (AppState.currentRoute) return startLiveGuidance();
+          if (++tries < 30) return setTimeout(go, 500); // le trajet se recalcule au lancement
+          rec.auto = false;
+          watchAlone();
+          showToast('Enregistrement repris. Le trajet n’a pas pu être retrouvé : choisissez de nouveau la destination.', 'warning', 7000);
+        };
+        go();
       }
 
       function addPoint(lat, lon, acc) {
@@ -13665,7 +13744,64 @@ ${trkpts}
           if (d < 12) return;
           if (d < 2000) rec.dist += d; // un saut énorme = signal perdu, on ne le compte pas
         }
-        rec.pts.push([+lat.toFixed(5), +lon.toFixed(5), t]);
+        const al = AppState.lastAlt && Date.now() - AppState.lastAlt.t < 15000 ? Math.round(AppState.lastAlt.v) : null;
+        rec.pts.push(al == null ? [+lat.toFixed(5), +lon.toFixed(5), t] : [+lat.toFixed(5), +lon.toFixed(5), t, al]);
+        if (Date.now() - savedAt > 30000) persist();
+      }
+
+      // Temps en mouvement : les arrêts (feu, pause, photo) ne comptent pas. Un tronçon parcouru plus lentement
+      // qu'un pas très lent est compté au temps qu'il aurait pris à cette allure.
+      function moving(r) {
+        const vmin = r.mode === 'pied' ? 0.4 : 0.8;
+        let s = 0;
+        for (let i = 1; i < (r.pts || []).length; i++) {
+          const a = r.pts[i - 1], b = r.pts[i];
+          s += Math.min(Math.max(0, b[2] - a[2]), haversineDistance(a[0], a[1], b[0], b[1]) / vmin);
+        }
+        return Math.round(s) || r.duration || 0;
+      }
+      // Dénivelé positif mesuré : altitudes du GPS lissées, et seules les montées de 4 m ou plus comptent
+      function climbed(pts) {
+        const al = pts.filter((p) => p[3] != null).map((p) => p[3]);
+        if (al.length < 10 || al.length < pts.length * 0.6) return null;
+        const sm = al.map((_, i) => { const w = al.slice(Math.max(0, i - 2), i + 3); return w.reduce((x, y) => x + y, 0) / w.length; });
+        let ref = sm[0], up = 0;
+        sm.forEach((v) => {
+          if (v - ref >= 4) (up += v - ref), (ref = v);
+          else if (ref - v >= 4) ref = v;
+        });
+        return Math.round(up);
+      }
+
+      function commit(r, route) {
+        const d = new Date(r.startedAt);
+        // Dénivelé : celui que le GPS a mesuré ; à défaut, celui du trajet suivi quand la sortie lui ressemble
+        let ascent = climbed(r.pts);
+        if (ascent == null && route && route.ascent != null && Math.abs(route.distance - r.dist) < route.distance * 0.25) ascent = route.ascent;
+        list.unshift({
+          id: r.id,
+          name: `Sortie du ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
+          startedAt: r.startedAt,
+          duration: r.pts[r.pts.length - 1][2],
+          distance: Math.round(r.dist),
+          pts: r.pts,
+          ...(ascent != null ? { ascent } : {}),
+          ...(r.mode ? { mode: r.mode } : {}),
+          updatedAt: Date.now(),
+        });
+        save();
+        render();
+        CloudSync.schedule();
+        return list[0];
+      }
+      // La sortie interrompue est rangée telle quelle dans « Mes sorties »
+      function finishPending(quiet) {
+        const s = pending();
+        forget();
+        if (!s || s.dist < 150) return;
+        const r = commit(s, null);
+        if (!quiet) showToast(`Sortie rangée dans « Mes sorties » : ${formatDistance(r.distance)}.`, 'success', 4000);
+        return r;
       }
 
       function stop() {
@@ -13677,27 +13813,15 @@ ${trkpts}
         }
         const r = rec;
         rec = null;
+        forget();
         updateButton();
         if (r.pts.length < 2 || r.dist < 150) {
           if (!r.auto) showToast('Sortie trop courte, non enregistrée.', 'info');
           return;
         }
-        const d = new Date(r.startedAt);
-        list.unshift({
-          id: r.id,
-          name: `Sortie du ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
-          startedAt: r.startedAt,
-          duration: r.pts[r.pts.length - 1][2],
-          distance: Math.round(r.dist),
-          pts: r.pts,
-          ...(r.mode ? { mode: r.mode } : {}),
-          updatedAt: Date.now(),
-        });
-        save();
-        render();
-        CloudSync.schedule();
+        const ride = commit(r, r.auto ? AppState.currentRoute : null);
         showToast(`Sortie enregistrée : ${formatDistance(r.dist)}`, 'success');
-        return list[0];
+        return ride;
       }
 
       function updateButton() {
@@ -13722,12 +13846,13 @@ ${trkpts}
         el.innerHTML = rides
           .slice(0, 30)
           .map((r) => {
-            const avg = r.duration >= 60 ? (r.distance / r.duration) * 3.6 : 0;
+            const mv = moving(r);
+            const avg = mv >= 60 ? (r.distance / mv) * 3.6 : 0;
             return `
             <div class="flex items-center gap-2 p-2 rounded-xl bg-white/85 border border-emerald-100">
               <div class="min-w-0 flex-1 cursor-pointer" onclick="Rides.show('${r.id}')">
                 <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(r.name)}</div>
-                <div class="text-[10px] text-slate-500">${formatDistance(r.distance)} · ${formatDuration(r.duration)}${avg ? ' · ' + avg.toFixed(1).replace('.', ',') + ' km/h' : ''}</div>
+                <div class="text-[10px] text-slate-500">${formatDistance(r.distance)} · ${formatDuration(mv)}${avg ? ' · ' + avg.toFixed(1).replace('.', ',') + ' km/h' : ''}</div>
               </div>
               <button onclick="Rides.show('${r.id}')" class="shrink-0 px-2 py-1 text-slate-400 text-lg font-bold" aria-label="Ouvrir">›</button>
               <button onclick="Rides.confirmDelete(this, '${r.id}')" class="shrink-0 px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 text-[11px] font-bold">✕</button>
@@ -13776,7 +13901,7 @@ ${trkpts}
         const r = list.find((x) => x.id === id);
         if (!r) return;
         const pts = r.pts
-          .map((p) => `      <trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(r.startedAt + p[2] * 1000).toISOString()}</time></trkpt>`)
+          .map((p) => `      <trkpt lat="${p[0]}" lon="${p[1]}">${p[3] != null ? `<ele>${p[3]}</ele>` : ''}<time>${new Date(r.startedAt + p[2] * 1000).toISOString()}</time></trkpt>`)
           .join('\n');
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="A bicyclette" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk>\n    <name>${escapeHtml(r.name)}</name>\n    <trkseg>\n${pts}\n    </trkseg>\n  </trk>\n</gpx>`;
         giveFile(new File([xml], `abicyclette-sortie-${new Date(r.startedAt).toISOString().slice(0, 10)}.gpx`, { type: 'application/gpx+xml' }));
@@ -13804,8 +13929,25 @@ ${trkpts}
         CloudSync.schedule();
       }
 
+      // Au lancement : une sortie était en cours quand l'appli s'est fermée
+      function offerResume(tries = 0) {
+        const s = pending();
+        if (!s) return;
+        if (Date.now() - s.savedAt > 6 * 3600e3) return void finishPending(); // trop ancienne pour être reprise
+        // Un autre écran est affiché (parcours reçu, fiche) : on attend qu'il soit fermé
+        if (!document.getElementById('ride-summary').classList.contains('hidden')) return void (tries < 8 && setTimeout(() => offerResume(tries + 1), 5000));
+        const mins = Math.max(1, Math.round((Date.now() - s.savedAt) / 60000));
+        Extras.showCard({
+          head: 'Sortie interrompue',
+          title: 'On reprend ?',
+          cells: [[formatDistance(s.dist), 'déjà parcourus'], [formatDuration(mins * 60), 'depuis l’arrêt']],
+          notes: [s.guiding ? 'Le guidage et l’enregistrement reprennent où vous en étiez.' : 'L’enregistrement reprend où vous en étiez.', '« Terminer » range la sortie dans Mes sorties.'],
+          actions: [{ label: 'Reprendre', run: resume }, { label: 'Terminer', run: () => finishPending() }],
+        });
+      }
+
       return {
-        load, render, start, stop, addPoint, show, hide, rename, redo, gpx, confirmDelete,
+        load, render, start, stop, addPoint, show, hide, rename, redo, gpx, confirmDelete, moving, climbed, resume, pending, finishPending, offerResume, persist,
         shift: (ms) => rec && (rec.startedAt += ms), // une pause ne compte pas dans la durée
         isRecording: () => !!rec,
         startPoint: () => (rec && rec.pts.length ? { lat: rec.pts[0][0], lon: rec.pts[0][1] } : null),
@@ -13835,6 +13977,7 @@ ${trkpts}
       }
       loadMyPlaces();
       Rides.load();
+      setTimeout(() => Rides.offerResume(), 3000);
       setTimeout(() => Bike.refresh(), 2500);
 
       initMap();
