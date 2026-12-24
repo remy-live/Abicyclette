@@ -209,7 +209,7 @@
       #side-drawer.sheet-collapsed #home-results { padding: 2px 2px 0; }
       #side-drawer.sheet-collapsed #home-results > * + * { margin-top: 4px; }
       #side-drawer.sheet-collapsed #home-results-title { font-size: 12px; color: #64748b; }
-      #side-drawer.sheet-collapsed #btn-close-results { width: 28px; height: 28px; font-size: 13px; }
+      #side-drawer.sheet-collapsed #btn-close-results { width: 34px; height: 34px; font-size: 14px; }
       #side-drawer.sheet-collapsed .res-card { width: 200px; padding: 7px 9px; gap: 4px; border-width: 1.5px; border-radius: 14px; }
       #side-drawer.sheet-collapsed .res-card .h-10 { height: 34px; }
       #side-drawer.sheet-collapsed .res-card .text-sm { font-size: 13px; }
@@ -226,7 +226,7 @@
       #side-drawer.sheet-collapsed #btn-go, #side-drawer.sheet-collapsed #btn-home-clear, #side-drawer.sheet-collapsed #btn-take-trip { height: 46px; font-size: 17px; }
       #side-drawer.sheet-collapsed #btn-home-clear, #side-drawer.sheet-collapsed #btn-take-trip { width: 46px; }
       #side-drawer.sheet-collapsed #btn-take-trip { font-size: 13px; }
-      #side-drawer.sheet-collapsed .sc-tile { padding: 5px 0; }
+      #side-drawer.sheet-collapsed .sc-tile, #side-drawer.sheet-mini .sc-tile { padding: 5px 0; min-height: 44px; justify-content: center; }
       /* Crédits de la carte : au-dessus de la pilule, pas dessous */
       body:not(.guiding) .maplibregl-ctrl-bottom-right, body:not(.guiding) .leaflet-bottom.leaflet-right { bottom: calc(96px + env(safe-area-inset-bottom)); }
       @keyframes pill-in { from { opacity: .4; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -273,6 +273,9 @@
     body.night-mode .pg-btn.on { background: #0f2a20 !important; color: #34d399 !important; }
     body.sun-mode .pg-btn.on { background: #000 !important; color: #fff !important; }
     .sc-tile { flex: 1 0 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; font-size: 11px; font-weight: 700; color: #1e293b; background: transparent; border: 0; }
+    /* Petites croix : la zone sensible au doigt déborde du dessin (44 px au moins) */
+    #global-search-clear, #btn-close-results { position: relative; }
+    #global-search-clear::before, #btn-close-results::before { content: ''; position: absolute; inset: -8px; }
     .sc-tile .sc-ico { color: var(--c); height: 28px; display: flex; align-items: center; }
     /* Le menu « ⋯ » reste toujours visible à droite, même avec beaucoup d'icônes (les autres défilent dessous) */
     .sc-more { position: sticky; right: 0; z-index: 1; flex: 0 0 52px !important; background: #f8fafc; border-radius: 14px; box-shadow: -10px 0 10px -6px rgba(15,23,42,.18); }
@@ -282,7 +285,10 @@
     body.night-mode .sc-tile { color: #e6edf3; }
     body.contrast-1 .sc-tile, body.contrast-2 .sc-tile { font-size: 12px; font-weight: 800; }
     body.contrast-1 .sc-tile svg, body.contrast-2 .sc-tile svg { stroke-width: 2.8; }
-    .dp-title { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+    .dp-head { position: sticky; top: -20px; z-index: 5; margin: -20px -20px 0; padding: 16px 20px 10px; background: #fff; border-radius: 24px 24px 0 0; }
+    .dp-head + * { margin-top: 10px !important; }
+    body.night-mode .dp-head { background: #0d1117; }
+    .dp-title { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
     .seg.sm { height: 38px; font-size: 12px; }
     .theme-dot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #1e293b; padding: 6px 0; border-radius: 14px; border: 2px solid transparent; }
     .theme-dot { padding: 4px 4px 5px !important; }
@@ -430,9 +436,26 @@
     .hp[open] summary::after { content: '–'; }
     .hp p { padding: 0 2px 12px; font-size: 14px; line-height: 1.5; color: #334155; font-weight: 500; }
     body.night-mode .hp summary { color: #e6edf3; } body.night-mode .hp p { color: #c9d1d9; }
+    #hud-bottom .text-\[11px\] { font-size: 12px; }
+    #hud-eta, #hud-rem-dist, #hud-speed { white-space: nowrap; }
+    @media (max-width: 350px) { #hud-eta, #hud-rem-dist, #hud-speed { font-size: 20px; } #hud-bottom { gap: 8px; padding: 12px 10px; } }
+    #toast-container > div { font-size: 13.5px; line-height: 1.3; }
     #hud-side:not(.more-open) [data-hudmore] { display: none !important; }
+    /* Menu ouvert : les cinq boutons en plus forment une colonne à gauche ; ceux de tous les jours ne bougent pas */
+    #hud-side { --hs: 64px; }
+    body.grand-mode #hud-side { --hs: 72px; }
+    #hud-side.more-open [data-hudmore] { position: absolute; right: calc(100% + 8px); white-space: nowrap; }
+    #hud-side.more-open #btn-hud-onroute { bottom: 0; }
+    #hud-side.more-open #btn-hud-blocked { bottom: var(--hs); }
+    #hud-side.more-open #btn-hud-eco { bottom: calc(var(--hs) * 2); }
+    #hud-side.more-open #btn-hud-display { bottom: calc(var(--hs) * 3); }
+    #hud-side.more-open #btn-hud-north { bottom: calc(var(--hs) * 4); }
+    @media (max-height: 600px) {
+      #hud-side { --hs: 60px; }
+      #hud-side.more-open #btn-hud-north { bottom: calc(var(--hs) * 3); right: calc(100% + 72px); }
+    }
     .mode-sw { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(100,116,139,.14); }
-    .mode-sw button { width: 38px; height: 38px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #475569; }
+    .mode-sw button { width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #475569; }
     .mode-sw button svg { width: 21px; height: 21px; }
     .mode-sw button[aria-pressed="true"] { background: #059669; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
     body.walk-mode .mode-sw button[aria-pressed="true"] { background: #9a3412; }
@@ -601,10 +624,14 @@
     body.bw-mode .res-card { border-color: #000; }
     .home-alt { flex: 1; min-width: 0; text-align: left; padding: 8px 10px; border-radius: 16px; border: 2px solid #e2e8f0; background: rgba(255,255,255,.85); }
     .home-alt.on { border-color: #059669; background: rgba(16,185,129,.1); }
-    .home-alt .alt-name { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
+    .home-alt .alt-name { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
     .home-alt.on .alt-name { color: #047857; }
-    .home-alt .alt-cyc { font-size: 11px; font-weight: 800; color: #0f9f8f; }
-    .home-alt .alt-rough { font-size: 11px; font-weight: 800; color: #b45309; }
+    .home-alt .alt-cyc { font-size: 12px; font-weight: 800; color: #0f9f8f; }
+    .home-alt .alt-rough { font-size: 12px; font-weight: 800; color: #b45309; }
+    .home-alt .alt-cyc, .home-alt .alt-rough { white-space: nowrap; }
+    @media (max-width: 350px) { .home-alt .alt-cyc, .home-alt .alt-rough { font-size: 11px; } }
+    body.night-mode .home-alt .alt-rough { color: #fbbf24; }
+    body.night-mode .home-alt .alt-cyc { color: #2dd4bf; }
     body.bw-mode .home-alt .alt-rough { color: inherit !important; }
     body.bw-mode .home-alt .alt-name, body.bw-mode .home-alt .alt-cyc { color: inherit !important; }
     body.night-mode .home-alt .alt-name { color: #9aa6b2; }
@@ -978,9 +1005,11 @@
     .bib-row small { display: block; font-size: 12.5px; color: #64748b; margin-top: 2px; }
     .bib-row em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 800; color: #334155; white-space: nowrap; }
     body.night-mode .bib-row { border-color: #334155; } body.night-mode .bib-row em { color: #cbd5e1; }
-    #bib-pill { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); top: calc(78px + env(safe-area-inset-top) + var(--pwa-gap, 0px)); display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 16px; border-radius: 99px; background: #0f172a; color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
+    #bib-pill { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); top: calc(78px + env(safe-area-inset-top) + var(--pwa-gap, 0px)); display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 16px; border-radius: 99px; background: #0f172a; color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: nowrap; }
     #bib-pill button { height: 30px; padding: 0 12px; border-radius: 99px; background: #fff; color: #0f172a; font-size: 13px; font-weight: 800; }
-    body.guiding #bib-pill { display: none; }
+    @media (max-width: 767px) { #map-status { left: 12px; transform: none; max-width: calc(100vw - 92px); height: auto; min-height: 40px; padding-top: 5px; padding-bottom: 5px; white-space: normal; text-align: left; line-height: 1.25; border-radius: 20px; } }
+    body.guiding #bib-pill, body.menu-open #bib-pill, body.bib-hidden #bib-pill { display: none; }
+    @media (max-width: 767px) { #bib-pill { left: 12px; transform: none; max-width: calc(100vw - 92px); } #bib-pill span { overflow: hidden; text-overflow: ellipsis; } }
     .tour-card { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; background: #fff; border: 2px solid #e2e8f0; }
     .tour-card:active { border-color: #059669; }
     .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1002,7 +1031,7 @@
     .eco-in b { display: block; font-size: 56px; font-weight: 800; line-height: 1; color: #d1d5db; }
     .eco-in p { margin: 10px 0 8px; font-size: 22px; font-weight: 700; line-height: 1.25; color: #9ca3af; }
     .eco-in span { font-size: 15px; font-weight: 600; color: #6b7280; }
-    #eco-hint { font-size: 13px; color: #4b5563; max-width: 280px; line-height: 1.4; }
+    #eco-hint { font-size: 14px; color: #9ca3af; max-width: 280px; line-height: 1.4; }
     #eco-off { height: 56px; padding: 0 28px; border-radius: 18px; background: #e5e7eb; color: #000; font-size: 17px; font-weight: 800; }
     #eco-off.hidden { display: none; }
     /* Page d'un office : tous ses circuits */
@@ -1199,7 +1228,7 @@
           class="w-full bg-transparent text-base font-semibold text-slate-800 placeholder-slate-500 focus:outline-none py-1.5" aria-label="Destination, lieu ou type de commerce"
           autocomplete="off"
         />
-        <button id="global-search-clear" class="hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50">
+        <button id="global-search-clear" aria-label="Effacer la recherche" class="hidden p-1.5 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-200/50">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1239,7 +1268,7 @@
   <div id="display-panel" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center">
     <div id="display-backdrop" class="absolute inset-0 bg-slate-950/40"></div>
     <div class="relative glass-panel bg-white rounded-t-3xl md:rounded-3xl w-full max-w-md max-h-[86vh] overflow-y-auto custom-scroll p-5 space-y-5">
-      <div class="flex items-center justify-between">
+      <div class="dp-head flex items-center justify-between">
         <h2 class="text-lg font-extrabold text-slate-900">Affichage</h2>
         <button id="btn-close-display" aria-label="Fermer" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 text-lg font-bold">✕</button>
       </div>
@@ -1879,8 +1908,8 @@
         <button id="btn-rs-close" style="height:50px;padding:0 16px;border-radius:16px;background:#f1f5f9;color:#0f172a;font-size:15px;font-weight:800">Fermer</button>
       </div>
       <div id="rs-more" style="display:flex;justify-content:center;gap:22px;font-size:13px;font-weight:700;color:#64748b">
-        <button id="btn-rs-image">Image à partager</button>
-        <button id="btn-rs-gpx">Fichier GPX</button>
+        <button id="btn-rs-image" style="min-height:44px;padding:0 8px">Image à partager</button>
+        <button id="btn-rs-gpx" style="min-height:44px;padding:0 8px">Fichier GPX</button>
       </div>
     </div>
   </div>
@@ -2033,7 +2062,7 @@
   </div>
 
   <!-- Conteneur de notifications Toast (remplace tout alert()) -->
-  <div id="toast-container" class="fixed top-[84px] md:top-auto md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+  <div id="toast-container" role="status" aria-live="polite" class="fixed top-[84px] md:top-auto md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
   <!-- Leaflet 1.9.4 JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -2617,6 +2646,12 @@
     // -------------------------------------------------------------------------
     function showToast(message, type = 'info', duration = 3400) {
       const container = document.getElementById('toast-container');
+      // En guidage, le bandeau de consigne occupe le haut : les messages se placent juste dessous
+      const band = document.body.classList.contains('guiding') && window.innerWidth < 768 ? document.getElementById('hud-band') : null;
+      const bandBox = band ? band.getBoundingClientRect() : null;
+      const under = bandBox && bandBox.height > 0 ? Math.round(bandBox.bottom + 8) : 0;
+      container.style.top = under ? `${under}px` : '';
+      container.style.marginTop = under ? '0' : '';
       const toast = document.createElement('div');
       const colors = {
         info: 'bg-slate-900/90 text-white border-white/15',
@@ -2654,8 +2689,9 @@
     }
 
     function formatDistance(meters) {
-      if (meters < 1000) return `${Math.round(meters)} m`;
-      return `${(meters / 1000).toFixed(1)} km`;
+      const m = Math.round(meters);
+      if (m < 1000) return `${m} m`;
+      return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
     }
 
     function formatDuration(seconds) {
@@ -3184,6 +3220,7 @@
         } else {
           const c = AppState.map.getCenter();
           setRouteOrigin(c.lat, c.lng, 'Centre de la carte');
+          noteCentreStart();
         }
       }
       calculateBikeRoute();
@@ -4233,7 +4270,7 @@
       return [lat + (dist * Math.cos(b)) / 111320, lon + (dist * Math.sin(b)) / (111320 * Math.cos((lat * Math.PI) / 180))];
     }
     // « Bloqué » : le passage devant est fermé (travaux, barrière, inondation…) → on l'évite jusqu'à la fin du trajet
-    function reportBlocked() {
+    async function reportBlocked() {
       const u = AppState.lastFix || AppState.userPos, route = AppState.currentRoute;
       if (!AppState.isGuiding || !u || !route) return;
       if (isOfflineMode()) return showToast('Hors ligne : impossible de recalculer.', 'warning');
@@ -4241,17 +4278,33 @@
       if (lat == null) return;
       const snap = snapToRoute(lat, lon, route);
       route.cumDist = route.cumDist || computeCumDist(route.coords);
-      const p = pointAlong(route, Math.min(snap.along + 100, route.cumDist[route.cumDist.length - 1]));
-      AppState.nogos.push({ lat: p[0], lon: p[1], r: 70 });
+      const total = route.cumDist[route.cumDist.length - 1];
+      const p = pointAlong(route, Math.min(snap.along + 100, total));
+      const nogo = { lat: p[0], lon: p[1], r: 70 };
+      AppState.nogos.push(nogo);
       AppState.lastRerouteAt = Date.now();
       AppState.offRouteCount = 0;
       Debug.log(`bloqué : zone évitée à 100 m (${AppState.nogos.length})`);
       speakFrench(voiceQuiet() ? 'Recalcul.' : 'Passage bloqué. Je cherche un autre chemin.');
       showToast('Passage bloqué : recherche d’un autre chemin…', 'warning', 3500);
+      const viasBefore = AppState.vias;
       AppState.vias = AppState.vias.filter((v) => snapToRoute(v.lat, v.lon, route).along > snap.along);
       renderVias();
       setRouteOrigin(lat, lon, 'Ma position GPS');
-      calculateBikeRoute({ single: true, keepView: true });
+      await calculateBikeRoute({ single: true, keepView: true });
+      // Le résultat, à voix haute : on ne regarde pas l'écran en roulant
+      const now = AppState.currentRoute;
+      const still = !now || now === route || now.coords.some((c) => haversineDistance(c[0], c[1], nogo.lat, nogo.lon) < nogo.r);
+      if (still) {
+        AppState.nogos = AppState.nogos.filter((n) => n !== nogo);
+        if (now === route) (AppState.vias = viasBefore), renderVias();
+        speakFrench('Pas d’autre chemin trouvé.');
+        return showToast('Pas d’autre chemin trouvé : le trajet passe toujours par là.', 'warning', 7000);
+      }
+      const extra = now.distance - (total - snap.along);
+      const diff = Math.abs(extra) < 150 ? 'même distance' : `${extra > 0 ? '+' : '−'} ${formatDistance(Math.abs(extra))}`;
+      speakFrench('Nouveau trajet.');
+      showToast(`Nouveau trajet : ${diff}.`, 'success', 6000);
     }
     function pointAlong(route, along) {
       const cd = route.cumDist;
@@ -4380,6 +4433,7 @@
         if (!AppState.origin) {
           const ref = AppState.userLocation || { lat: AppState.map.getCenter().lat, lon: AppState.map.getCenter().lng };
           setRouteOrigin(ref.lat, ref.lon, AppState.userLocation ? 'Ma position GPS' : 'Centre de la carte');
+          if (!AppState.userLocation) noteCentreStart();
         }
       } else {
         pushUndo();
@@ -4821,11 +4875,18 @@
         (err) => {
           // Un simple délai dépassé (arrêt au feu, tunnel…) n'est pas signalé
           if (err.code === 3) return;
+          if (err.code === 1 && !AppState.lastFix) {
+            // Sans position, le guidage resterait figé : on l'arrête et on explique
+            stopLiveGuidance();
+            return showToast('Position refusée : impossible de vous guider. Autorisez la position pour cette appli dans les réglages du téléphone.', 'error', 9000);
+          }
           showToast(err.code === 1 ? 'Accès au GPS refusé.' : 'Signal GPS faible.', 'warning');
         }
       );
     }
 
+    const noteCentreStart = () => showToast('Position inconnue : le départ est placé au centre de la carte. Touchez « Ma position » ou choisissez un départ.', 'warning', 7000);
+    const geoWhy = (err) => (err?.code === 1 ? 'accès refusé (autorisez la position pour cette appli dans les réglages du téléphone)' : err?.code === 3 ? 'le GPS ne répond pas' : 'position indisponible');
     function startLiveGuidance() {
       if (!AppState.currentRoute) {
         showToast('Calculez ou importez un itinéraire avant de démarrer le guidage.', 'warning');
@@ -5125,7 +5186,7 @@
         AppState.lastRerouteAt = Date.now();
         AppState.offRouteCount = 0;
         Debug.log(startFar ? `départ loin du tracé (${Math.round(snap.dist)} m) : recalcul` : `hors tracé (${Math.round(snap.dist)} m) : recalcul`);
-        speakFrench(voiceQuiet() ? 'Recalcul.' : startFar ? 'Trajet calculé depuis votre position.' : 'Itinéraire recalculé.');
+        speakFrench(voiceQuiet() ? 'Recalcul.' : startFar ? 'Je calcule le trajet depuis votre position.' : 'Recalcul de l’itinéraire.');
         showToast(startFar ? 'Vous n’êtes pas au départ : trajet recalculé depuis votre position…' : 'Vous avez quitté le tracé : recalcul…', 'warning', 3000);
         // On retire les étapes déjà dépassées le long de l'ancien tracé
         AppState.vias = AppState.vias.filter((v) => snapToRoute(v.lat, v.lon, route).along > snap.along);
@@ -5134,7 +5195,12 @@
         // En roulant : on interdit la route juste derrière soi, pour ne pas se voir proposer un demi-tour
         const hd = AppState.lastHeading;
         const behind = !startFar && hd != null && (speedMs || 0) > 1.5 ? (() => { const p = movePoint(lat, lon, (hd + 180) % 360, 60); return { lat: p[0], lon: p[1], r: 40 }; })() : null;
-        calculateBikeRoute({ single: true, keepView: true, behind });
+        calculateBikeRoute({ single: true, keepView: true, behind }).then(() => {
+          if (!AppState.isGuiding || AppState.currentRoute !== route) return;
+          // Rien de neuf (serveur muet, zone non couverte) : on le dit, l'ancien tracé reste affiché
+          speakFrench('Recalcul impossible. Rejoignez le tracé.');
+          showToast('Recalcul impossible : rejoignez le tracé affiché.', 'warning', 7000);
+        });
         return;
       }
 
@@ -5952,7 +6018,7 @@ ${trkpts}
           flyToActive(latitude, longitude, Math.max(15, AppState.map.getZoom()));
         },
         (err) => {
-          showToast('Impossible d’obtenir votre position GPS : ' + err.message, 'warning');
+          showToast('Impossible d’obtenir votre position : ' + geoWhy(err) + '.', 'warning', 6000);
         },
         { enableHighAccuracy: true, timeout: 10000 }
       );
@@ -5992,8 +6058,8 @@ ${trkpts}
     // -------------------------------------------------------------------------
     // Les pages du grand panneau (une page = un sujet)
     const plur = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-    const APP_VERSION = '92 · 22 décembre 2026';
-    const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade visite', biblio: 'Bibliothèque', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
+    const APP_VERSION = '93 · 24 décembre 2026';
+    const SHEET_PAGES = { route: 'Itinéraire', tour: 'Balade', biblio: 'Bibliothèque', places: 'Mes lieux', rides: 'Mes sorties', settings: 'Réglages' };
     function switchSidebarTab(tabName) {
       if (tabName === 'gpx') tabName = 'rides';
       if (!SHEET_PAGES[tabName]) tabName = 'route';
@@ -6015,6 +6081,12 @@ ${trkpts}
       } catch {}
     }
 
+    // Une page du tiroir est ouverte en grand : ce qui flotte sur la carte (pastille de la Bibliothèque) s'efface
+    function syncSheetOpen() {
+      const d = document.getElementById('side-drawer');
+      document.body.classList.toggle('bib-hidden', window.innerWidth < 768 && d.classList.contains('sheet-expanded'));
+    }
+    new MutationObserver(syncSheetOpen).observe(document.getElementById('side-drawer'), { attributes: true, attributeFilter: ['class'] });
     function expandMobileSheetIfCollapsed() {
       const drawer = document.getElementById('side-drawer');
       drawer.classList.remove('sheet-collapsed', 'sheet-half', 'sheet-mini');
@@ -6139,7 +6211,8 @@ ${trkpts}
         }
         const items = await searchNominatim(q);
         if (!items.length) {
-          resultsEl.classList.add('hidden');
+          resultsEl.innerHTML = `<div class="px-3 py-3 text-xs font-semibold text-slate-500">${navigator.onLine === false ? 'Pas de réseau : recherche impossible.' : 'Aucun lieu trouvé. Essayez un autre nom, ou ajoutez la ville.'}</div>`;
+          resultsEl.classList.remove('hidden');
           return;
         }
         resultsEl.innerHTML = items
@@ -6147,7 +6220,7 @@ ${trkpts}
             (item) => `
             <button type="button" data-lat="${item.lat}" data-lon="${item.lon}" data-name="${escapeHtml(item.display_name)}" class="w-full text-left px-3 py-2.5 hover:bg-emerald-50 text-xs text-slate-700 transition block">
               <div class="flex items-baseline gap-2"><span class="font-semibold text-slate-900 truncate flex-1" style="font-size:14px">${escapeHtml(item.display_name.split(',')[0])}</span>${item._dist != null ? `<span class="shrink-0 font-bold text-slate-500" style="font-size:12px">${formatDistance(item._dist)}</span>` : ''}</div>
-              <div class="text-slate-400 truncate" style="font-size:11.5px">${escapeHtml(item.display_name.split(',').slice(1).join(',').trim() || item.display_name)}</div>
+              <div class="text-slate-500 truncate" style="font-size:12.5px">${escapeHtml(item.display_name.split(',').slice(1).join(',').trim() || item.display_name)}</div>
             </button>`
           )
           .join('');
@@ -6223,6 +6296,7 @@ ${trkpts}
         if (!AppState.origin || /^(Ma position GPS|Centre de la carte)$/.test(AppState.origin.label || '')) {
           const ref = AppState.userLocation || { lat: AppState.map.getCenter().lat, lon: AppState.map.getCenter().lng };
           setRouteOrigin(ref.lat, ref.lon, AppState.userLocation ? 'Ma position GPS' : 'Centre de la carte');
+          if (!AppState.userLocation) noteCentreStart();
         }
         calculateBikeRoute();
       }, { categories: true });
@@ -6261,7 +6335,10 @@ ${trkpts}
       displayBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         displayPanel.classList.toggle('hidden');
-        if (!displayPanel.classList.contains('hidden')) pushBackStep();
+        if (!displayPanel.classList.contains('hidden')) {
+          displayPanel.querySelector('.overflow-y-auto').scrollTop = 0; // toujours depuis le début, pas là où on l'avait laissé
+          pushBackStep();
+        }
       });
       document.getElementById('btn-close-display').addEventListener('click', () => displayPanel.classList.add('hidden'));
       document.getElementById('display-backdrop').addEventListener('click', () => displayPanel.classList.add('hidden'));
@@ -6399,7 +6476,8 @@ ${trkpts}
         if (AppState.origin && AppState.dest && AppState.currentRoute) calculateBikeRoute();
       });
 
-      document.getElementById('btn-clear-route').addEventListener('click', () => {
+      document.getElementById('btn-clear-route').addEventListener('click', (e) => {
+        if (e.isTrusted || e.detail === -1) pushUndo(); // effacé au doigt : on peut revenir en arrière
         AppState.origin = null;
         AppState.dest = null;
         AppState.currentRoute = null;
@@ -6557,7 +6635,7 @@ ${trkpts}
         await joinTrackIfNeeded();
         startLiveGuidance();
       });
-      document.getElementById('btn-home-clear').addEventListener('click', () => document.getElementById('btn-clear-route').click());
+      document.getElementById('btn-home-clear').addEventListener('click', () => document.getElementById('btn-clear-route').dispatchEvent(new CustomEvent('click', { detail: -1 })));
       document.getElementById('btn-home-tour').addEventListener('click', () => openSheetAt('tour'));
       // Raccourcis des pages vers ce qui existe déjà ailleurs
       document.getElementById('btn-page-fav').addEventListener('click', () => document.getElementById('btn-save-trip').click());
@@ -6745,7 +6823,7 @@ ${trkpts}
             updateUserGPSMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
             openPlaceModal(pos.coords.latitude, pos.coords.longitude);
           },
-          (err) => showToast('Position introuvable : ' + err.message, 'warning'),
+          (err) => showToast('Position introuvable : ' + geoWhy(err) + '.', 'warning', 6000),
           { enableHighAccuracy: true, timeout: 10000 }
         );
       });
@@ -8107,7 +8185,8 @@ ${trkpts}
       const lp = document.getElementById('btn-home-loop');
       const o = AppState.origin, de = AppState.dest;
       lp.classList.toggle('hidden', !AppState.currentRoute || AppState.isGuiding || !o || !de || haversineDistance(o.lat, o.lon, de.lat, de.lon) < 300);
-      b.textContent = named ? `✦ ${named} lieu${named > 1 ? 'x' : ''} à voir sur ce trajet · modifier` : '✦ Passer par des lieux à voir';
+      const small = window.innerWidth < 360; // petit écran : libellé court plutôt que coupé
+      b.textContent = named ? `✦ ${named} lieu${named > 1 ? 'x' : ''} à voir${small ? '' : ' sur ce trajet'} · modifier` : small ? '✦ Lieux à voir' : '✦ Passer par des lieux à voir';
     }
     // Astuces montrées une seule fois, au moment où elles servent
     function tipOnce(key, text, delay = 1200) {
@@ -9678,7 +9757,7 @@ ${trkpts}
         const cells = [
           [formatDistance(r.distance), 'distance'],
           [formatDuration(r.duration), 'durée'],
-          [h > 0 ? `${(km / h).toFixed(1)} km/h` : '–', 'vitesse moyenne'],
+          [h > 0 ? `${(km / h).toFixed(1).replace('.', ',')} km/h` : '–', 'vitesse moyenne'],
           done && route && Math.abs(route.distance - r.distance) < route.distance * 0.25 ? [`${route.ascent} m`, 'dénivelé positif'] : [String(photos.length), photos.length > 1 ? 'photos' : 'photo'],
         ];
         document.getElementById('rs-grid').innerHTML = cells.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
@@ -9833,7 +9912,7 @@ ${trkpts}
         if (!r) return;
         const h = r.duration / 3600;
         const blob = await card(r.name, new Date(r.startedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
-          [[formatDistance(r.distance), 'distance'], [formatDuration(r.duration), 'durée'], [h > 0 ? (r.distance / 1000 / h).toFixed(1) : '–', 'km/h']], [r.pts]);
+          [[formatDistance(r.distance), 'distance'], [formatDuration(r.duration), 'durée'], [h > 0 ? (r.distance / 1000 / h).toFixed(1).replace('.', ',') : '–', 'km/h']], [r.pts]);
         giveFile(new File([blob], 'a-bicyclette-sortie.jpg', { type: 'image/jpeg' }));
       }
       // Bilan du mois (les 7 premiers jours : celui du mois qui vient de finir)
@@ -10559,15 +10638,16 @@ ${trkpts}
         sent = false;
         lateWarned = false;
         eta = Date.now() + (route?.duration || 0) * 1000;
-        if (!Mode.walk || Debug.isVirtual() || !route) return;
+        // Pour une sortie d'au moins une demi-heure, et tant qu'on a encore le téléphone en main
+        if (!Mode.walk || Debug.isVirtual() || !route || route.duration < 1800) return;
         setTimeout(() => {
           if (!AppState.isGuiding) return;
           Extras.showCard({
             head: 'Avant de partir', title: 'Prévenir un proche ?',
             notes: [`Envoyez à quelqu’un votre heure de retour prévue (vers ${hm(eta)}) et un lien pour vous suivre en direct.`, 'À l’arrivée, l’appli vous proposera de dire que tout va bien.'],
-            actions: [{ label: 'Prévenir', run: send }, { label: 'Non merci', run: () => {} }],
+            actions: [{ label: 'Prévenir', run: send }],
           });
-        }, 5000);
+        }, 600);
       }
       // Pendant la rando : en retard de 30 min sur l'heure annoncée
       function tick() {
@@ -11540,7 +11620,7 @@ ${trkpts}
         const maxG = Math.round(climbs.reduce((m, c) => Math.max(m, c.grade), 0));
         const surf = (route.surf || []).reduce((a, s) => a + (s[1] - s[0]), 0);
         const info = [`↗ ${route.ascent ?? 0} m`, climbs.length ? `${climbs.length} côte${climbs.length > 1 ? 's' : ''}, max ${maxG} %` : 'pas de vraie côte', surf > 200 ? `${formatDistance(surf)} de chemin ou pavés` : ''].filter(Boolean).join(' · ');
-        return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;width:100%;height:34px;border-radius:8px;overflow:hidden;background:rgba(148,163,184,.12)" aria-hidden="true">${bands}</svg><span style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#64748b;margin-top:3px"><span>${info}</span><span>Profil ›</span></span>`;
+        return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;width:100%;height:34px;border-radius:8px;overflow:hidden;background:rgba(148,163,184,.12)" aria-hidden="true">${bands}</svg><span style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#64748b;margin-top:3px"><span>${info}</span><span style="white-space:nowrap">Profil ›</span></span>`;
       }
       return { open, close, isOpen, mini };
     })();
@@ -12688,7 +12768,7 @@ ${trkpts}
     async function chooseTour(start, t) {
       AppState.vias = t.vias.map(({ pause, ...v }) => v);
       setRouteOrigin(start.lat, start.lon, AppState.userLocation ? 'Ma position GPS' : 'Départ');
-      setRouteDestination(start.lat, start.lon, 'Balade visite · retour au départ');
+      setRouteDestination(start.lat, start.lon, 'Balade · retour au départ');
       renderVias();
       collapseMobileSheet();
       const names = t.vias.filter((v) => v.label !== 'Point de passage');
@@ -12801,7 +12881,7 @@ ${trkpts}
       box.innerHTML =
         list
           .filter((c) => POI_BY_ID[c])
-          .map((c) => `<button data-sc="${c}" class="sc-tile ${AppState.poiCatFilter === c ? 'on' : ''}"><span class="sc-ico" style="--c:${POI_BY_ID[c].color}">${poiSvg(c, 26)}</span><span>${SHORT_LABEL[c] || POI_BY_ID[c].label}</span></button>`)
+          .map((c) => `<button data-sc="${c}" aria-label="${escapeHtml(POI_BY_ID[c].label)} à proximité" class="sc-tile ${AppState.poiCatFilter === c ? 'on' : ''}"><span class="sc-ico" style="--c:${POI_BY_ID[c].color}">${poiSvg(c, 26)}</span><span>${SHORT_LABEL[c] || POI_BY_ID[c].label}</span></button>`)
           .join('') +
         `<button id="btn-edit-shortcuts" aria-label="Choisir mes raccourcis" class="sc-tile sc-edit"><span class="sc-ico" style="--c:#64748b;font-size:20px;line-height:26px">✎</span><span>Choisir</span></button>` +
         `<button id="btn-sheet-more" aria-label="Plus : trajet, lieux, balade" class="sc-tile sc-more"><span class="sc-ico" style="--c:#475569"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span>Plus</span></button>`;
@@ -13647,7 +13727,7 @@ ${trkpts}
             <div class="flex items-center gap-2 p-2 rounded-xl bg-white/85 border border-emerald-100">
               <div class="min-w-0 flex-1 cursor-pointer" onclick="Rides.show('${r.id}')">
                 <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(r.name)}</div>
-                <div class="text-[10px] text-slate-500">${formatDistance(r.distance)} · ${formatDuration(r.duration)}${avg ? ' · ' + avg.toFixed(1) + ' km/h' : ''}</div>
+                <div class="text-[10px] text-slate-500">${formatDistance(r.distance)} · ${formatDuration(r.duration)}${avg ? ' · ' + avg.toFixed(1).replace('.', ',') + ' km/h' : ''}</div>
               </div>
               <button onclick="Rides.show('${r.id}')" class="shrink-0 px-2 py-1 text-slate-400 text-lg font-bold" aria-label="Ouvrir">›</button>
               <button onclick="Rides.confirmDelete(this, '${r.id}')" class="shrink-0 px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 text-[11px] font-bold">✕</button>
